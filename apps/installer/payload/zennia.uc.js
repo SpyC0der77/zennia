@@ -34,9 +34,18 @@
     const customFont = Services.dirsvc.get("ProfD", Ci.nsIFile);
     for (const part of ["chrome", "zennia", "content", "custom-font", "style.css"]) customFont.append(part);
     if (customFont.exists()) {
-      const sheets = Cc["@mozilla.org/content/style-sheet-service;1"].getService(Ci.nsIStyleSheetService);
-      const uri = Services.io.newURI("chrome://zennia/content/custom-font/style.css");
-      if (!sheets.sheetRegistered(uri, sheets.USER_SHEET)) sheets.loadAndRegisterSheet(uri, sheets.USER_SHEET);
+      // The installer writes only the @font-face rules; the matching rules ship in the payload so updates reach them.
+      const base = Services.io.newURI("chrome://zennia/content/custom-font/style.css");
+      const read = (uri) => Cu.readUTF8URI(uri);
+      const faces = (read(base).match(/@font-face\s*\{[^}]*\}/g) || []).map((rule) =>
+        rule.replace(/url\("([^"]*)"\)/g, (_, rel) => `url("${Services.io.newURI(rel, null, base).spec}")`),
+      ).join("\n  ");
+      if (faces) {
+        const text = read(Services.io.newURI("chrome://zennia/content/shared/custom-font.css")).replaceAll("/* zennia:faces */", faces);
+        const uri = Services.io.newURI("data:text/css;charset=utf-8," + encodeURIComponent(text));
+        const sheets = Cc["@mozilla.org/content/style-sheet-service;1"].getService(Ci.nsIStyleSheetService);
+        if (!sheets.sheetRegistered(uri, sheets.USER_SHEET)) sheets.loadAndRegisterSheet(uri, sheets.USER_SHEET);
+      }
     }
   } catch (error) {
     console.error("[Zennia] Could not load the custom browser font", error);

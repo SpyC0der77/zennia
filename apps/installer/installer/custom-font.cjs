@@ -137,28 +137,8 @@ function stylesheet(font, platform = process.platform) {
   const faces = font.preset === 'sf-pro-family' ? familyFaces(font, platform)
     : font.preset === 'geist' ? [400, 500, 600].map(weight => face(`url("../geist-${weight}.woff2") format("woff2")`, weight)).join('\n  ')
     : face('url("face") format("' + font.format + '")', font.variable ? '100 900' : '400');
-  // Apple sets text of 20 pt and up in the Display cut; headings are the large text here.
-  const headings = font.preset === 'sf-pro-family' ? `
-    :is(h1, h2):not(.titlebar-button) {
-      font-family: ${display}, ${family}, var(--set-font, var(--zennia-default-font, system-ui)) !important;
-    }` : '';
-  return Buffer.from(`@-moz-document url("chrome://browser/content/browser.xhtml") {
-  :root[data-zennia] { --zennia-user-font: ${family}, var(--zennia-default-font); }
-}
-@-moz-document url-prefix("chrome://"), url-prefix("resource://devtools/"), url-prefix("resource://pdf.js/"),
-  regexp("^about:(?!(?:blank|srcdoc|reader)(?:[?#]|$)).+") {
-  ${faces}
-  /* Important declarations in this layer win over the browser's other user rules. */
-  @layer zennia-custom-font {
-    /* Windows draws some title bar controls with glyphs from its icon font. */
-    :not(.titlebar-button, .titlebar-button *),
-    :not(.titlebar-button, .titlebar-button *)::before,
-    :not(.titlebar-button, .titlebar-button *)::after,
-    ::placeholder {
-      font-family: ${family}, var(--set-font, var(--zennia-default-font, system-ui)) !important;
-    }${headings}
-  }
-}
+  return Buffer.from(`/* zennia.uc.js combines these with content/shared/custom-font.css. */
+${faces}
 `);
 }
 

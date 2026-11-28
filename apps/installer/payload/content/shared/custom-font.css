@@ -1,0 +1,38 @@
+/* Custom browser font rules. zennia.uc.js replaces each faces marker below with the @font-face rules from
+   chrome/zennia/content/custom-font/style.css (written by the installer) and registers the result as a user sheet.
+   SVG files are never matched: icons drawn from them are image documents, which may not load fonts. */
+@-moz-document url("chrome://browser/content/browser.xhtml") {
+  :root[data-zennia] { --zennia-user-font: "Zennia Custom", var(--zennia-default-font); }
+}
+@-moz-document regexp("^chrome://(?!(?:extensions/content/dummy\\.xhtml(?:[?#]|$)|devtools/))(?![^?#]*\\.svg(?:[?#]|$)).*"),
+  regexp("^resource://pdf\\.js/(?![^?#]*\\.svg(?:[?#]|$)).*"),
+  regexp("^about:(?!(?:blank|srcdoc|devtools|devtools-toolbox|aichatcontent|asrouter|blocked|certerror|certificate|crashcontent|credits|deleteprofile|editprofile|fingerprintingprotection|home|httpsonlyerror|keyboard|logins|loginsimportreport|messagepreview|neterror|newprofile|newtab|pdf|privatebrowsing|protections|reader|referrals|rights|smartformfillreview|smartpage|smartwindowtasks|studies|translations|welcome)(?:[?#]|$)).+") {
+  /* zennia:faces */
+  /* Important declarations in this layer win over the browser's other user rules. */
+  @layer zennia-custom-font {
+    :not(.titlebar-button, .titlebar-button *, code, code *, pre, pre *, kbd, kbd *, samp, samp *, tt, tt *, .CodeMirror, .CodeMirror *, .cm-editor, .cm-editor *, .monospace, .monospace *),
+    :not(.titlebar-button, .titlebar-button *, code, code *, pre, pre *, kbd, kbd *, samp, samp *, tt, tt *, .CodeMirror, .CodeMirror *, .cm-editor, .cm-editor *, .monospace, .monospace *)::before,
+    :not(.titlebar-button, .titlebar-button *, code, code *, pre, pre *, kbd, kbd *, samp, samp *, tt, tt *, .CodeMirror, .CodeMirror *, .cm-editor, .cm-editor *, .monospace, .monospace *)::after,
+    ::placeholder {
+      font-family: "Zennia Custom", var(--set-font, var(--zennia-default-font, system-ui)) !important;
+    }
+    :is(h1, h2):not(.titlebar-button) {
+      font-family: "Zennia Custom Display", "Zennia Custom", var(--set-font, var(--zennia-default-font, system-ui)) !important;
+    }
+  }
+}
+/* Developer tools set code in var(--monospace-font-family) throughout, so only the root
+   changes: interface text inherits the font and code keeps its monospace face. */
+@-moz-document regexp("^(?:chrome|resource)://devtools/(?![^?#]*\\.svg(?:[?#]|$)).*"),
+  regexp("^about:devtools(?:-toolbox)?(?:[?#]|$).*") {
+  /* zennia:faces */
+  @layer zennia-custom-font {
+    :root {
+      font-family: "Zennia Custom", var(--zennia-default-font, system-ui) !important;
+    }
+    /* Their buttons, including the toolbox tabs, otherwise take the system font. */
+    :is(button, select):not(.devtools-monospace) {
+      font-family: inherit !important;
+    }
+  }
+}
