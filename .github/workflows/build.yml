@@ -70,7 +70,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: zen-runtime-${{ matrix.version }}-diagnostics
+          # Name each attempt so re-running a failed job keeps the failed attempt's files.
+          name: zen-runtime-${{ matrix.version }}-attempt-${{ github.run_attempt }}-diagnostics
           if-no-files-found: ignore
           # Only explicit diagnostic outputs, never application copies or profiles.
           path: |

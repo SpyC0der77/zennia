@@ -5,6 +5,8 @@ const {spawn, execFile} = require('node:child_process');
 const {promisify} = require('node:util');
 const engine = require('../installer/engine.cjs');
 const run = promisify(execFile);
+// The native pointer driver runs after the browser checks, inside the same browser session.
+const POINTER_TIMEOUT = 60000;
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 function parseArgs(args) {
@@ -105,7 +107,9 @@ async function verify(source, {pointer = false, timeoutMs = 120000} = {}) {
     const cfg = path.join(resources, 'zennia.cfg');
     installedCfg = await fs.readFile(cfg);
     await fs.copyFile(path.join(__dirname, 'verify.uc.js'), path.join(profile, 'chrome/zennia/content/verify.uc.js'));
-    await fs.appendFile(cfg, testHook(timeoutMs + 30000));
+    // The browser quits itself if the runner stops answering, after the checks and pointer phase have had their time.
+    const budget = timeoutMs + (pointer ? POINTER_TIMEOUT : 0);
+    await fs.appendFile(cfg, testHook(budget + 30000));
     stdout = await fs.open(path.join(diagnostics, 'stdout.log'), 'w');
     stderr = await fs.open(path.join(diagnostics, 'stderr.log'), 'w');
     const args = ['-headless', '-no-remote', '-purgecaches', ...(pointer ? ['--marionette'] : []), '-profile', profile, 'about:blank'];
@@ -113,7 +117,7 @@ async function verify(source, {pointer = false, timeoutMs = 120000} = {}) {
     // Never allow a caller's remote-access environment into the ordinary run.
     delete env.MOZ_REMOTE_ALLOW_SYSTEM_ACCESS;
     if (pointer) env.MOZ_REMOTE_ALLOW_SYSTEM_ACCESS = '1';
-    quitDeadline = Date.now() + timeoutMs + 45000;
+    quitDeadline = Date.now() + budget + 45000;
     child = spawn(engine.layout(app).exe, args, {stdio: ['ignore', stdout.fd, stderr.fd], windowsHide: true, env});
     child.once('exit', () => { exited = true; });
     child.once('error', error => { launchError = error; exited = true; });
@@ -131,8 +135,25 @@ async function verify(source, {pointer = false, timeoutMs = 120000} = {}) {
     summary.passed = result.checks?.filter(check => check.pass === true).length || 0;
     assertResult(result);
     if (pointer) {
-      const {stdout: output} = await run(process.env.PYTHON || 'python', [path.join(__dirname, 'runtime-pointer.py'), String(port), profile], {timeout: 30000, windowsHide: true});
-      await fs.writeFile(path.join(diagnostics, 'pointer-stdout.log'), output);
+      let pointerRun;
+      try { pointerRun = await run(process.env.PYTHON || 'python', [path.join(__dirname, 'runtime-pointer.py'), String(port), profile], {timeout: POINTER_TIMEOUT, windowsHide: true}); }
+      catch (error) { pointerRun = error; }
+      // Keep the driver's output whether it passed, failed or was stopped, so a
+      // failure names its cause instead of only "Command failed".
+      await fs.writeFile(path.join(diagnostics, 'pointer-stdout.log'), pointerRun.stdout || '');
+      await fs.writeFile(path.join(diagnostics, 'pointer-stderr.log'), pointerRun.stderr || '');
+      if (pointerRun instanceof Error) {
+        const reason = pointerRun.killed ? `timed out after ${POINTER_TIMEOUT / 1000}s` : `exited with code ${pointerRun.code}`;
+        const detail = (pointerRun.stderr || '').trim().split(/\r?\n/).slice(-5).join('\n');
+        let progress = '';
+        try {
+          const partial = JSON.parse(await fs.readFile(path.join(profile, 'pointer-results.json'), 'utf8'));
+          const failed = partial.checks.find(item => !item.pass);
+          progress = failed ? `failed check: ${failed.label}` : `last passed check: ${partial.checks.at(-1)?.label || 'none'}`;
+          if (partial.errors?.length) progress += `; error: ${partial.errors.join('; ')}`;
+        } catch {}
+        throw new Error(`Pointer checks ${reason}${progress ? ` (${progress})` : ''}${detail ? `\n${detail}` : ''}`);
+      }
       const pointerResult = JSON.parse(await fs.readFile(path.join(profile, 'pointer-results.json'), 'utf8'));
       assertResult(pointerResult); summary.pointerChecks = pointerResult.checks.length;
     }

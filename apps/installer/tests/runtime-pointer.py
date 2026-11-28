@@ -16,8 +16,13 @@ if profile.name != 'profile' or not profile.parent.name.startswith('runtime-') o
 m = Marionette('127.0.0.1', port=port, socket_timeout=15)
 result = {'checks': [], 'errors': []}
 
+def save():
+    (profile / 'pointer-results.json').write_text(json.dumps(result, indent=2), encoding='utf-8')
+
 def check(condition, label):
     result['checks'].append({'label': label, 'pass': bool(condition)})
+    # Save after every check so a stopped run still shows how far it got.
+    save()
     if not condition:
         raise AssertionError(label)
 
@@ -83,7 +88,7 @@ finally:
             (profile / 'pointer.png').write_bytes(base64.b64decode(m.screenshot()))
         except Exception as error:
             result['screenshotError'] = str(error)
-    (profile / 'pointer-results.json').write_text(json.dumps(result, indent=2), encoding='utf-8')
+    save()
     if validated:
         try:
             m.execute_script('Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit)')
