@@ -55,9 +55,13 @@
   }
   /* Zen paints the resize rail with its beige accent-button color. Tint it
      with the sidebar's own text color instead so it sits in the sidebar's
-     palette in light and dark themes, and firm it up while dragging. */
+     palette in light and dark themes, and firm it up while dragging. Only the
+     shown states are tinted: before 1.23 the rail is not faded out at rest,
+     and 1.22 has no resizing state, so dragging keeps the hover tint there. */
   :root[data-zennia] #zen-sidebar-splitter {
-    background: color-mix(in srgb, currentColor 22%, transparent) !important;
+    &:hover {
+      background: color-mix(in srgb, currentColor 22%, transparent) !important;
+    }
     &[zen-resizing="true"] {
       background: color-mix(in srgb, currentColor 38%, transparent) !important;
     }
