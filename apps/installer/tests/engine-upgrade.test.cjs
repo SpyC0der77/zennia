@@ -32,3 +32,19 @@ test('upgrade ignores its own AutoConfig loader',async t=>{
   const f=await fixture(t);await engine.install(f.app,f.profile,f.options);
   assert.match((await engine.install(f.app,f.profile,f.options)).message,/Installed/);
 });
+
+// Windows paths ignore case. Running the installer from a differently cased path
+// (for example a shell started in C:\Users\me\Code instead of ...\code) must still
+// match the receipt, keep the imported font, and remove cleanly.
+test('a differently cased path on Windows still upgrades and removes the install',{skip:process.platform!=='win32'},async t=>{
+  const f=await fixture(t),source=path.join(f.root,'Font.woff2');
+  await fs.copyFile(path.join(__dirname,'../payload/content/geist-400.woff2'),source);
+  await engine.install(f.app,f.profile,{...f.options,customFont:source});
+  const recase=file=>file.slice(0,3)+file.slice(3).toUpperCase();
+  const app=recase(f.app),profile=recase(f.profile);
+  assert.match((await engine.install(app,profile,f.options)).message,/Installed/);
+  assert.equal((await engine.inspect(f.app,f.profile)).customFont,'Font.woff2');
+  await engine.remove(app,profile,f.options);
+  await assert.rejects(fs.access(engine.receiptFile(f.profile)));
+  assert.equal(await fs.readFile(path.join(f.profile,'user.js'),'utf8').catch(()=>''),'');
+});

@@ -174,14 +174,14 @@ async function install(installation,profile,{payload=path.join(__dirname,'..','p
       if(previous.fontPreset==='geist') picked={preset:'geist'};
       else if(previous.fontPreset==='sf-pro-family') {
         // Keep the imported family: read the owned faces back before the old theme is removed.
-        const owned=previous.files.filter(file=>path.dirname(file.path)===family);
+        const owned=previous.files.filter(file=>eq(path.dirname(file.path),family));
         for(const file of owned)await assertRealPath(file.path);
         if(!owned.length||!await exists(family))throw missingFont();
         picked=await font.readFamily(family,previous.customFont);
       }
       else if(typeof previous.customFont==='string') {
         // Keep the imported file. Without it, the reinstall would silently fall back to Default.
-        if(!previous.files.some(file=>file.path===face)||!await exists(face))throw missingFont();
+        if(!previous.files.some(file=>eq(file.path,face))||!await exists(face))throw missingFont();
         await assertRealPath(face);
         picked=await font.readFont(face,previous.customFont);
         if(previous.fontPreset==='sf-pro')picked.preset='sf-pro';
@@ -255,22 +255,24 @@ async function remove(installation,profile,options={}) {
   if(!found)throw new Error('Zennia is not installed in this profile.');
   const {file:manifest,names}=found;
   const receipt=JSON.parse(await fs.readFile(manifest,'utf8'));
-  if(receipt.profile!==target.profile||receipt.resources!==target.resources)throw new Error('The receipt belongs to a different installation or profile.');
+  if(!eq(receipt.profile,target.profile)||!eq(receipt.resources,target.resources))throw new Error('The receipt belongs to a different installation or profile.');
   const ownRoot=path.join(target.profile,'chrome',names.root);
   const userPath=path.join(target.profile,'user.js');
   const appFiles=[path.join(target.resources,'defaults','pref',names.autoconfig),path.join(target.resources,names.cfg),path.join(target.resources,names.owner)];
-  const valid=file=>appFiles.includes(file)||file===userPath||(file.startsWith(ownRoot+path.sep)&&!path.relative(ownRoot,file).startsWith('..'));
+  // Windows paths ignore case, and a receipt may record them in a different case than the one chosen now.
+  const inside=file=>{const rel=path.relative(ownRoot,file);return rel!==''&&!rel.startsWith('..')&&!path.isAbsolute(rel);};
+  const valid=file=>appFiles.some(app=>eq(app,file))||eq(file,userPath)||inside(file);
   const originals=new Map();
   for(const file of receipt.files) {
     if(!valid(file.path)||path.resolve(file.path)!==file.path)throw new Error('Invalid path in the installation receipt.');
     await assertRealPath(file.path);
     const current=await fs.readFile(file.path).catch(e=>{if(e.code==='ENOENT')return null;throw e;});originals.set(file.path,current);
-    if(current&&file.path!==userPath&&digest(current)!==file.installedHash)throw new Error('A patch file was edited after installation. Back it up and restore its installed version before removing: '+file.path);
+    if(current&&!eq(file.path,userPath)&&digest(current)!==file.installedHash)throw new Error('A patch file was edited after installation. Back it up and restore its installed version before removing: '+file.path);
   }
-  const userFile=receipt.files.find(file=>file.path===userPath);
+  const userFile=receipt.files.find(file=>eq(file.path,userPath));
   if(!userFile)throw new Error('The installation receipt is incomplete.');
   let mergedUser;
-  const currentUser=originals.get(userPath);
+  const currentUser=originals.get(userFile.path);
   if(currentUser&&digest(currentUser)!==userFile.installedHash) {
     const user=utf8(currentUser),pattern=new RegExp(escape(names.begin)+'\\r?\\n[\\s\\S]*?'+escape(names.end)+'(?:\\r?\\n)?','g');
     if([...user.matchAll(pattern)].length!==1)throw new Error('The managed user.js settings block was edited. Restore its BEGIN/END markers before removing.');
@@ -284,7 +286,7 @@ async function remove(installation,profile,options={}) {
   }
   try {
     await atomicWrite(prefsPath,Buffer.from(prefs));
-    for(const file of [...receipt.files].reverse())if(file.path===userPath&&mergedUser)await atomicWrite(userPath,mergedUser);else await restore(file);
+    for(const file of [...receipt.files].reverse())if(file===userFile&&mergedUser)await atomicWrite(file.path,mergedUser);else await restore(file);
     await fs.rm(manifest);
   } catch(error) {
     const failures=[];
