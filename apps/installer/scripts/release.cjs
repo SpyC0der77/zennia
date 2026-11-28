@@ -13,7 +13,7 @@ function validate(env = process.env) {
   if (VERSION !== version) throw new Error('installer/engine.cjs VERSION must match package.json.');
 }
 
-function releaseChanges(repo, tag, request = args => JSON.parse(execFileSync('gh', args, {encoding:'utf8'}))) {
+function releaseChanges(repo, tag, request = args => JSON.parse(execFileSync('gh', args, {encoding:'utf8', maxBuffer:256 * 1024 * 1024}))) {
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo || '')) throw new Error('Expected GH_REPO as owner/repository.');
   const generated = request(['api', `repos/${repo}/releases/generate-notes`, '-f', `tag_name=${tag}`]);
   const body = generated.body || '';
