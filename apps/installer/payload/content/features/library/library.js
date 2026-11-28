@@ -1217,12 +1217,23 @@ var ZenniaLibrary = {
         return;
       }
       resetEditMode();
+      // The window opens far off screen and is centred only once its content is
+      // painted. Otherwise the user sees the blank about:blank frame, then the
+      // page restyling itself, which reads as two flashes.
       const host = Services.ww.openWindow(window,
         "chrome://zennia/content/features/library/settings.xhtml", "zennia-settings",
-        "chrome,titlebar,close,minimizable,resizable,centerscreen,dependent,width=640,height=640", null);
+        "chrome,titlebar,close,minimizable,resizable,dependent,width=640,height=640,left=-32000,top=-32000", null);
       settingsWindow = host;
+      function revealSettings() {
+        if (host.closed || !host.screen) return;
+        const { availLeft, availTop, availWidth, availHeight } = host.screen;
+        host.moveTo(availLeft + (availWidth - host.outerWidth) / 2,
+          availTop + (availHeight - host.outerHeight) / 2);
+      }
       host.addEventListener("load", () => {
         // XUL window documents have no document.body; find the HTML body.
+        // Opening styles are suppressed until the first reveal, so nothing animates in.
+        settings.setAttribute("data-zennia-opening", "");
         host.document.querySelector("body").append(settings);
         // Firefox's own window buttons (see settings.xhtml) need their actions.
         const control = (name, action) => host.document.querySelector(`.titlebar-${name}`)
@@ -1243,7 +1254,18 @@ var ZenniaLibrary = {
         host.addEventListener("blur", () => closeSelectMenus());
         host.addEventListener("resize", () => closeSelectMenus(true));
         syncModeThumb();
-        host.requestAnimationFrame(syncModeThumb);
+        let revealed = false;
+        const reveal = () => {
+          if (revealed) return;
+          revealed = true;
+          syncModeThumb();
+          revealSettings();
+          settings.removeAttribute("data-zennia-opening");
+        };
+        // Two frames: the first lays out the final styles, the second paints them.
+        host.requestAnimationFrame(() => host.requestAnimationFrame(reveal));
+        // Fallback in case frames are not delivered while the window is off screen.
+        host.setTimeout(reveal, 250);
         host.addEventListener("keydown", event => {
           if (event.key === "Escape" && !settings.querySelector(":popover-open")) host.close();
         });

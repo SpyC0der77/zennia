@@ -63,6 +63,13 @@
   #zennia-settings-dialog[data-zennia-closing]::backdrop { animation: zennia-veil-out 140ms ease both; }
   @keyframes zennia-settings-close { to { opacity: 0; transform: scale(0.97); } }
   @keyframes zennia-veil-out { to { opacity: 0; } }
+  /* Until the settings window is revealed (library.js), nothing transitions or
+     animates: its first visible frame already has the final colours and layout. */
+  #zennia-settings-dialog[data-zennia-opening],
+  #zennia-settings-dialog[data-zennia-opening] * {
+    transition: none !important;
+    animation: none !important;
+  }
   #zennia-settings-dialog,
   #zennia-settings-dialog * {
     transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
@@ -172,8 +179,6 @@
   }
   #zennia-settings-dialog .zennia-settings-footer:not(:has(> :not([hidden]))) { display: none; }
   #zennia-settings-dialog .zennia-settings-panel[hidden] { display: none !important; }
-  #zennia-settings-dialog .zennia-settings-panel { animation: zennia-panel-in 150ms ease both; }
-  @keyframes zennia-panel-in { from { opacity: 0; } }
   #zennia-settings-dialog .zennia-settings-panel:focus { outline: none; }
 
   /* One bordered list per group, rows divided by inset hairlines. */
@@ -564,7 +569,6 @@
       transition-duration: 0.001ms !important;
     }
     #zennia-settings-dialog[open],
-    #zennia-settings-dialog .zennia-settings-panel,
     #zennia-settings-dialog[data-zennia-closing],
     #zennia-settings-dialog[data-zennia-closing]::backdrop,
     #zennia-appearance-mode .zennia-segment-thumb {
