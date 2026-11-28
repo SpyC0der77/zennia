@@ -55,15 +55,19 @@
   }
   /* Zen paints the resize rail with its beige accent-button color. Tint it
      with the sidebar's own text color instead so it sits in the sidebar's
-     palette in light and dark themes, and firm it up while dragging. Only the
-     shown states are tinted: before 1.23 the rail is not faded out at rest,
-     and 1.22 has no resizing state, so dragging keeps the hover tint there. */
+     palette in light and dark themes, and firm it up while dragging.
+     Zen 1.23+ fades the rail out with that color, so the color variable is
+     replaced on the rail itself and holds through the fade. Zen 1.22 does
+     not fade the rail at rest but paints it on hover, and has no resizing
+     state, so there only the hover background is set. */
   :root[data-zennia] #zen-sidebar-splitter {
+    --zennia-rail: color-mix(in srgb, currentColor 22%, transparent);
+    --zen-accent-button-background: var(--zennia-rail) !important;
     &:hover {
-      background: color-mix(in srgb, currentColor 22%, transparent) !important;
+      background: var(--zennia-rail) !important;
     }
     &[zen-resizing="true"] {
-      background: color-mix(in srgb, currentColor 38%, transparent) !important;
+      --zennia-rail: color-mix(in srgb, currentColor 38%, transparent);
     }
   }
   :root[data-zennia] .browserSidebarContainer:not(.zen-glance-overlay) {
