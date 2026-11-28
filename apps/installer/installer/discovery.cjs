@@ -53,7 +53,8 @@ async function runningInstances(platform,runCommand=run) {
     } else {
       const {stdout}=await runCommand('ps',['-axo','pid=,comm='],options);
       const entries=stdout.split('\n').map(line=>line.match(/^\s*(\d+)\s+(.+?)\s*$/)).filter(m=>m&&/(?:^|\/)zen(?:-bin)?$/i.test(m[2])).slice(0,32);
-      processes=await Promise.all(entries.map(async m=>({pid:Number(m[1]),exe:m[2],command:await runCommand('ps',['-p',m[1],'-o','args='],options).then(r=>r.stdout,()=> '')})));
+      // ps comm is only a basename on Linux; /proc/<pid>/exe has the real path.
+      processes=await Promise.all(entries.map(async m=>({pid:Number(m[1]),exe:platform==='linux'?await fs.readlink('/proc/'+m[1]+'/exe').then(p=>p.replace(/ \(deleted\)$/,''),()=>m[2]):m[2],command:await runCommand('ps',['-p',m[1],'-o','args='],options).then(r=>r.stdout,()=> '')})));
     }
     return await Promise.all(processes.map(async p=>({pid:p.pid,app:platform==='darwin'?p.exe.split('/Contents/')[0]:path.dirname(p.exe),profile:await profileFromCommand(p.command)})));
   } catch {return [];}

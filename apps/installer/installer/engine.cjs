@@ -44,10 +44,12 @@ async function assertRealPath(file) {
     if(path.dirname(current)===current)break;
   }
 }
+// Only user data stays owner-only; loader and theme files must stay readable when installing as root.
+const PRIVATE=new Set(['user.js','prefs.js',NAMES.receipt,LEGACY.receipt]);
 async function atomicWrite(file,bytes) {
   await assertRealPath(file);await fs.mkdir(path.dirname(file),{recursive:true});
   const temp=file+'.zennia-writing-'+crypto.randomUUID();
-  try {await fs.writeFile(temp,bytes,{mode:0o600,flag:'wx'});await fs.rename(temp,file);}
+  try {await fs.writeFile(temp,bytes,{mode:PRIVATE.has(path.basename(file))?0o600:0o644,flag:'wx'});await fs.rename(temp,file);}
   catch(error){throw writeError(error,file);}
   finally {await fs.rm(temp,{force:true}).catch(error=>{if(!['EACCES','EPERM'].includes(error.code))throw error;});}
 }
@@ -131,6 +133,14 @@ async function pausedReason(target) {
   if(!(await Promise.all(startup.map(exists))).every(Boolean))return {paused:'startup-files-missing'};
   return {};
 }
+// Another AutoConfig loader blocks the install. `own` names Zennia loader files that a pending removal deletes.
+async function assertNoForeignLoader(prefDir,own=[]) {
+  for(const file of await fs.readdir(prefDir).catch(e=>{if(e.code==='ENOENT')return [];throw e;})) {
+    if(!file.endsWith('.js')||own.includes(file))continue;
+    if(/(?:pref|defaultPref|lockPref)\s*\(\s*["']general\.config\.filename/.test(await fs.readFile(path.join(prefDir,file),'utf8')))
+      throw new Error('Another AutoConfig loader is installed. It will not be overwritten: '+file);
+  }
+}
 function missingFont(){return new Error('The browser font from the previous install is missing. Choose the font again before reinstalling, or choose Default to remove it.');}
 async function install(installation,profile,{payload=path.join(__dirname,'..','payload'),customFont,fontPreset,...options}={}) {
   const target=await validate(installation,profile,options);
@@ -152,6 +162,7 @@ async function install(installation,profile,{payload=path.join(__dirname,'..','p
   // Check protected folders before an upgrade removes the existing theme.
   for(const folder of [target.resources,path.join(target.resources,'defaults','pref'),target.profile])await writable(folder);
   const manifest=receiptFile(target.profile);
+  let removed=false;
   for(let found;(found=await findReceipt(target.profile));) {
     // Same installation and profile: treat the install as an upgrade and remove the previous version first.
     const previous=JSON.parse(await fs.readFile(found.file,'utf8'));
@@ -176,57 +187,65 @@ async function install(installation,profile,{payload=path.join(__dirname,'..','p
         if(previous.fontPreset==='sf-pro')picked.preset='sf-pro';
       }
     }
+    // Reject a foreign loader while the previous install is still intact. The owner file and user.js block
+    // belong to the receipt being removed, so they are checked after removal.
+    await assertNoForeignLoader(path.join(target.resources,'defaults','pref'),[found.names.autoconfig]);
     await remove(target.app,target.profile,options);
+    removed=true;
   }
-  const prefDir=path.join(target.resources,'defaults','pref');
-  for(const file of await fs.readdir(prefDir).catch(e=>{if(e.code==='ENOENT')return [];throw e;})) {
-    if(!file.endsWith('.js'))continue;
-    if(/(?:pref|defaultPref|lockPref)\s*\(\s*["']general\.config\.filename/.test(await fs.readFile(path.join(prefDir,file),'utf8')))
-      throw new Error('Another AutoConfig loader is installed. It will not be overwritten: '+file);
-  }
-  for(const names of LAYOUTS)if(await exists(path.join(target.resources,names.owner)))throw new Error('This Zen installation is attached to another Zennia profile.');
-  const userPath=path.join(target.profile,'user.js');
-  const userBytes=await fs.readFile(userPath).catch(e=>{if(e.code==='ENOENT')return null;throw e;});
-  const user=userBytes?utf8(userBytes):'';
-  if(LAYOUTS.some(names=>user.includes(names.begin)||user.includes(names.end)))throw new Error('An existing Zennia settings block has no installation receipt. Restore that installation before continuing.');
-  // Managed preferences come from this Zen version's data, plus platform-only tuning.
-  const settings=versions.settings(target.version,options.platform||process.platform,payload);
-  const block=BEGIN+'\n'+Object.entries(settings).map(([k,v])=>`user_pref(${JSON.stringify(k)}, ${JSON.stringify(v)});`).join('\n')+'\n'+END;
-  const writes=new Map();
-  writes.set(path.join(prefDir,'zennia-autoconfig.js'),await fs.readFile(path.join(payload,'zennia-autoconfig.js')));
-  writes.set(path.join(target.resources,'zennia.cfg'),await fs.readFile(path.join(payload,'zennia.cfg')));
-  writes.set(path.join(target.resources,'zennia-owner.json'),Buffer.from(JSON.stringify({profile:target.profile,version:VERSION})));
-  for(const relative of await walk(payload)) {
-    if(['zennia.cfg','zennia-autoconfig.js'].includes(relative))continue;
-    writes.set(path.join(root,relative),await fs.readFile(path.join(payload,relative)));
-  }
-  if(picked) {
-    if(picked.bytes)writes.set(path.join(root,font.FACE),picked.bytes);
-    for(const face of picked.faces??[])writes.set(path.join(root,font.FAMILY,face.file),face.bytes);
-    writes.set(path.join(root,font.STYLES),font.stylesheet(picked,options.platform||process.platform));
-  }
-  writes.set(userPath,Buffer.from(user+(user&&!user.endsWith('\n')?'\n':'')+block+'\n'));
-  const prefs=await fs.readFile(path.join(target.profile,'prefs.js'),'utf8');
-  const receipt={version:VERSION,resources:target.resources,installation:target.app,profile:target.profile,settings,originalPrefs:Object.fromEntries(Object.keys(settings).map(key=>[key,prefLine(prefs,key)])),files:[]};
-  if(picked?.name)receipt.customFont=picked.name;
-  if(picked?.preset)receipt.fontPreset=picked.preset;
-  for(const [file,bytes] of writes) {
-    await assertRealPath(file);await writable(path.dirname(file));
-    if(await exists(file)&&file!==userPath)throw new Error('An existing file would be overwritten: '+file);
-    receipt.files.push({path:file,before:file===userPath&&userBytes?userBytes.toString('base64'):null,installedHash:digest(bytes)});
-  }
-  await atomicWrite(manifest,Buffer.from(JSON.stringify(receipt,null,2)));
-  const changed=[];
-  try {for(const [file,bytes] of writes){await atomicWrite(file,bytes);changed.push(file);}}
+  try {return await place();}
   catch(error) {
-    const failures=[];
-    for(const file of changed.reverse())try{await restore(receipt.files.find(f=>f.path===file));}catch(e){failures.push(e.message);}
-    if(!failures.length)await fs.rm(manifest,{force:true});
-    const failure=new Error(error.message+(failures.length?' Rollback needs attention; keep the installation receipt. '+failures.join('; '):' Changes were rolled back.'),{cause:error});
-    if(!failures.length)failure.code=error.code;
-    throw failure;
+    if(removed&&!error.afterRemoval){error.afterRemoval=true;error.message+=' The previous version was already removed. Run Install again.';}
+    throw error;
   }
-  return {message:'Installed. Open Zen to load Zennia.',version:VERSION,profile:target.profile};
+  async function place() {
+    const prefDir=path.join(target.resources,'defaults','pref');
+    await assertNoForeignLoader(prefDir);
+    for(const names of LAYOUTS)if(await exists(path.join(target.resources,names.owner)))throw new Error('This Zen installation is attached to another Zennia profile.');
+    const userPath=path.join(target.profile,'user.js');
+    const userBytes=await fs.readFile(userPath).catch(e=>{if(e.code==='ENOENT')return null;throw e;});
+    const user=userBytes?utf8(userBytes):'';
+    if(LAYOUTS.some(names=>user.includes(names.begin)||user.includes(names.end)))throw new Error('An existing Zennia settings block has no installation receipt. Restore that installation before continuing.');
+    // Managed preferences come from this Zen version's data, plus platform-only tuning.
+    const settings=versions.settings(target.version,options.platform||process.platform,payload);
+    const block=BEGIN+'\n'+Object.entries(settings).map(([k,v])=>`user_pref(${JSON.stringify(k)}, ${JSON.stringify(v)});`).join('\n')+'\n'+END;
+    const writes=new Map();
+    writes.set(path.join(prefDir,'zennia-autoconfig.js'),await fs.readFile(path.join(payload,'zennia-autoconfig.js')));
+    writes.set(path.join(target.resources,'zennia.cfg'),await fs.readFile(path.join(payload,'zennia.cfg')));
+    writes.set(path.join(target.resources,'zennia-owner.json'),Buffer.from(JSON.stringify({profile:target.profile,version:VERSION})));
+    for(const relative of await walk(payload)) {
+      if(['zennia.cfg','zennia-autoconfig.js'].includes(relative))continue;
+      writes.set(path.join(root,relative),await fs.readFile(path.join(payload,relative)));
+    }
+    if(picked) {
+      if(picked.bytes)writes.set(path.join(root,font.FACE),picked.bytes);
+      for(const face of picked.faces??[])writes.set(path.join(root,font.FAMILY,face.file),face.bytes);
+      writes.set(path.join(root,font.STYLES),font.stylesheet(picked,options.platform||process.platform));
+    }
+    writes.set(userPath,Buffer.from(user+(user&&!user.endsWith('\n')?'\n':'')+block+'\n'));
+    const prefs=await fs.readFile(path.join(target.profile,'prefs.js'),'utf8');
+    const receipt={version:VERSION,resources:target.resources,installation:target.app,profile:target.profile,settings,originalPrefs:Object.fromEntries(Object.keys(settings).map(key=>[key,prefLine(prefs,key)])),files:[]};
+    if(picked?.name)receipt.customFont=picked.name;
+    if(picked?.preset)receipt.fontPreset=picked.preset;
+    for(const [file,bytes] of writes) {
+      await assertRealPath(file);await writable(path.dirname(file));
+      if(await exists(file)&&file!==userPath)throw new Error('An existing file would be overwritten: '+file);
+      receipt.files.push({path:file,before:file===userPath&&userBytes?userBytes.toString('base64'):null,installedHash:digest(bytes)});
+    }
+    await atomicWrite(manifest,Buffer.from(JSON.stringify(receipt,null,2)));
+    const changed=[];
+    try {for(const [file,bytes] of writes){await atomicWrite(file,bytes);changed.push(file);}}
+    catch(error) {
+      const failures=[];
+      for(const file of changed.reverse())try{await restore(receipt.files.find(f=>f.path===file));}catch(e){failures.push(e.message);}
+      if(!failures.length)await fs.rm(manifest,{force:true});
+      const failure=new Error(error.message+(failures.length?' Rollback needs attention; keep the installation receipt. '+failures.join('; '):(removed?' This install was rolled back, but the previous version was already removed. Run Install again.':' Changes were rolled back.')),{cause:error});
+      if(!failures.length)failure.code=error.code;
+      failure.afterRemoval=removed;
+      throw failure;
+    }
+    return {message:'Installed. Open Zen to load Zennia.',version:VERSION,profile:target.profile};
+  }
 }
 async function restore(file) {if(file.before===null)await fs.rm(file.path,{force:true});else await atomicWrite(file.path,Buffer.from(file.before,'base64'));}
 async function remove(installation,profile,options={}) {

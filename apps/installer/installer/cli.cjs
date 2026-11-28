@@ -10,8 +10,8 @@ Usage: node installer/cli.cjs <discover|install|remove|open> [options]
   --open                   Open Zen after a successful install
   --help                   Show this help
 
-Close Zen before install or remove. Existing installations must be removed
-before reinstalling. This CLI installs Zennia into an existing Zen browser.
+Close Zen before install or remove. Install upgrades an existing installation
+in place and keeps its font and settings; remove uninstalls. This CLI installs Zennia into an existing Zen browser.
 Omitted folders are selected automatically only when discovery is unambiguous.`;
 function parse(args){
  const options={};let command;
