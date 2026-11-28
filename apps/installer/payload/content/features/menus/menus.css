@@ -383,7 +383,9 @@
     font-family: var(--zennia-font) !important;
     font-size: 13px !important;
   }
-  :root[data-zennia] #appMenu-popup .subviewbutton > .toolbarbutton-icon {
+  /* Every main-view row has an icon. Subviews such as More Tools are text
+     only, so an empty box there would indent the labels. */
+  :root[data-zennia] #appMenu-popup :is(#appMenu-mainView .subviewbutton, .subviewbutton:is(.subviewbutton-iconic, [image])) > .toolbarbutton-icon {
     width: 16px !important;
     height: 16px !important;
     margin-inline: 0 12px !important;
