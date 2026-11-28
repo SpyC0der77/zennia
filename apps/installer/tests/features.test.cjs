@@ -370,6 +370,20 @@ test("settings saved under arc-ui.* move to zennia.* once, without overwriting n
   assert.equal(user.size, 5);
 });
 
+test("presets saved before elastic scrolling import with its default", () => {
+  const library = load("features/library/library.js", "ZenniaLibrary");
+  const stored = new Map();
+  const prefs = { getStringPref: (key, fallback) => stored.get(key) ?? fallback,
+    setStringPref: (key, value) => stored.set(key, value) };
+  const values = Object.fromEntries(library.schema().filter(field => field.key !== "elastic-scroll")
+    .map(field => [field.key, field.fallback]));
+  const older = { format: "zennia-preset", version: 1, name: "Older", values };
+  const preset = library.importPreset(prefs, JSON.stringify(older));
+  assert.equal(preset.values["elastic-scroll"], true);
+  assert.equal(preset.values["reduce-motion"], false);
+  assert.throws(() => library.importPreset(prefs, JSON.stringify({ ...older, name: "Bad", values: { ...values, "elastic-scroll": "yes" } })));
+});
+
 test("invalid shared presets and full galleries leave saved data untouched", () => {
   const library = load("features/library/library.js", "ZenniaLibrary");
   let raw = "[]", writes = 0;

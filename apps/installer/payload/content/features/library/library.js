@@ -25,6 +25,7 @@ var ZenniaLibrary = {
     const fields = [
       { key: "mode", type: "string", fallback: "system", choices: ["light", "dark", "system"] },
       { key: "reduce-motion", type: "boolean", fallback: false },
+      { key: "elastic-scroll", type: "boolean", fallback: true },
       { key: "liquid-glass", type: "boolean", fallback: true },
       { key: "content-radius", type: "number", fallback: 10, min: 0, max: 16 },
     ];
@@ -92,11 +93,15 @@ var ZenniaLibrary = {
     if (!data.values || typeof data.values !== "object" || Array.isArray(data.values) ||
         Object.keys(data.values).some(key => !fields.some(field => field.key === key)))
       throw new Error("The preset contains unsupported appearance settings.");
+    // Presets saved before these settings existed omit them, so the fallback applies.
+    const added = ["elastic-scroll"];
     for (const field of fields) {
+      if (added.includes(field.key) && !Object.hasOwn(data.values, field.key)) continue;
       if (!Object.hasOwn(data.values, field.key) || !this.validSetting(field, data.values[field.key]))
         throw new Error(`The preset has a missing or invalid setting: ${field.key}.`);
     }
-    return { name: data.name.trim(), values: Object.fromEntries(fields.map(field => [field.key, data.values[field.key]])) };
+    return { name: data.name.trim(), values: Object.fromEntries(fields.map(field =>
+      [field.key, Object.hasOwn(data.values, field.key) ? data.values[field.key] : field.fallback])) };
   },
   exportPreset(preset) {
     const text = JSON.stringify({ format: "zennia-preset", version: 1, name: preset.name, values: preset.values }, null, 2) + "\n";
@@ -149,6 +154,7 @@ var ZenniaLibrary = {
     let syncModeThumb = () => {};
     let resetEditMode = () => {};
     let motionInput = null;
+    let elasticInput = null;
     let glassInput = null;
     let applyGlass = () => {};
     const systemScheme = window.matchMedia("(prefers-color-scheme: dark)");
@@ -213,6 +219,7 @@ var ZenniaLibrary = {
       document.documentElement.toggleAttribute("data-zennia-reduced-motion", reduceMotion);
       settingsWindow?.document?.getElementById("zennia-settings-dialog")?.toggleAttribute("data-zennia-reduced-motion", reduceMotion);
       if (motionInput) motionInput.checked = reduceMotion;
+      if (elasticInput) elasticInput.checked = Services.prefs.getBoolPref(prefBranch + "elastic-scroll", true);
       const glass = Services.prefs.getBoolPref(prefBranch + "liquid-glass", true);
       if (glassInput) glassInput.checked = glass;
       applyGlass(glass, resolved);
@@ -796,6 +803,16 @@ var ZenniaLibrary = {
     motion.checked = Services.prefs.getBoolPref(prefBranch + "reduce-motion", false);
     motion.addEventListener("change", () => Services.prefs.setBoolPref(prefBranch + "reduce-motion", motion.checked));
     motionRow.append(motion);
+    // Rubber-band overscroll of the sidebar tab list (elastic-scroll.js reads this pref live).
+    const elasticRow = html("label", "");
+    elasticRow.className = "zennia-settings-row";
+    elasticRow.append(html("span", "Elastic scrolling"));
+    const elastic = html("input", "");
+    elasticInput = elastic;
+    elastic.type = "checkbox";
+    elastic.checked = Services.prefs.getBoolPref(prefBranch + "elastic-scroll", true);
+    elastic.addEventListener("change", () => Services.prefs.setBoolPref(prefBranch + "elastic-scroll", elastic.checked));
+    elasticRow.append(elastic);
     // Liquid Glass controls in this window, on by default (settings.css).
     const glassRow = html("label", "");
     glassRow.className = "zennia-settings-row";
@@ -849,6 +866,7 @@ var ZenniaLibrary = {
       if (activeColor) loadColor(activeColor.value);
       Services.prefs.clearUserPref(prefBranch + "reduce-motion");
       motion.checked = false;
+      elastic.checked = true;
     });
     const header = html("header", "");
     header.className = "zennia-settings-header";
@@ -938,6 +956,7 @@ var ZenniaLibrary = {
       describe(modeRow, "Follow your system, or keep Zen light or dark."),
       describe(settings.querySelector('[data-appearance-key="content-radius"]'), "Rounding of the frame around web pages."),
       describe(motionRow, "Skip motion in the sidebar, menus and dialogs."),
+      describe(elasticRow, "Bounce the sidebar tab list when scrolled past its ends."),
       describe(glassRow, "Glass switches, sliders and segmented controls in this window."),
       describe(fontRow, "Chosen in the Zennia installer. Install again to change it."),
     );

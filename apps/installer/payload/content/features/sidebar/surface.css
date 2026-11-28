@@ -1,5 +1,10 @@
 @-moz-document url("chrome://browser/content/browser.xhtml")
 {
+  /* Rubber-band overscroll (elastic-scroll.js) moves the tab sections by a
+     variable while the list is pulled past its top or bottom. */
+  :root[data-zennia] .workspace-arrowscrollbox[zennia-overscroll] > * {
+    transform: translateY(var(--zennia-overscroll-y, 0px));
+  }
   @media (-moz-platform: windows) {
     :root[data-zennia] #navigator-toolbox[zen-sidebar-expanded="true"] {
       --zennia-sidebar-scrollbar-gutter: 16px;

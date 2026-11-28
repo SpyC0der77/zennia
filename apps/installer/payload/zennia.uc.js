@@ -98,6 +98,7 @@
   install("features/tabs/hover-sync", "ZenniaTabHoverSync");
   install("features/sidebar/width", "ZenniaSidebarWidth", { Services });
   install("features/sidebar/scrollbar-lane", "ZenniaSidebarScrollbarLane");
+  install("features/sidebar/elastic-scroll", "ZenniaSidebarElasticScroll");
   const address = install(
     "features/address-bar/address-label",
     "ZenniaAddressLabel",
