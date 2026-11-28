@@ -1358,6 +1358,44 @@ var ZenniaLibrary = {
       return originalLibraryAnimate.call(this, target);
     }
     NativeLibrary.animateProgress = animateLibrary;
+    // Zen draws the library's icons (large animated SVG sprite sheets for the
+    // sections, plus the footer and search icons) as images that load only when
+    // the hidden library is first displayed. On the first open they popped in
+    // mid-slide. Load and decode every image it would paint while the browser
+    // is idle, so the first open paints them from its first frame.
+    function preloadLibraryImages() {
+      if (window.closed) return;
+      const urls = new Set();
+      const addUrls = value => {
+        for (const [, url] of value.matchAll(/url\("?([^")]+)"?\)/g)) urls.add(url);
+      };
+      // Section contents (search box, filter button, ...) are rendered only on
+      // open, so their icons are read from the templates in Zen's element classes.
+      const classes = [library.localName,
+        ...[...library.querySelectorAll("[data-section]")].map(tab => `${library.localName}-${tab.dataset.section}-section`)];
+      for (const name of new Set(classes)) {
+        for (let type = window.customElements.get(name); typeof type === "function" && type !== window.HTMLElement; type = Object.getPrototypeOf(type)) {
+          for (const [url] of Function.prototype.toString.call(type).matchAll(/chrome:\/\/[^"'`\s)]+\.(?:svg|png)/g)) urls.add(url);
+        }
+      }
+      for (const node of library.querySelectorAll("*")) {
+        for (const pseudo of [null, "::before", "::after"]) {
+          const style = window.getComputedStyle(node, pseudo);
+          addUrls(style.backgroundImage);
+          addUrls(style.listStyleImage);
+          addUrls(style.maskImage);
+        }
+        const source = node.getAttribute("image") || node.getAttribute("src");
+        if (source) urls.add(source);
+      }
+      for (const url of urls) {
+        if (!/^(chrome|resource|moz-extension|data):/.test(url)) continue;
+        const image = new window.Image();
+        image.src = url;
+        image.decode().catch(() => {});
+      }
+    }
+    const preloadIdle = window.requestIdleCallback(preloadLibraryImages, { timeout: 4000 });
     function setRail(open) {
       if (open) hideDownloads();
       gift.setAttribute("aria-pressed", String(open));
@@ -1405,6 +1443,7 @@ var ZenniaLibrary = {
         root.style.removeProperty("--zennia-library-right");
         if (NativeLibrary.animateProgress === animateLibrary)
           NativeLibrary.animateProgress = originalLibraryAnimate;
+        window.cancelIdleCallback(preloadIdle);
         libraryObserver.disconnect();
         footerObserver.disconnect();
         editorWindow?.close();
