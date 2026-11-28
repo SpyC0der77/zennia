@@ -1,27 +1,40 @@
+/* The floating color editor uses the menu card, not the color being edited:
+   the same values as --zennia-popup-* and the menu tokens in menus.css, which
+   this separate window does not load. */
 :root {
   color-scheme: light dark;
+  --surface: light-dark(#f6f4f3, #302c35);
+  --border: light-dark(#2b20361a, #ffffff17);
+  --control: light-dark(#eeebe8, #39333f);
+  --hover: light-dark(#e8e3df, #413b48);
+  --active: light-dark(#ded7d2, #514858);
+  --text: light-dark(#141414, #f0edf3);
+  --muted: light-dark(#8b8390, #a59dae);
+  --focus: light-dark(#65556f, #e4d2f5);
   font: 12px Geist, sans-serif;
   min-width: 236px;
   background: transparent;
   border-radius: 12px;
   overflow: hidden;
-  color: light-dark(#594466, #e4d9ed);
+  color: var(--text);
 }
 * { box-sizing: border-box; }
 body {
   margin: 0;
-  padding: 18px;
+  padding: 12px;
+  border: 1px solid var(--border);
   border-radius: 12px;
   overflow: hidden;
-  background: var(--zennia-surface, light-dark(#cec7d4, #23202a));
+  background: var(--surface);
 }
-#zennia-color-editor { display: grid; gap: 20px; }
+/* A fixed width: the window sizes to its content, and the default widths
+   of the range and text inputs would otherwise stretch it. */
+#zennia-color-editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; width: 212px; }
+
+/* Title doubles as the drag handle. */
 h3 {
   margin: 0;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: light-dark(#e7dcf2, #382b45);
-  color: light-dark(#39204f, #f0e3fa);
+  padding: 2px 2px 0;
   font-size: 13px;
   font-weight: 600;
   cursor: move;
@@ -29,35 +42,93 @@ h3 {
   touch-action: none;
   -moz-window-dragging: no-drag;
 }
-label { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-label:has(input[type="range"]) { flex-direction: column; align-items: stretch; gap: 8px; }
-input[type="range"] { width: 100%; margin: 0; accent-color: light-dark(#725482, #c6a8dd); }
-input[type="text"] {
-  width: 100px;
-  padding: 8px 10px;
-  border: 1px solid light-dark(#d5c8e0, #584563);
-  border-radius: 6px;
-  background: light-dark(#fcf9ff, #2e2536);
-  color: inherit;
-  font: inherit;
-}
-input:focus-visible { outline: 2px solid #a78abc; outline-offset: 2px; }
-button { outline: none; }
-button:focus-visible { filter: brightness(1.15); }
-button {
-  justify-self: end;
-  min-width: 80px;
-  padding: 8px 18px;
-  border: 0;
+
+/* Saturation left to right, brightness bottom to top, for the hue in --hue. */
+.zennia-sv {
+  --hue: 0;
+  position: relative;
+  height: 150px;
   border-radius: 8px;
-  background: light-dark(#e0d0ef, #493257);
-  color: light-dark(#39204f, #f0e3fa);
-  font: inherit;
-  font-weight: 600;
+  background:
+    linear-gradient(to top, #000, transparent),
+    linear-gradient(to right, #fff, hsl(calc(var(--hue) * 1deg) 100% 50%));
+  box-shadow: inset 0 0 0 1px var(--border);
+  cursor: crosshair;
+  touch-action: none;
+}
+.zennia-sv-dot {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #0000004d, 0 1px 3px #0000004d;
+  pointer-events: none;
+}
+
+.zennia-hue {
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  height: 14px;
+  margin: 0;
+  border-radius: 7px;
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  box-shadow: inset 0 0 0 1px var(--border);
   cursor: pointer;
 }
-button:hover { background: light-dark(#d5bfe8, #5a3d6c); }
+.zennia-hue::-moz-range-track { background: transparent; }
+.zennia-hue::-moz-range-progress { background: transparent; }
+.zennia-hue::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 0 0 1px #0000004d, 0 1px 3px #0000004d;
+}
+
+label { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.zennia-color-preview {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--control);
+  color: var(--text);
+  font: 12px ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+:is(input, .zennia-sv):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .zennia-picker-actions { display: flex; justify-content: space-between; gap: 8px; }
-.zennia-picker-actions button { padding: 8px 10px; border-radius: 8px; }
-.zennia-picker-actions button:disabled { opacity: .45; cursor: default; }
+button {
+  min-width: 72px;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  outline: none;
+  background: var(--control);
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+button:hover { background: var(--hover); }
+button:hover:active { background: var(--active); }
+button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+button:disabled { opacity: .45; cursor: default; background: var(--control); }
+button.zennia-primary { background: var(--text); color: var(--surface); }
+button.zennia-primary:hover { background: color-mix(in srgb, var(--text), var(--surface) 15%); }
+button.zennia-primary:hover:active { background: color-mix(in srgb, var(--text), var(--surface) 25%); }

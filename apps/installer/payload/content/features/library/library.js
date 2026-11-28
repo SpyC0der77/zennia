@@ -635,41 +635,52 @@ var ZenniaLibrary = {
       if (editorTitle.hasPointerCapture(event.pointerId)) editorTitle.releasePointerCapture(event.pointerId);
       editorDrag = null;
     });
-    const pickerHost = html("div", "");
-    const pickerRoot = pickerHost.attachShadow({ mode: "open" });
-    const pickerStyles = html("link", "");
-    pickerStyles.rel = "stylesheet";
-    pickerStyles.href = zen.url("chrome://browser/content/zen-styles/zen-boosts.css");
+    // Saturation runs left to right and brightness bottom to top for the
+    // current hue, which the slider below sets. Every shade of a light color
+    // is then a short drag away, unlike a hue wheel with a separate brightness.
     const field = html("div", "");
-    field.className = zen.name("zen-boost-color-picker-gradient");
-    // Keep the native Boosts inset, translucent veil, dotted texture and
-    // blurred spectrum. Overriding these with a radial gradient exposes the
-    // saturated conic layer and loses the native picker appearance.
-    field.style.cssText = zen.name("width:152px;height:152px;min-height:0;margin:0 auto;touch-action:none;--zen-boosts-color-picker-background:light-dark(#fbfbfdea,#1c1c1eea);--zen-boosts-color-picker-pattern-color:light-dark(#e3e9e4,#3a3a3a)");
+    field.className = "zennia-sv";
+    field.tabIndex = 0;
+    field.setAttribute("role", "slider");
+    field.setAttribute("aria-label", "Saturation and brightness");
     const dot = html("div", "");
-    dot.className = zen.name("zen-boost-color-picker-dot");
-    dot.style.pointerEvents = "none";
+    dot.className = "zennia-sv-dot";
     field.append(dot);
-    pickerRoot.append(pickerStyles, field);
-    let hue = 0, saturation = 0;
-    const brightnessLabel = html("label", "Brightness");
-    const brightness = html("input", "");
-    brightness.type = "range";
-    brightness.min = "0";
-    brightness.max = "100";
-    brightness.setAttribute("aria-label", "Brightness");
-    brightnessLabel.append(brightness);
-    const hexLabel = html("label", "Hex color");
+    let hue = 0, saturation = 0, value = 1;
+    const hueSlider = html("input", "");
+    hueSlider.type = "range";
+    hueSlider.className = "zennia-hue";
+    hueSlider.min = "0";
+    hueSlider.max = "360";
+    hueSlider.setAttribute("aria-label", "Hue");
+    const hexLabel = html("label", "Hex");
     const hex = html("input", "");
     hex.type = "text";
     hex.maxLength = 7;
+    hex.spellcheck = false;
     hex.setAttribute("aria-label", "Hex color");
+    const swatchPreview = html("span", "");
+    swatchPreview.className = "zennia-color-preview";
+    hexLabel.prepend(swatchPreview);
     hexLabel.append(hex);
+    const toHex = rgb => "#" + rgb.map(v => Math.round(v * 255).toString(16).padStart(2, "0")).join("");
+    function hsvToRgb(h, s, v) {
+      const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
+      return [f(5), f(3), f(1)];
+    }
+    function rgbToHsv(r, g, b) {
+      const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+      const h = d === 0 ? null : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      return [h === null ? null : h * 60, max === 0 ? 0 : d / max, max];
+    }
     function positionDot() {
-      const angle = (hue - 90) * Math.PI / 180;
-      dot.style.left = `${50 + Math.cos(angle) * saturation * 43}%`;
-      dot.style.top = `${50 + Math.sin(angle) * saturation * 43}%`;
-      dot.style.setProperty(zen.name("--zen-theme-picker-dot-color"), hex.value);
+      field.style.setProperty("--hue", hue);
+      dot.style.left = `${saturation * 100}%`;
+      dot.style.top = `${(1 - value) * 100}%`;
+      dot.style.background = hex.value;
+      swatchPreview.style.background = hex.value;
+      hueSlider.value = hue;
+      field.setAttribute("aria-valuetext", `Saturation ${Math.round(saturation * 100)}%, brightness ${Math.round(value * 100)}%`);
     }
     function saveColor(value) {
       value = "#" + value.trim().replace(/^#/, "");
@@ -679,17 +690,16 @@ var ZenniaLibrary = {
       refreshColorInputs();
       positionDot();
     }
-    function saveWheelColor() {
-      const rgb = window.gZenThemePicker.hslToRgb(hue / 360, saturation, Number(brightness.value) / 100);
-      saveColor("#" + rgb.map(v => Math.round(v).toString(16).padStart(2, "0")).join(""));
+    function saveFieldColor() {
+      saveColor(toHex(hsvToRgb(hue, saturation, value)));
     }
-    function loadColor(value) {
-      const rgb = value.slice(1).match(/../g).map(v => parseInt(v, 16));
-      const hsl = window.gZenThemePicker.rgbToHsl(...rgb);
-      hue = hsl[0];
-      saturation = hsl[1];
-      brightness.value = hsl[2] * 100;
-      hex.value = value;
+    function loadColor(color) {
+      const [h, s, v] = rgbToHsv(...color.slice(1).match(/../g).map(c => parseInt(c, 16) / 255));
+      // Greys have no hue; keep the last one so the square does not jump to red.
+      if (h !== null) hue = Math.round(h);
+      saturation = s;
+      value = v;
+      hex.value = color;
       positionDot();
     }
     function openColorEditor(entry) {
@@ -716,7 +726,7 @@ var ZenniaLibrary = {
         host.screen.availTop + host.screen.availHeight - 440));
       editorWindow = Services.ww.openWindow(host,
         "chrome://zennia/content/features/library/color-editor.xhtml", null,
-        `chrome,titlebar=no,alwaysontop,dependent,dialog=yes,resizable=no,minimizable=no,width=216,height=350,left=${Math.round(left)},top=${Math.round(top)}`, null);
+        `chrome,titlebar=no,dependent,dialog=yes,resizable=no,minimizable=no,width=236,height=360,left=${Math.round(left)},top=${Math.round(top)}`, null);
       const floating = editorWindow;
       floating.addEventListener("load", () => {
         floating.document.title = editorTitle.textContent;
@@ -733,22 +743,31 @@ var ZenniaLibrary = {
     }
     function pick(event) {
       const rect = field.getBoundingClientRect();
-      const x = event.clientX - rect.left - rect.width / 2;
-      const y = event.clientY - rect.top - rect.height / 2;
-      hue = (Math.atan2(y, x) * 180 / Math.PI + 450) % 360;
-      saturation = Math.min(1, Math.hypot(x, y) / (rect.width * .43));
-      saveWheelColor();
+      saturation = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+      value = 1 - Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height));
+      saveFieldColor();
     }
     field.addEventListener("pointerdown", event => {
       if (event.button !== 0) return;
-      field.setPointerCapture(event.pointerId);
+      field.focus();
       pick(event);
+      field.setPointerCapture(event.pointerId);
     });
     field.addEventListener("pointermove", event => { if (field.hasPointerCapture(event.pointerId)) pick(event); });
-    brightness.addEventListener("input", saveWheelColor);
+    field.addEventListener("keydown", event => {
+      const step = event.shiftKey ? 0.1 : 0.01;
+      const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
+      if (!moves[event.key]) return;
+      event.preventDefault();
+      saturation = Math.min(1, Math.max(0, saturation + moves[event.key][0]));
+      value = Math.min(1, Math.max(0, value + moves[event.key][1]));
+      saveFieldColor();
+    });
+    hueSlider.addEventListener("input", () => { hue = Number(hueSlider.value); saveFieldColor(); });
     hex.addEventListener("input", () => { if (/^#?[0-9a-f]{6}$/i.test(hex.value.trim())) { saveColor(hex.value); loadColor(hex.value); } });
     const pickerDone = html("button", "Done");
     pickerDone.type = "button";
+    pickerDone.className = "zennia-primary";
     pickerDone.addEventListener("click", () => pickerDone.ownerDocument.defaultView.close());
     const colorReset = html("button", "Reset color");
     colorReset.id = "zennia-reset-color";
@@ -766,7 +785,7 @@ var ZenniaLibrary = {
     const pickerActions = html("div", "");
     pickerActions.className = "zennia-picker-actions";
     pickerActions.append(colorReset, pickerDone);
-    editor.append(editorTitle, pickerHost, brightnessLabel, hexLabel, pickerActions);
+    editor.append(editorTitle, field, hueSlider, hexLabel, pickerActions);
     settings.addEventListener("close", () => editorWindow?.close());
     const motionRow = html("label", "");
     motionRow.className = "zennia-settings-row";
