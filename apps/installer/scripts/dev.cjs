@@ -251,8 +251,8 @@ const readScript = value => {
 
 async function shot(instance, name, { size, setup, wait = '400', native }) {
   if (!name) throw new Error('Pass a name for the screenshot.');
-  const out = /[\\/]|\.png$/i.test(name) ? path.resolve(process.env.INIT_CWD || process.cwd(), name.endsWith('.png') ? name : name + '.png')
-    : path.join(SHOTS, name + '.png');
+  const out = /[\\/]/.test(name) ? path.resolve(process.env.INIT_CWD || process.cwd(), /\.png$/i.test(name) ? name : name + '.png')
+    : path.join(SHOTS, name.replace(/\.png$/i, '') + '.png');
   await fsp.mkdir(path.dirname(out), { recursive: true });
   const { client, launched } = await start(instance);
   if (launched) await ready(client, instance, true);

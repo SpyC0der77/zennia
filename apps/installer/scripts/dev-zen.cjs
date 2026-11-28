@@ -25,8 +25,11 @@ function disableUpdates(app) {
 }
 
 function appVersion(app) {
-  const ini = path.join(engine.layout(app).resources, 'application.ini');
-  return engine.parseIni(fs.readFileSync(ini, 'utf8')).App?.Version;
+  const { resources } = engine.layout(app);
+  for (const ini of [path.join(resources, 'application.ini'), path.join(resources, 'browser', 'application.ini')]) {
+    try { return engine.parseIni(fs.readFileSync(ini, 'utf8')).App?.Version; } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  }
+  return undefined;
 }
 
 // Every development app, with the version its folder names and the one it runs.
@@ -34,7 +37,9 @@ function instances(root = ROOT) {
   if (!fs.existsSync(root)) return [];
   return fs.readdirSync(root, { withFileTypes: true }).filter(entry => entry.isDirectory()).flatMap(entry => {
     const app = ['Zen', 'Zen.app'].map(name => path.join(root, entry.name, name)).find(fs.existsSync);
-    return app ? [{ folder: entry.name, app, profile: path.join(root, entry.name, 'profile'), version: appVersion(app) }] : [];
+    if (!app) return [];
+    try { return [{ folder: entry.name, app, profile: path.join(root, entry.name, 'profile'), version: appVersion(app) }]; }
+    catch (error) { console.warn(`Skipping ${app}: ${error.message}`); return []; }
   });
 }
 
@@ -45,6 +50,7 @@ if (require.main === module) {
   const apps = target ? [{ app: path.resolve(target), folder: null, version: appVersion(path.resolve(target)) }] : instances();
   if (!apps.length) console.log(`No development instances under ${ROOT}.`);
   for (const { app, folder, version } of apps) {
+    if (!version) { console.warn(`Skipping ${app}: could not read the Zen version.`); continue; }
     console.log(`Updates disabled for Zen ${version}: ${disableUpdates(app)}`);
     if (folder && folder !== version)
       console.warn(`  Folder ${folder} holds Zen ${version}. Move it to dev-zen/${version} with the installer (see AGENTS.md).`);
