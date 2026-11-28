@@ -158,21 +158,10 @@
     padding: 0 !important;
     --panel-padding: 0 !important;
     color: var(--zennia-text) !important;
+    /* It grows out of the folder, from the edge nearest the sidebar. */
     transform-origin: left center;
-
-    /* The card replaces the native Mica popup, which Windows animated, and Zen
-       zeroes panel transitions while Mica is on; a keyframe animation still runs.
-       It grows out of the folder, so it starts at the edge nearest the sidebar. */
-    &[animate="open"] {
-      animation: zennia-folder-popup-in 180ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
-    }
     :root[zen-right-side="true"] & {
       transform-origin: right center;
-    }
-    @media (prefers-reduced-motion: reduce) {
-      &[animate="open"] {
-        animation-name: zennia-folder-popup-fade;
-      }
     }
 
     & .tabs-list-header {
@@ -260,10 +249,41 @@
     }
   }
 
-  @keyframes zennia-folder-popup-in {
+  /* Opening motion for the panels Zennia restyles. Zen zeroes panel
+     transitions while Windows Mica popups are on, and Zennia's cards replace
+     the native popups Windows animated; a keyframe animation still runs.
+     Each grows from the corner nearest what opened it. */
+  :root[data-zennia] :is(#zen-folder-tabs-popup, #appMenu-popup, #zen-unified-site-data-panel)[animate="open"] {
+    animation: zennia-popup-in 180ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+    @media (prefers-reduced-motion: reduce) {
+      animation-name: zennia-popup-fade;
+    }
+  }
+  /* Below the More (...) button, aligned to its right edge. */
+  :root[data-zennia] #appMenu-popup {
+    transform-origin: top right;
+  }
+  /* Below the site button, aligned to its left edge. Drawn as the Zennia card
+     rather than a Mica popup: Windows does not fade the Mica backdrop with the
+     panel, so it would flash a grey box while opening. */
+  :root[data-zennia] #zen-unified-site-data-panel {
+    transform-origin: top left;
+    appearance: none !important;
+    background: var(--zennia-menu-surface) !important;
+    border: 1px solid var(--zennia-menu-border) !important;
+    border-radius: var(--zennia-menu-radius) !important;
+    corner-shape: round !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+    & :is(panelmultiview, .panel-viewcontainer, .panel-viewstack, panelview) {
+      background: var(--zennia-menu-surface) !important;
+      border-radius: var(--zennia-menu-radius) !important;
+    }
+  }
+  @keyframes zennia-popup-in {
     from { opacity: 0; transform: scale(0.97); }
   }
-  @keyframes zennia-folder-popup-fade {
+  @keyframes zennia-popup-fade {
     from { opacity: 0; }
   }
 
