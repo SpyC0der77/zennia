@@ -123,7 +123,8 @@ export function install(win) {
         const target=controller.browserWindow;
         if(action&&windows.has(target))void run(action,target).catch(error=>{
           console.error("[Zennia] Command failed",error);
-          target.document.getElementById("zennia-live-status").textContent=`${action.title} failed. Please try again.`;
+          const status=target.document.getElementById("zennia-live-status");
+          if(status)status.textContent=`${action.title} failed. Please try again.`;
         });
       }
     };

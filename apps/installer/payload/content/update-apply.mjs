@@ -29,7 +29,7 @@ export async function applyThemeUpdate(bundle, {io, paths, hash, decode, encode,
   };
   // Only a missing version file means the release cannot run on this Zen.
   if (!data.has(`zen-versions/${browserVersion}.json`)) throw unsupported('This update has no data for this Zen version.');
-  const versionData = zenData.resolve(json('zen-versions/base.json'), json(`zen-versions/${browserVersion}.json`));
+  const versionData = zenData.resolve(json('zen-versions/base.json'), json(`zen-versions/${browserVersion}.json`), browserVersion);
   const settings = zenData.prefsFor(versionData, platform === 'WINNT' ? 'windows' : platform === 'Darwin' ? 'macos' : 'linux');
   if (Object.keys(settings).length !== Object.keys(receipt.settings).length || Object.entries(settings).some(([key,value]) => receipt.settings[key] !== value)) throw new Error('This update changes managed preferences and is incompatible with in-place update format 1.');
   const appFiles = [join(resources,'zennia.cfg'), join(resources,'defaults','pref','zennia-autoconfig.js'), ownerPath];

@@ -4,6 +4,8 @@
 // anything is written, and a failed write puts every file back. Preferences are the caller's:
 // the running browser holds them, so it restores them from the returned receipt.
 // Shared by the browser updater and filesystem regression tests.
+import {recoverThemeUpdate} from './update-apply.mjs';
+
 const USER_BLOCK = /\/\/ BEGIN Zennia\r?\n[\s\S]*?\/\/ END Zennia(?:\r?\n)?/g;
 
 export async function uninstallTheme({io, paths, hash, decode, encode}) {
@@ -14,11 +16,14 @@ export async function uninstallTheme({io, paths, hash, decode, encode}) {
   const appFiles = [ownerPath, join(resources, 'zennia.cfg'), join(resources, 'defaults', 'pref', 'zennia-autoconfig.js')];
   const root = join(profile, 'chrome', 'zennia') + separator;
 
+  // An interrupted update is rolled back first; it may have left the receipt and owner file half written.
+  if (await io.exists(join(profile, 'chrome', 'zennia-update-journal.json'))) {
+    try { await recoverThemeUpdate({io, paths, encode}); }
+    catch (error) { throw new Error(`An interrupted update could not be rolled back, so nothing was removed: ${error.message}`); }
+  }
   const receipt = await io.readJSON(receiptPath), owner = await io.readJSON(ownerPath);
   if (receipt.profile !== profile || receipt.resources !== resources || owner.profile !== profile || owner.version !== receipt.version)
     throw new Error('The installation receipt belongs to a different Zen installation or profile.');
-  if (await io.exists(join(profile, 'chrome', 'zennia-update-journal.json')))
-    throw new Error('An interrupted update needs recovery first. Restart Zen and try again.');
 
   // What each file becomes (null: removed), and what it is now, to roll back to.
   const next = new Map(), current = new Map();

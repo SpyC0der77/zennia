@@ -56,6 +56,12 @@ test('version files merge objects, replace lists and reject malformed data', () 
   ]) assert.throws(() => ZenniaZenData.resolve(base, { ...entry, ...change }), message);
 });
 
+test('a version file must declare the version it was asked for', () => {
+  const entry = { version: '1.24b', runtime: versions.resolve('1.24b').runtime };
+  assert.equal(ZenniaZenData.resolve(versions.base(), entry, '1.24b').version, '1.24b');
+  assert.throws(() => ZenniaZenData.resolve(versions.base(), entry, '1.24.1b'), /expected data for 1\.24\.1b/);
+});
+
 test('the payload passes every Zen literal through a version helper', () => {
   const { unwrapped, surface } = collectPayload();
   assert.deepEqual(unwrapped, [], 'Wrap Zen names in zen.name(), zen.pref(), zen.url() or zen.import()');

@@ -15,7 +15,8 @@ var ZenniaCompactSidebar = {
     const originalExpand = compactMode._setElementExpandAttribute;
     let sidebarAnimating = false,
       sidebarRearmBounds = null,
-      sidebarPointer = null;
+      sidebarPointer = null,
+      pendingUpdate = null;
     // A click on Undock leaves the pointer inside the old sidebar. Native hover
     // timers expire before the user has moved away, so require an actual exit.
     const expandSidebar = (compactMode._setElementExpandAttribute = function (
@@ -45,11 +46,15 @@ var ZenniaCompactSidebar = {
     const updateCompactMode = (compactMode._updateEvent = async function (
       ...args
     ) {
-      if (destroyed || sidebarAnimating) return;
+      if (destroyed) return;
+      // A native update during our animation is replayed once it finishes.
+      if (sidebarAnimating) return void (pendingUpdate = args);
+      const panel = document.getElementById(zen.name("zen-toolbar-background"));
+      if (!content || !toolbox || !panel)
+        return originalUpdate.apply(this, args);
       const before = content.getBoundingClientRect(),
         sideBefore = toolbox.getBoundingClientRect();
       const wasCompact = this.preference;
-      const panel = document.getElementById(zen.name("zen-toolbar-background"));
       const panelBefore = panel.getBoundingClientRect(),
         panelStyle = getComputedStyle(panel);
       const peekVisible =
@@ -62,14 +67,14 @@ var ZenniaCompactSidebar = {
       // These siblings are reparented by Zen when compact mode changes. Preserve
       // their screen positions independently of the sidebar's outer padding.
       const parts = peekVisible
-        ? ["zennia-top-controls", "nav-bar", "TabsToolbar"].map((id) => {
-            const node = document.getElementById(id);
-            return {
+        ? ["zennia-top-controls", "nav-bar", "TabsToolbar"]
+            .map((id) => document.getElementById(id))
+            .filter(Boolean)
+            .map((node) => ({
               node,
               before: node.getBoundingClientRect(),
               flex: node.getAttribute("flex"),
-            };
-          })
+            }))
         : [];
       const pointerOverSidebar = sidebarPointer
         ? sidebarPointer.x >= sideBefore.left - 8 &&
@@ -285,6 +290,9 @@ var ZenniaCompactSidebar = {
         root.removeAttribute("data-zennia-sidebar-animating");
         sidebarAnimating = false;
         if (!destroyed) updateNav();
+        const pending = pendingUpdate;
+        pendingUpdate = null;
+        if (pending && !destroyed) updateCompactMode.apply(this, pending);
       }
     });
     function toggleDock() {

@@ -177,7 +177,7 @@ test("stylesheet entrypoint imports existing local styles exactly once", () => {
   }
 });
 
-test("a failed sidebar measurement does not block the next dock attempt", async () => {
+test("a missing sidebar panel falls back to Zen's update and does not block the next dock attempt", async () => {
   let missing = true, updates = 0;
   const node = {getBoundingClientRect: () => ({width:0,height:0}), matches: () => false,
     removeAttribute() {}};
@@ -194,10 +194,11 @@ test("a failed sidebar measurement does not block the next dock attempt", async 
   const feature = load('features/sidebar/compact-mode.js', 'ZenniaCompactSidebar').install(window, {
     createMotion: () => ({reduced: () => true, destroy() {}}), updateNav() {}, zen,
   });
-  await assert.rejects(manager._updateEvent());
-  missing = false;
   await manager._updateEvent();
   assert.equal(updates, 1);
+  missing = false;
+  await manager._updateEvent();
+  assert.equal(updates, 2);
   feature.destroy();
 });
 test('application menu placement respects nonzero screen work-area edges', () => {

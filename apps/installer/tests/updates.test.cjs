@@ -262,6 +262,28 @@ test('a release found not to support the running Zen version is not offered agai
   await u.check({force:true});assert.equal(u.release.tag_name,'v0.1.9');
 });
 
+test('a failed update check does not start the six-hour wait, and an oversized bundle is refused before downloading', async () => {
+  const helpers = await import('../payload/content/update-data.mjs');
+  const fs = require('node:fs'), vm = require('node:vm');
+  const prefs = new Map();
+  const release = tag => ({tag_name:tag,prerelease:false,assets:[{name:helpers.assetName(tag),size:33*1024*1024},{name:'SHA256SUMS.txt'}]});
+  let fail = true, calls = 0;
+  const scope = {
+    ...helpers, Ci:{nsIFile:{}}, recoverThemeUpdate:async()=>{}, setTimeout, clearTimeout, AbortController, console:{warn(){}},
+    Services:{dirsvc:{get:()=>({path:'/app'})},prefs:{getStringPref:(key,fallback)=>prefs.get(key)??fallback,setStringPref:(key,value)=>prefs.set(key,value)},appinfo:{OS:'WINNT',XPCOMABI:'x86_64',version:'1.24b'}},
+    IOUtils:{readJSON:async()=>({version:'0.1.8'})},PathUtils:{profileDir:'/profile',join:(...parts)=>parts.join('/')},
+    fetch:async()=>{calls++;return fail?{ok:false,status:503}:{ok:true,json:async()=>[release('v0.1.9')]};},
+    fetchVerifiedCalls:0,
+  };
+  vm.runInNewContext(fs.readFileSync(require.resolve('../payload/content/updater.sys.mjs'),'utf8').replace(/^import .*;\r?\n/gm,'').replace('export function updateContext','function updateContext').replace('export const ZenniaUpdater =','globalThis.updater ='),scope);
+  const u = scope.updater;
+  await u.check();assert.equal(calls,1);assert.equal(prefs.size,0,'A failed check records no time');
+  fail = false;await u.check();assert.equal(calls,2);assert.equal(u.release.tag_name,'v0.1.9');
+  await u.check();assert.equal(calls,2,'A successful check is not repeated within six hours');
+  await u.download();
+  assert.equal(u.state,'error');assert.match(u.error,/size limit/);assert.equal(calls,2,'Nothing is downloaded');
+});
+
 function toastMock() {
   const box = {shown: [], current: null,
     show(window, options) { box.current = options; box.shown.push(`${options.title}. ${options.description}`); },
@@ -490,7 +512,15 @@ test('uninstalling from Settings restores an engine install exactly, keeping lat
   assert.deepEqual(await files(), installed);
 
   context.io = io;
+  // A crashed update's journal is rolled back by the uninstall itself; a bad one stops it untouched.
+  const journal = path.join(profile, 'chrome', 'zennia-update-journal.json');
+  await fs.writeFile(journal, JSON.stringify({files: [{path: path.join(folder, 'elsewhere'), bytes: [1]}]}));
+  await assert.rejects(uninstallTheme(context), /could not be rolled back/);
+  assert.ok(await io.exists(journal));
+  await fs.appendFile(theme, 'half written');
+  await fs.writeFile(journal, JSON.stringify({files: [{path: theme, bytes: Array.from(Buffer.from(theme64, 'base64'))}]}));
   const receipt = await uninstallTheme(context);
+  assert.equal(await io.exists(journal), false);
   assert.ok(Object.keys(receipt.settings).length, 'returns the managed preferences for the browser to restore');
   const after = await files(), user = path.join('profile', 'user.js');
   assert.equal(Buffer.from(after[user], 'base64').toString(), '// personal settings\nuser_pref("added.later", true);\n');

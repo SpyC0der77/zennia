@@ -17,9 +17,12 @@ var ZenniaZenData = {
     return out;
   },
 
-  resolve(base, entry) {
+  // `expected`, when given, is the Zen version the entry must declare.
+  resolve(base, entry, expected) {
     const resolved = this.merge(base, entry);
     this.validate(resolved);
+    if (expected !== undefined && resolved.version !== expected)
+      throw new Error(`Invalid Zen version data for ${resolved.version}: expected data for ${expected}`);
     return resolved;
   },
 

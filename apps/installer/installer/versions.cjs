@@ -35,7 +35,7 @@ function resolve(version, payload = DEFAULT_PAYLOAD) {
     throw new Error(`Unsupported Zen version: ${version}`);
   const entry = readJSON(path.join(folder(payload), version + '.json'));
   if (entry.version !== version) throw new Error(`zen-versions/${version}.json declares version ${entry.version}`);
-  return data.resolve(base(payload), entry);
+  return data.resolve(base(payload), entry, version);
 }
 const platformKey = platform => platform === 'win32' ? 'windows' : platform === 'darwin' ? 'macos' : 'linux';
 function settings(version, platform = process.platform, payload = DEFAULT_PAYLOAD) {

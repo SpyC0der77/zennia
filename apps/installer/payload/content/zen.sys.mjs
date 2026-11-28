@@ -22,6 +22,7 @@ export const zen = ZenniaZenData.create(
   ZenniaZenData.resolve(
     readJSON(RUNTIME + "zen-versions/base.json"),
     readJSON(`${RUNTIME}zen-versions/${Services.appinfo.version}.json`),
+    Services.appinfo.version,
   ),
   { readText, importModule: (url) => ChromeUtils.importESModule(url) },
 );

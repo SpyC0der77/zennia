@@ -1067,6 +1067,7 @@ var ZenniaLibrary = {
       reinstall.button.textContent = busy && updater.progress !== null ? `Downloading ${Math.round(updater.progress)}%` : reinstall.label;
     };
     updater.listeners.add(syncRemoval);
+    syncRemoval();
     panels.get("updates").append(group(trackRow), group(reinstallRow, uninstallRow));
     const syncTrack = () => {
       void updater.getTrack().then(value => {
@@ -1187,6 +1188,13 @@ var ZenniaLibrary = {
     function openSettings() {
       if (settingsWindow && !settingsWindow.closed) {
         settingsWindow.focus();
+        return;
+      }
+      // The shared window name would navigate another browser window's settings
+      // window to this one's UI; focus it instead and never own or close it.
+      const other = Services.ww.getWindowByName("zennia-settings", window);
+      if (other && !other.closed) {
+        other.focus();
         return;
       }
       resetEditMode();

@@ -10,12 +10,12 @@ var ZenniaDemo = {
       !Services.prefs.getBoolPref("zennia.demo-seen", false) &&
       Services.prefs.getBoolPref(zen.pref("zen.welcome-screen.seen"), false)
     ) {
-      Services.prefs.setBoolPref("zennia.demo-seen", true);
-      later(
-        () =>
-          window.openTrustedLinkIn("chrome://zennia/content/home.xhtml", "tab"),
-        500,
-      );
+      // Mark it seen only once the tab opens: a window closed first must not lose the demo.
+      later(() => {
+        if (Services.prefs.getBoolPref("zennia.demo-seen", false)) return;
+        Services.prefs.setBoolPref("zennia.demo-seen", true);
+        window.openTrustedLinkIn("chrome://zennia/content/home.xhtml", "tab");
+      }, 500);
     }
 
     return { destroy: motion.destroy };

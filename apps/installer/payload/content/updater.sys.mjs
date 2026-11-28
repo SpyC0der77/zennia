@@ -122,6 +122,7 @@ export function updateContext() {
   };
 }
 
+const MAX_BUNDLE = 32 * 1024 * 1024;
 const UNSUPPORTED = 'zennia.updates.unsupported';
 const unsupportedKey = release => `${Services.appinfo.version} ${release.tag_name}`;
 
@@ -162,9 +163,10 @@ export const ZenniaUpdater = {
       const key = 'zennia.updates.last-check.' + track;
       const last = Number(Services.prefs.getStringPref(key, '0'));
       if (!force && Date.now() - last < 6 * 60 * 60 * 1000) return;
-      Services.prefs.setStringPref(key, String(Date.now()));
       const releases = await request(`https://api.github.com/repos/${REPO}/releases?per_page=30`, 'json');
       if (!Array.isArray(releases)) throw new Error('Invalid release list');
+      // Only a successful check starts the wait, so a failed one is retried at the next opportunity.
+      Services.prefs.setStringPref(key, String(Date.now()));
       if (revision !== this.revision) return;
       if (['downloading', 'applying', 'ready', 'restarting', 'removing'].includes(this.state)) return;
       let release = selectRelease(releases, receipt.version, Services.appinfo.OS, Services.appinfo.XPCOMABI, track);
@@ -183,8 +185,10 @@ export const ZenniaUpdater = {
     let directory;
     try {
       let target;
+      // Refuse by the declared size before downloading; the real size is checked afterwards.
+      if (this.release.asset.size > MAX_BUNDLE) throw new Error('Update bundle exceeds the size limit.');
       ({ directory, target } = await fetchVerified(this.release, progress => { this.progress = progress; this.emit(); }));
-      if ((await IOUtils.stat(target)).size > 32 * 1024 * 1024) throw new Error('Update bundle exceeds the size limit.');
+      if ((await IOUtils.stat(target)).size > MAX_BUNDLE) throw new Error('Update bundle exceeds the size limit.');
       const bundle = await IOUtils.readJSON(target);
       this.state = 'applying'; this.emit();
       const zenData = {};
