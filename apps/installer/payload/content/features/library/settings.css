@@ -150,17 +150,34 @@
     box-shadow: none;
     color: light-dark(#5b5b5f, #b4b4b8);
     font-size: 11px;
+    --set-tile-press: light-dark(#0000001c, #ffffff26);
+    /* One short ease-out on the tile; leaving a state uses this duration. */
+    transition: background-color 140ms ease-out, color 140ms ease-out;
   }
+  /* The icon and label inherit the button's colour as it animates. Their own
+     transitions (from the dialog-wide rule) would restart every frame and trail it. */
+  #zennia-settings-dialog .zennia-settings-tabs button * { transition: none; }
   #zennia-settings-dialog .zennia-settings-tabs svg { width: 22px; height: 22px; stroke-width: 1.6; }
   #zennia-settings-dialog .zennia-settings-tabs button:not([aria-selected="true"]):is(:hover, :focus-visible) {
     background: transparent;
     color: var(--set-text);
     box-shadow: none;
   }
-  #zennia-settings-dialog .zennia-settings-tabs button[aria-selected="true"] {
+  /* The selected tile stays the same under the pointer; the generic button
+     hover (a near-white fill) must not replace it. */
+  #zennia-settings-dialog .zennia-settings-tabs button[aria-selected="true"],
+  #zennia-settings-dialog .zennia-settings-tabs button[aria-selected="true"]:is(:hover, :focus-visible) {
     background: var(--set-tile);
     color: var(--set-accent-text);
   }
+  /* Pressing darkens the tile almost at once instead of dimming the button;
+     the release eases back over the base duration. */
+  #zennia-settings-dialog .zennia-settings-tabs button:not(:disabled):active {
+    background: var(--set-tile-press);
+    opacity: 1;
+    transition-duration: 50ms;
+  }
+  #zennia-settings-dialog[data-zennia-reduced-motion] .zennia-settings-tabs button { transition: none; }
   /* Arrow keys move selection with focus, so the selected tile marks focus. */
   #zennia-settings-dialog .zennia-settings-tabs button:focus-visible { box-shadow: none; }
 
