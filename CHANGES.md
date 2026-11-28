@@ -1,4 +1,4 @@
-## Unreleased
+## v0.2.0
 
 - Add an Appearance **Browser font** choice: Default, bundled Geist, SF Pro, the SF Pro family (every Text and Display weight from a downloaded folder), or a custom OTF, TTF or WOFF2 file. The SF Pro choices are hidden on macOS, where Default is labelled **Default (SF Pro)**.
 - Turn the repository into a pnpm workspace: the installer, theme payload, tests and developer notes move to `apps/installer`; local `zen-instances/` and `artifacts/` stay at the repository root.
@@ -18,6 +18,20 @@
 - On Windows, use macOS-style overlay scrollbars that hide until used and momentum scrolling that eases like a Mac trackpad. These are new managed preferences, so existing Windows installations cannot take this release as an in-place update: run the installer again to update.
 - On Windows and Linux, suggest the SF Pro family when the browser font is Default, with a button that selects it.
 - Hold back Zen updates to versions Zennia does not support yet, with a notification and an **Update Zen anyway** button, including while Zen is closed, when Zen's Windows background updater could otherwise download one. After such an update, Zennia pauses, installs its newest release once that supports the new version, and asks for a restart to turn back on. This release changes the startup loader, so existing installations must run the installer once to update.
+- Add **Uninstall** and **Reinstall** to Settings → Updates. Uninstall removes Zennia the way the installer does and restarts Zen; Reinstall first downloads and verifies the installed version's installer, so nothing is removed if the download fails.
+- Install over an existing installation to upgrade it in place, keeping the browser font and settings. **Remove** is now only for uninstalling. On Windows, install paths match regardless of letter case.
+- Add elastic scrolling to the sidebar tab list: scrolling past either end stretches the list and springs it back, as on macOS. A new **Elastic scrolling** switch is on by default, and **Reduce animations** turns it off.
+- Style Zen's toasts as Zennia cards, and let Zennia notices be swiped away.
+- Animate the More menu and site panel opening, and stop More menu subviews from indenting text-only rows.
+- Run sidebar tabs to the sidebar edge, give the Windows sidebar scrollbar its own gutter, and restyle the folder tabs popup as a Zennia menu card.
+- Set a clearer font weight hierarchy (Regular, Medium for the selected tab, folders and workspaces, Semibold for the search field and settings section titles), and make menus follow Zennia's light or dark appearance instead of the OS.
+- Replace the color editor's hue wheel with a saturation square.
+- Open the settings window without a flash, and keep its tab tiles steady on hover and press.
+- Preload library icons so they paint on the first open.
+- Fade the tabs under the empty downloads message in and out.
+- Fall back to CSS sliders when WebGL is lost, and respect reduced motion in Liquid Glass controls.
+- Fix the sidebar rail tint on Zen 1.22 and keep it while the rail fades out. Mark the scroll-to-tab icon unavailable before Zen 1.24b.
+- Keep runtime features working when Zen parts are missing or an update check fails, and roll back an interrupted update on uninstall.
 
 ## v0.1.8-beta.10
 

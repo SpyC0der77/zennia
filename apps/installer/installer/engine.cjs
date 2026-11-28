@@ -6,7 +6,7 @@ const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const run = promisify(execFile);
 const font = require('./custom-font.cjs');
-const VERSION = '0.1.8-beta.10';
+const VERSION = '0.2.0';
 // Supported Zen versions are the data files in payload/zen-versions.
 const versions = require('./versions.cjs');
 const SUPPORTED_VERSIONS = versions.SUPPORTED_VERSIONS;
