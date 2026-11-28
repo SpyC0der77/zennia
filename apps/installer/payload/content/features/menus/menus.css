@@ -287,6 +287,60 @@
     from { opacity: 0; }
   }
 
+  /* Zen's toasts ("Copied current URL!") as the same card as the menus. */
+  :root[data-zennia] #zen-toast-container .zen-toast {
+    --zen-toast-padding: 6px;
+    --zen-toast-max-height: 40px;
+    gap: 10px !important;
+    padding: 6px 6px 6px 14px !important;
+    background: var(--zennia-popup-surface) !important;
+    border: 1px solid light-dark(#2b20361a, #ffffff17) !important;
+    border-radius: 12px !important;
+    corner-shape: round !important;
+    box-shadow:
+      0 12px 28px -8px light-dark(#2b203640, #00000099),
+      0 2px 6px light-dark(#2b20361a, #00000059) !important;
+    color: var(--zennia-text) !important;
+    font: 500 13px var(--zennia-font) !important;
+    &:not([button]) {
+      padding-inline-end: 14px !important;
+    }
+    & label {
+      margin: 0 !important;
+      color: var(--zennia-text) !important;
+      & span {
+        background: var(--zennia-popup-control) !important;
+        border-radius: 6px;
+        font-weight: 500 !important;
+      }
+    }
+    & .description {
+      color: var(--zennia-muted) !important;
+      opacity: 1 !important;
+      font-size: 12px !important;
+    }
+    & button {
+      appearance: none !important;
+      min-height: 28px !important;
+      min-width: 28px !important;
+      padding: 0 6px !important;
+      border: 0 !important;
+      border-radius: 8px !important;
+      corner-shape: round !important;
+      outline: none !important;
+      box-shadow: none !important;
+      background: var(--zennia-popup-control) !important;
+      color: var(--zennia-text) !important;
+      transition: background-color 150ms ease;
+      &:hover {
+        background: var(--zennia-popup-hover) !important;
+      }
+      &:hover:active {
+        background: var(--zennia-popup-active) !important;
+      }
+    }
+  }
+
   /* More menu (application menu) */
   /* The panel element itself carries the card: Windows takes the popup's
      shape from it, so rounding an inner box leaves square window corners. */
