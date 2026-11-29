@@ -1,10 +1,10 @@
 name: Watch Zen releases
-# Daily: for each new stable Zen release without a version file, test Zennia on
-# it with a draft file copied from the newest supported version, and open one
-# issue saying whether it works without changes.
+# For each new stable Zen release without a version file, test Zennia with a
+# draft copied from the newest supported version and open a compatibility issue.
 on:
   schedule:
-    - cron: '17 6 * * *'
+    - cron: '0 8,19 * * *'
+      timezone: 'America/New_York'
   workflow_dispatch:
 permissions:
   contents: read

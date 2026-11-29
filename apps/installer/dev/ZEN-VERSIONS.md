@@ -103,9 +103,9 @@ objects through local variables. The checker cannot see those uses.
 ## Adding a Zen version
 
 The **Watch Zen releases** workflow (`.github/workflows/zen-releases.yml`) runs
-daily. For each stable Zen release newer than every supported version, it
-drafts a version file from the newest one, downloads the release on Windows,
-and runs both the surface check and the full browser test suite
+daily at 8 a.m. and 7 p.m. Eastern time. For each stable Zen release newer than
+every supported version, it drafts a version file from the newest one, downloads
+the release on Windows, and runs both the surface check and the full browser test suite
 (`tests/runtime.cjs --pointer`) with only that draft file. It then opens a
 `Support Zen <version>` issue that starts with the verdict:
 
