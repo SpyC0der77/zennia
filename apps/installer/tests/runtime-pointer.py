@@ -67,11 +67,9 @@ try:
         m.execute_script('gBrowser.removeTab(window.zenniaRecoveryTab,{animate:false});delete window.zenniaRecoveryTab;')
         time.sleep(.8)
         click(gift)
-        entries = m.find_elements('css selector', '#zennia-legacy-library > menuitem')
-        check(len(entries) > 4, 'fallback populates native recently closed entries')
-        # The first three entries are library actions; the fourth is the
-        # disabled section label. The next entry restores the latest tab.
-        click(entries[4])
+        entries = m.find_elements('css selector', '#zennia-legacy-library > menuitem[label="Recently closed tabs"] + menuitem:not([disabled])')
+        check(len(entries) == 1, 'fallback populates native recently closed entries')
+        click(entries[0])
         time.sleep(.8)
         check(m.execute_script('return gBrowser.tabs.length') == count + 1, 'native recovery entry restores a closed tab')
         check(m.execute_script('return gBrowser.selectedBrowser.currentURI.spec') == 'about:robots', 'restored tab retains its original URL')
