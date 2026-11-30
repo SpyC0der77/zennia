@@ -1,9 +1,13 @@
 ## v0.2.0
 
+- Add **Tabs** to Zennia Settings with an Auto-Archive timer and an **Enable New Tab Page** switch. The switch restores Zen's new-tab page and address bar. On older Zen versions with the Library menu, use the checkbox there.
+- Give settings dropdowns a compact list with a checkmark for the selected option, a quick entrance, and a softer exit.
+- Stop forcing Zen's new-tab and URL-bar preferences through the installer. Existing installations need one installer run to update.
+
 - Add an Appearance **Browser font** choice: Default, bundled Geist, SF Pro, the SF Pro family (every Text and Display weight from a downloaded folder), or a custom OTF, TTF or WOFF2 file. The SF Pro choices are hidden on macOS, where Default is labelled **Default (SF Pro)**.
 - Turn the repository into a pnpm workspace: the installer, theme payload, tests and developer notes move to `apps/installer`; local `zen-instances/` and `artifacts/` stay at the repository root.
 - Add the project website in `apps/website`, built with Next.js from the installer's own version data, changelog and screenshots.
-- Make Liquid Glass sliders widen into a refracting lens while held, and make dropdown lists stretch out of their trigger before opening.
+- Make Liquid Glass sliders widen into a refracting lens while held.
 - Describe each supported Zen version in its own file under `payload/zen-versions/`. The installer, startup loader, updater, CI and release notes read supported versions, managed preferences and feature switches from these files instead of separate hard-coded lists.
 - Let theme updates add support for new Zen versions without reinstalling, when the new version uses the same managed preferences.
 - Check every Zen name, global, member, preference and URL Zennia uses against each supported Zen build in CI, and remove references to five Zen names that no supported version has.

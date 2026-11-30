@@ -94,7 +94,20 @@ test('rejects unsupported versions before modifying',async t=>{const f=await fix
 test('refuses existing startup loaders',async t=>{const f=await fixture(t);const dir=path.join(f.resources,'defaults','pref');await fs.mkdir(dir,{recursive:true});await fs.writeFile(path.join(dir,'other.js'),'pref("general.config.filename", "other.cfg");');await assert.rejects(engine.install(f.app,f.profile,f.options),/Another AutoConfig/);await assert.rejects(fs.access(engine.receiptFile(f.profile)));});
 test('refuses running Zen without killing it',async t=>{const f=await fixture(t);await assert.rejects(engine.install(f.app,f.profile,{checkClosed:async()=>{throw new Error('running');}}),/running/);await assert.rejects(fs.access(engine.receiptFile(f.profile)));});
 test('preserves edits added to user.js after installation',async t=>{const f=await fixture(t),file=path.join(f.profile,'user.js');await engine.install(f.app,f.profile,f.options);await fs.appendFile(file,'user_pref("later", "preserve");\n');await engine.remove(f.app,f.profile,f.options);assert.match(await fs.readFile(file,'utf8'),/later/);assert.doesNotMatch(await fs.readFile(file,'utf8'),/BEGIN Zennia/);});
-test('restores persisted settings but preserves later user changes',async t=>{const f=await fixture(t);await engine.install(f.app,f.profile,f.options);const receipt=JSON.parse(await fs.readFile(engine.receiptFile(f.profile)));const lines=Object.entries(receipt.settings).map(([k,v])=>`user_pref(${JSON.stringify(k)}, ${JSON.stringify(v)});`);await fs.writeFile(path.join(f.profile,'prefs.js'),lines.join('\n')+'\nuser_pref("unrelated", "keep");\n');await engine.remove(f.app,f.profile,f.options);const text=await fs.readFile(path.join(f.profile,'prefs.js'),'utf8');assert.match(text,/replace-newtab", false/);assert.match(text,/unrelated/);assert.doesNotMatch(text,/download-animation/);});
+test('restores persisted settings but preserves later user changes',async t=>{
+ const f=await fixture(t),prefs=path.join(f.profile,'prefs.js');
+ await fs.appendFile(prefs,'user_pref("zen.downloads.download-animation", true);\n');
+ await engine.install(f.app,f.profile,f.options);
+ const receipt=JSON.parse(await fs.readFile(engine.receiptFile(f.profile)));
+ const lines=Object.entries(receipt.settings).map(([key,value])=>'user_pref('+JSON.stringify(key)+', '+JSON.stringify(value)+');');
+ await fs.writeFile(prefs,lines.join('\n')+'\nuser_pref("zen.urlbar.replace-newtab", true);\nuser_pref("unrelated", "keep me");\n');
+ await engine.remove(f.app,f.profile,f.options);
+ const text=await fs.readFile(prefs,'utf8');
+ assert.match(text,/download-animation", true/);
+ assert.match(text,/replace-newtab", true/);
+ assert.match(text,/unrelated/);
+ assert.doesNotMatch(text,/max_tabs_undo/);
+});
 test('does not remove edited patch files',async t=>{const f=await fixture(t);await engine.install(f.app,f.profile,f.options);const file=path.join(f.profile,'chrome','zennia','zennia.css');await fs.appendFile(file,'/* edited */');await assert.rejects(engine.remove(f.app,f.profile,f.options),/edited after/);assert.ok(await fs.stat(engine.receiptFile(f.profile)));});
 test('rejects tampered receipt paths',async t=>{const f=await fixture(t);await engine.install(f.app,f.profile,f.options);const file=engine.receiptFile(f.profile),r=JSON.parse(await fs.readFile(file));r.files[0].path=path.join(f.root,'unrelated');await fs.writeFile(file,JSON.stringify(r));await assert.rejects(engine.remove(f.app,f.profile,f.options),/Invalid path/);});
 test('reinstalling over an existing install upgrades in place',async t=>{const f=await fixture(t),user=path.join(f.profile,'user.js');await engine.install(f.app,f.profile,f.options);await fs.appendFile(user,'user_pref("later", "preserve");\n');const result=await engine.install(f.app,f.profile,f.options);assert.match(result.message,/Installed/);assert.match(await fs.readFile(user,'utf8'),/later/);assert.match(await fs.readFile(user,'utf8'),/BEGIN Zennia/);const receipt=JSON.parse(await fs.readFile(engine.receiptFile(f.profile),'utf8'));assert.equal(receipt.version,engine.VERSION);});

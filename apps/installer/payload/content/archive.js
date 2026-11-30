@@ -1,5 +1,6 @@
 /* Zennia auto-archive: retires long-idle background tabs into Zen's Archive list. */
 var ZenniaArchive = {
+  HOURS_PREF: "zennia.archive.hours",
   DEFAULT_HOURS: 12,
   MAX_PER_RUN: 10,
   FIRST_RUN_DELAY_MS: 90000,
@@ -15,7 +16,7 @@ var ZenniaArchive = {
   hours(prefs) {
     let hours = ZenniaArchive.DEFAULT_HOURS;
     try {
-      hours = prefs.getIntPref("zennia.archive.hours", ZenniaArchive.DEFAULT_HOURS);
+      hours = prefs.getIntPref(ZenniaArchive.HOURS_PREF, ZenniaArchive.DEFAULT_HOURS);
     } catch (error) {
       return ZenniaArchive.DEFAULT_HOURS;
     }

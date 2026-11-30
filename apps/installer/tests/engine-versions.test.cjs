@@ -11,6 +11,8 @@ for(const platform of ['win32','darwin','linux'])test('install/remove preserves 
  assert.ok(await fs.stat(path.join(f.resources,'zennia.cfg')));assert.ok(await fs.stat(path.join(f.profile,'chrome','zennia','zennia.uc.js')));
  assert.match(await fs.readFile(user,'utf8'),/BEGIN Zennia/);
  const installed=JSON.parse(await fs.readFile(engine.receiptFile(f.profile),'utf8'));
+ assert.equal(installed.settings['zen.urlbar.replace-newtab'],undefined);
+ assert.equal(installed.settings['zen.urlbar.behavior'],undefined);
  assert.equal(installed.settings['gfx.font_rendering.cleartype_params.rendering_mode'],platform==='win32'?5:undefined);
  assert.equal(installed.settings['gfx.font_rendering.cleartype_params.cleartype_level'],platform==='win32'?0:undefined);
  assert.equal(installed.settings['widget.non-native-theme.scrollbar.style'],platform==='win32'?1:undefined);

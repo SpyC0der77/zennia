@@ -26,6 +26,7 @@ var ZenniaAddressLabel = {
       addressLabel.style.height = `${addressAnchor.height}px`;
     }
     function rememberAddress() {
+      if (document.documentElement.hasAttribute("data-zennia-native-urlbar")) return;
       if (
         gURLBar.hasAttribute(zen.name("zen-floating-urlbar")) ||
         gURLBar.hasAttribute("breakout-extend")

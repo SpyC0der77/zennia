@@ -1,20 +1,17 @@
 @-moz-document url("chrome://browser/content/browser.xhtml")
 {
   /* Cover native chrome as well as the added controls. Preserve icon fonts. */
+  :root[data-zennia]:not([data-zennia-native-urlbar])
+    :is(.urlbarView-row, .urlbarView-title, .urlbarView-url, #urlbar-input, #searchbar),
   :root[data-zennia]
     :is(
       .tab-label,
       .toolbarbutton-text,
       .menu-text,
-      .urlbarView-row,
-      .urlbarView-title,
-      .urlbarView-url,
       .panel-subview-body,
-      #urlbar-input,
-      #searchbar,
       menupopup,
       tooltip,
-      input,
+      input:not(#urlbar-input, #searchbar input),
       textarea,
       select,
       button

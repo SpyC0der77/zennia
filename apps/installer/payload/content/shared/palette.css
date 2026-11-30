@@ -75,13 +75,15 @@
     --zen-accent-button-color: var(--zennia-text) !important;
     --zen-accent-button-background: var(--zennia-popup-active) !important;
     --zen-secondary-btn-color: var(--zennia-text) !important;
-    --zen-urlbar-background: var(--zennia-popup-surface) !important;
     --zen-dialog-background: var(--zennia-popup-surface) !important;
     --zen-in-content-dialog-background: var(--zennia-popup-surface) !important;
     --sidebar-text-color: var(--zennia-text) !important;
     --zen-folder-behind-bgcolor: color-mix(in srgb, var(--zennia-folder), var(--zennia-text) 20%) !important;
     --zen-folder-front-bgcolor: color-mix(in srgb, var(--zennia-folder), var(--zennia-popup-surface) 35%) !important;
     --zen-folder-stroke: color-mix(in srgb, var(--zennia-folder), var(--zennia-text) 45%) !important;
+  }
+  :root[data-zennia]:not([data-zennia-native-urlbar]) {
+    --zen-urlbar-background: var(--zennia-popup-surface) !important;
   }
   /* Zen's chrome media query follows its selected theme, including system mode.
      Native surfaces must not retain an independent light color scheme. */

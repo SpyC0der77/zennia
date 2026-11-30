@@ -109,6 +109,10 @@
   install("features/sidebar/width", "ZenniaSidebarWidth", { Services });
   install("features/sidebar/scrollbar-lane", "ZenniaSidebarScrollbarLane");
   install("features/sidebar/elastic-scroll", "ZenniaSidebarElasticScroll");
+  const { NewTabPage } = ChromeUtils.importESModule(
+    "chrome://zennia/content/features/address-bar/new-tab-page.sys.mjs",
+  );
+  cleanups.push(NewTabPage.install(window));
   const address = install(
     "features/address-bar/address-label",
     "ZenniaAddressLabel",
@@ -125,8 +129,15 @@
     rememberAddress: (...args) => address?.rememberAddress(...args),
     toggleDock: () => sidebar?.toggleDock(),
   });
+  const archive = install("features/archive/auto-archive", "ZenniaAutoArchive", {
+    Services,
+    PrivateBrowsingUtils,
+    createMotion,
+  });
   const library = install("features/library/library", "ZenniaLibrary", {
-    // Optional: without it the settings sliders and lists keep their CSS look.
+    archiveSettings: archive?.settings,
+    newTabPage: NewTabPage,
+    // Optional: without it the settings sliders keep their CSS look.
     liquidGlass: (() => {
       try {
         return load("features/library/liquid-glass", "ZenniaLiquidGlass");
@@ -163,7 +174,6 @@
   });
 
   // Keep the public interface stable for commands, debug mode, and runtime tests.
-  let archive;
   window.Zennia = {
     version: "0.1.0",
     previewDownload: (...args) => downloads?.flight(...args),
@@ -186,11 +196,6 @@
   };
   navigation?.updateNav();
   downloads?.renderDownloads();
-  archive = install("features/archive/auto-archive", "ZenniaAutoArchive", {
-    Services,
-    PrivateBrowsingUtils,
-    createMotion,
-  });
 
   // These existing modules already own their behavior and return cleanup.
   try {

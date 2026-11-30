@@ -29,7 +29,7 @@ let provider=null, manager=null;
 const zenHelpers=()=>ChromeUtils.importESModule("chrome://zennia/content/zen.sys.mjs").zen;
 
 function available(action,win) {
-  if(!win?.Zennia||win.closed)return false;
+  if(!win?.Zennia||win.closed||win.document.documentElement.hasAttribute("data-zennia-native-urlbar"))return false;
   const zen=zenHelpers();
   if(["debug","debug-enable","debug-disable"].includes(action.id))return !!win.Zennia.debug?.available;
   if(action.id==="debug-reset")return !!win.Zennia.debug?.enabled;

@@ -62,15 +62,16 @@ var ZenniaAutoArchive = {
         });
       }, 2400);
     }
-    if (!PrivateBrowsingUtils.isWindowPrivate(window)) {
-      try {
-        const archive = {};
-        Services.scriptloader.loadSubScript(
-          "chrome://zennia/content/archive.js",
-          archive,
-          "UTF-8",
-        );
-        archiveAPI = archive.ZenniaArchive;
+    const isPrivate = PrivateBrowsingUtils.isWindowPrivate(window);
+    try {
+      const archive = {};
+      Services.scriptloader.loadSubScript(
+        "chrome://zennia/content/archive.js",
+        archive,
+        "UTF-8",
+      );
+      archiveAPI = archive.ZenniaArchive;
+      if (!isPrivate) {
         // Show the Archive view by default once; switching the library back to
         // History is the user's choice and survives the next start.
         if (!Services.prefs.getBoolPref("zennia.archive-initialized", false)) {
@@ -91,13 +92,17 @@ var ZenniaAutoArchive = {
           onError: (error) =>
             window.console.error("[Zennia] Auto-Archive failed", error),
         });
-      } catch (error) {
-        window.console.error("[Zennia] Auto-Archive unavailable", error);
       }
+    } catch (error) {
+      window.console.error("[Zennia] Auto-Archive unavailable", error);
     }
 
     return {
-      hours: () => (archiveAPI ? archiveAPI.hours(Services.prefs) : null),
+      hours: () => (archiveAPI && !isPrivate ? archiveAPI.hours(Services.prefs) : null),
+      settings: archiveAPI && {
+        pref: archiveAPI.HOURS_PREF,
+        hours: () => archiveAPI.hours(Services.prefs),
+      },
       destroy() {
         stopArchive();
         motion.destroy();

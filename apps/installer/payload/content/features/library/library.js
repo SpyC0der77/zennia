@@ -134,7 +134,7 @@ var ZenniaLibrary = {
   },
   install(window, dependencies = {}) {
     const { document, MutationObserver } = window;
-    const { icon, nudge, hideDownloads, report, zen, liquidGlass } = dependencies;
+    const { icon, nudge, hideDownloads, report, zen, liquidGlass, archiveSettings, newTabPage } = dependencies;
     const toolbox = document.getElementById("navigator-toolbox");
     const library = document.querySelector(zen.name("zen-library"));
     // Zen versions without the native library (features.library "menu") get a menu instead.
@@ -895,14 +895,18 @@ var ZenniaLibrary = {
       settings.dataset.section = tab.dataset.section;
       title.textContent = tab.dataset.label;
       if (settingsWindow && !settingsWindow.closed) settingsWindow.document.title = tab.dataset.label;
-      reset.hidden = tab.dataset.section === 'updates';
+      reset.hidden = ["tabs", "updates"].includes(tab.dataset.section);
       body.scrollTop = 0;
       // A hidden panel reports zero sizes; re-measure when it shows again.
       syncModeThumb();
       editorWindow?.close();
       if (focus) tab.focus();
     }
-    for (const [key, label, image] of [["appearance", "Appearance", "sliders"], ["colors", "Colors", "palette"], ["presets", "Presets", "layers"], ["updates", "Updates", "download"]]) {
+    const sections = [
+      ["appearance", "Appearance", "sliders"], ["colors", "Colors", "palette"],
+      ["presets", "Presets", "layers"], ["tabs", "Tabs", "new-tab"], ["updates", "Updates", "download"],
+    ];
+    for (const [key, label, image] of sections) {
       const tab = html("button", "");
       tab.append(icon(image), html("span", label));
       tab.type = "button";
@@ -949,6 +953,50 @@ var ZenniaLibrary = {
       card.className = "zennia-settings-group";
       card.append(...rows);
       return card;
+    }
+    const newTabRow = html("label", "");
+    newTabRow.className = "zennia-settings-row";
+    const newTabInput = html("input", "");
+    newTabInput.id = "zennia-new-tab-page";
+    newTabInput.type = "checkbox";
+    newTabRow.append(html("span", "Enable New Tab Page"), newTabInput);
+    describe(newTabRow, "Use Zen’s new-tab page and address bar.");
+    newTabRow.querySelector("small").id = "zennia-new-tab-description";
+    newTabInput.setAttribute("aria-describedby", "zennia-new-tab-description");
+    const syncNewTab = () => { newTabInput.checked = newTabPage.enabled; };
+    syncNewTab();
+    Services.prefs.addObserver(newTabPage.pref, syncNewTab);
+    newTabInput.addEventListener("change", () => { newTabPage.enabled = newTabInput.checked; });
+    const tabSettings = group(newTabRow);
+    panels.get("tabs").append(tabSettings);
+    let archiveObserver;
+    if (archiveSettings) {
+      const row = html("label", "");
+      row.className = "zennia-settings-row";
+      const archiveHours = html("select", "");
+      archiveHours.id = "zennia-archive-hours";
+      row.append(html("span", "Auto-Archive"), archiveHours);
+      describe(row, "Move idle, unpinned tabs to the Archive after this long.");
+      row.querySelector("small").id = "zennia-archive-description";
+      archiveHours.setAttribute("aria-describedby", "zennia-archive-description");
+      const choices = [[0, "Off"], [12, "12 hours"], [24, "24 hours"], [168, "7 days"], [720, "30 days"]];
+      archiveObserver = () => {
+        const hours = archiveSettings.hours();
+        const values = choices.some(([value]) => value === hours) ? choices : [...choices, [hours, `${hours} hours`]];
+        if (values.length !== archiveHours.options.length || ![...archiveHours.options].some(option => Number(option.value) === hours)) {
+          archiveHours.replaceChildren(...values.map(([value, label]) => {
+            const option = html("option", label);
+            option.value = value;
+            return option;
+          }));
+        }
+        archiveHours.value = hours;
+        syncSelects.get(archiveHours)?.();
+      };
+      archiveObserver();
+      Services.prefs.addObserver(archiveSettings.pref, archiveObserver);
+      archiveHours.addEventListener("change", () => Services.prefs.setIntPref(archiveSettings.pref, Number(archiveHours.value)));
+      tabSettings.prepend(row);
     }
     const appearancePanel = panels.get("appearance");
     const generalGroup = group(
@@ -1512,6 +1560,8 @@ var ZenniaLibrary = {
         editorWindow?.close();
         settingsWindow?.close();
         Services.prefs.removeObserver(prefBranch, appearanceObserver);
+        Services.prefs.removeObserver(newTabPage.pref, syncNewTab);
+        if (archiveObserver) Services.prefs.removeObserver(archiveSettings.pref, archiveObserver);
         systemScheme.removeEventListener("change", applyAppearance);
         reducedTransparency.removeEventListener("change", onTransparencyChange);
         closeSelectMenus(true);
@@ -1539,7 +1589,7 @@ var ZenniaLibrary = {
       },
     };
   },
-  installLegacy(window, { icon, nudge, hideDownloads, report, zen }) {
+  installLegacy(window, { icon, nudge, hideDownloads, report, zen, newTabPage }) {
     const { document } = window;
     const gift = document.createXULElement("toolbarbutton");
     gift.id = "zennia-gift-button";
@@ -1556,12 +1606,16 @@ var ZenniaLibrary = {
       item.setAttribute("label", label);
       item.addEventListener("command", action);
       popup.append(item);
+      return item;
     }
     function populate() {
       popup.replaceChildren();
       addItem("Downloads", () => window.BrowserCommands.downloadsUI());
       addItem("Bookmarks", () => window.PlacesCommandHook.showPlacesOrganizer("AllBookmarks"));
       addItem("History", () => window.PlacesCommandHook.showPlacesOrganizer("History"));
+      const newTabItem = addItem("Enable New Tab Page", () => { newTabPage.enabled = !newTabPage.enabled; });
+      newTabItem.setAttribute("type", "checkbox");
+      newTabItem.setAttribute("checked", String(newTabPage.enabled));
       popup.append(document.createXULElement("menuseparator"));
       const label = document.createXULElement("menuitem");
       label.setAttribute("label", "Recently closed tabs");
