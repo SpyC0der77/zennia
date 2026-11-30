@@ -171,7 +171,16 @@ export async function recoverThemeUpdate({io, paths, prefs}) {
     if (typeof file.path !== 'string' || !(file.path.startsWith(root) || allowed.includes(file.path)) || !(file.bytes === null || Array.isArray(file.bytes) && file.bytes.every(n=>Number.isInteger(n)&&n>=0&&n<=255))) throw new Error('Invalid update recovery entry.');
     await io.assertPath(file.path);
   }
-  for (const file of [...journal.files].reverse()) if (file.bytes === null) await io.remove(file.path); else await io.write(file.path,new Uint8Array(file.bytes));
+  for (const file of [...journal.files].reverse()) {
+    const exists = await io.exists(file.path);
+    if (file.bytes === null) {
+      if (exists) await io.remove(file.path);
+      continue;
+    }
+    const current = exists ? await io.read(file.path) : null;
+    if (current?.length === file.bytes.length && current.every((byte, index) => byte === file.bytes[index])) continue;
+    await io.write(file.path, new Uint8Array(file.bytes));
+  }
   await writePrefs(prefs, preferences);
   await io.remove(journalPath);
 }

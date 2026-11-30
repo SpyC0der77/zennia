@@ -102,7 +102,17 @@ export function updateContext() {
       remove: path => IOUtils.remove(path, {ignoreAbsent:true}),
       write: async (path, bytes) => {
         await IOUtils.makeDirectory(PathUtils.parent(path), {ignoreExisting:true, createAncestors:true});
-        await IOUtils.write(path, bytes, {tmpPath:path + '.zennia-update-writing'});
+        const privateFile = ['user.js', 'zennia.install.json', 'zennia-update-journal.json'].includes(PathUtils.filename(path));
+        if (!privateFile) {
+          await IOUtils.write(path, bytes, {tmpPath:path + '.zennia-update-writing'});
+          return;
+        }
+        const temporary = await IOUtils.createUniqueFile(PathUtils.parent(path), '.zennia-update-writing', 0o600);
+        try {
+          await IOUtils.write(path, bytes, {tmpPath:temporary, flush:true});
+        } finally {
+          await IOUtils.remove(temporary, {ignoreAbsent:true});
+        }
       },
       assertPath: async path => {
         const file = Cc['@mozilla.org/file/local;1'].createInstance(Ci.nsIFile);

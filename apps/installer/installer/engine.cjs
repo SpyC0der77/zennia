@@ -166,6 +166,7 @@ async function recoverInterruptedUpdate({profile, resources}) {
         if (path.resolve(file) !== file) throw new Error('Invalid update recovery path: ' + file);
         await assertRealPath(file);
       },
+      read:file => fs.readFile(file),
       readJSON:async file => JSON.parse(await fs.readFile(file, 'utf8')),
       write:atomicWrite,
       remove:file => fs.rm(file,{force:true}),
