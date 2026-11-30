@@ -1,4 +1,4 @@
-// Development loop for the reusable development Zen in zen-instances/dev-zen/<version>/.
+// Development loop for the reusable versioned Zen instances.
 // Run from the repository root as `pnpm dev <command>`.
 //
 //   status                  instance, process, Marionette, and whether the installed theme matches the source
@@ -10,7 +10,7 @@
 //   errors                  console errors from Zennia files since the dev Zen started
 //
 // --version <folder> picks an instance when there is more than one.
-// Only apps under zen-instances/dev-zen/ are ever closed, changed, or launched. Your
+// Only apps under the configured development root are closed, changed, or launched. Your
 // personal Zen may stay open. Every installer receipt and edited-file check still runs.
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');

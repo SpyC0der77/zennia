@@ -1,4 +1,4 @@
-// Development Zen instances under zen-instances/dev-zen/<version>/ must stay on
+// Versioned development Zen instances must stay on
 // the version they are named after. Zen updates itself unless an enterprise
 // policy turns that off, so this writes one into each development app.
 // Usage: node scripts/dev-zen.cjs            (lock every development instance)
@@ -7,7 +7,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const engine = require('../installer/engine.cjs');
 
-const ROOT = path.resolve(__dirname, '..', '..', '..', 'zen-instances', 'dev-zen');
+const instancesDir = path.resolve(__dirname, '..', '..', '..', 'zen-instances');
+const rootFile = path.join(instancesDir, 'dev-zen-root.txt');
+const configuredRoot = fs.existsSync(rootFile) ? fs.readFileSync(rootFile, 'utf8').trim() : null;
+if (configuredRoot !== null && !path.isAbsolute(configuredRoot))
+  throw new Error(`Set an absolute development directory in ${rootFile}.`);
+const ROOT = path.resolve(configuredRoot ?? path.join(instancesDir, 'dev-zen'));
 const POLICIES = { DisableAppUpdate: true, DontCheckDefaultBrowser: true };
 
 // Adds the policies to the app's distribution/policies.json, keeping any others.
@@ -47,12 +52,16 @@ module.exports = { disableUpdates, instances, appVersion, ROOT };
 
 if (require.main === module) {
   const target = process.argv.slice(2).find(arg => arg !== '--');
+  if (target === '--root') {
+    console.log(ROOT);
+    return;
+  }
   const apps = target ? [{ app: path.resolve(target), folder: null, version: appVersion(path.resolve(target)) }] : instances();
   if (!apps.length) console.log(`No development instances under ${ROOT}.`);
   for (const { app, folder, version } of apps) {
     if (!version) { console.warn(`Skipping ${app}: could not read the Zen version.`); continue; }
     console.log(`Updates disabled for Zen ${version}: ${disableUpdates(app)}`);
     if (folder && folder !== version)
-      console.warn(`  Folder ${folder} holds Zen ${version}. Move it to dev-zen/${version} with the installer (see AGENTS.md).`);
+      console.warn(`  Folder ${folder} holds Zen ${version}. Move it to ${path.join(ROOT, version)} with the installer (see AGENTS.md).`);
   }
 }

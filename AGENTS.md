@@ -1,12 +1,16 @@
 # Repository instructions
 
+When Carter says "main," use the repository's default branch, `master`.
+
 ## Personal and development Zen instances
 
-Keep one personal Zen at `/Applications/Zen.app` with its personal profile untouched. Keep one reusable development application and separate profile per tested Zen version under this checkout, at `zen-instances/dev-zen/<version>/Zen.app` and `zen-instances/dev-zen/<version>/profile`. The current macOS development version is `1.24b` and the Windows one is `1.24.1b`; add another version only when testing that version actually requires it.
+Use **SF Pro family (all weights)** for every versioned development Zen profile. Select the folder containing the SF Pro Text and Display faces in the installer when setting up a profile, verify its receipt records `fontPreset: "sf-pro-family"`, and preserve that preset during upgrades. Use these profiles for development screenshots and recordings.
 
-Development apps must not update themselves: Zen silently upgrades in place, which leaves a folder named for one version running another. After creating or replacing a development app, run `pnpm dev:lock` (`node apps/installer/scripts/dev-zen.cjs`). It writes a `DisableAppUpdate` enterprise policy into each app under `zen-instances/dev-zen/` and warns when a folder's name does not match the Zen version inside it.
+Keep the personal Zen application and profile untouched. On Carter's Windows machine, keep one reusable development app and a separate profile for every supported Zen version under `D:/Zennia/dev-zen/<version>/Zen` and `D:/Zennia/dev-zen/<version>/profile`. Set the ignored `zen-instances/dev-zen-root.txt` file to that absolute development root so the development and recording scripts use it. On other machines without that file, use the checkout's `zen-instances/dev-zen/` directory. The macOS development version is `1.24b`.
 
-Always reuse the existing versioned development instance for testing and screenshots. Do not create another random `chrome-session-*` application/profile or launch a temporary app outside the checkout when a reusable instance exists. Legacy copies under `zen-instances/retired-dev-zen/` are backups, not testing targets; do not launch them. Do not reuse personal profiles, change the personal installation, or close personal Zen for development testing.
+Development apps must not update themselves: Zen silently upgrades in place, which leaves a folder named for one version running another. After creating or replacing a development app, run `pnpm dev:lock` (`node apps/installer/scripts/dev-zen.cjs`). It writes a `DisableAppUpdate` enterprise policy into each app under the configured development root and warns when a folder's name does not match the Zen version inside it.
+
+Always reuse the existing versioned development instance for testing and screenshots. Do not create or launch a disposable development copy when a reusable instance exists. Legacy copies under `zen-instances/retired-dev-zen/` are backups, not testing targets; do not launch them. Do not reuse personal profiles, change the personal installation, or close personal Zen for development testing.
 
 Before relocating an installed development app/profile, close only that development instance, remove the theme through the installer at its original paths, move the pair, and reinstall at the new paths so ownership receipts remain valid. Never rewrite receipts to bypass checks. Reuse this same pair for later updates, using installer removal/reinstall and `-purgecaches`. The running-browser check may be overridden only for a verified development app while unrelated personal Zen remains open. Preserve all other installer safety checks. Keep Marionette and remote system access confined to the development child process.
 
