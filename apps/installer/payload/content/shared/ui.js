@@ -96,6 +96,8 @@ var ZenniaUI = {
       ],
       layers: ["m12 2 10 5-10 5L2 7z", "m2 17 10 5 10-5", "m2 12 10 5 10-5"],
       chevron: ["m6 9 6 6 6-6"],
+      "chevrons-up-down": ["m7 9 5-5 5 5", "m7 15 5 5 5-5"],
+      check: ["m5 12 4 4L19 6"],
     };
     function icon(name) {
       const svg = document.createElementNS(SVG, "svg");

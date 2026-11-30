@@ -849,12 +849,10 @@ var ZenniaLibrary = {
     }
     const glassOn = () => settings.hasAttribute("data-zennia-glass") && !reducedTransparency.matches;
     applyGlass = (enabled, mode) => {
-      if (settings.hasAttribute("data-zennia-glass") !== enabled) closeSelectMenus(true);
       settings.toggleAttribute("data-zennia-glass", enabled);
       glassKit?.sync(glassOn(), mode);
     };
     const onTransparencyChange = () => {
-      closeSelectMenus(true);
       glassKit?.sync(glassOn());
     };
     reducedTransparency.addEventListener("change", onTransparencyChange);
@@ -880,6 +878,7 @@ var ZenniaLibrary = {
     const panels = new Map();
     const tabs = [];
     const selectMenus = [];
+    const syncSelects = new Map();
     function closeSelectMenus(immediate = false) {
       for (const { menu, hide } of selectMenus) if (menu.matches(":popover-open")) hide(immediate);
     }
@@ -1111,6 +1110,7 @@ var ZenniaLibrary = {
       void updater.getTrack().then(value => {
         track.value = value;
         track.disabled = ['downloading', 'opening'].includes(updater.state);
+        syncSelects.get(track)?.();
       }).catch(report);
     };
     track.addEventListener('change', () => {
@@ -1144,54 +1144,102 @@ var ZenniaLibrary = {
       if (description) trigger.setAttribute("aria-describedby", description);
       const menu = html("div", "");
       menu.className = "zennia-select-menu";
+      menu.id = select.id + "-menu";
       // Manual, so closing can play its motion before the list leaves the top layer.
-      menu.setAttribute("popover", glassKit ? "manual" : "auto");
+      menu.setAttribute("popover", "manual");
       menu.setAttribute("role", "menu");
+      menu.setAttribute("aria-label", label);
+      trigger.setAttribute("aria-controls", menu.id);
       const triggerLabel = html("span", "");
-      trigger.append(triggerLabel, icon("chevron"));
-      const motion = glassKit?.popup(trigger, menu, { gap: () => (glassOn() ? 12 : 4), glass: glassOn }) ?? null;
-      const options = () => [...menu.children].filter(item => item.matches("button"));
+      trigger.append(triggerLabel, icon("chevrons-up-down"));
+      const options = () => [...menu.children];
+      let animation;
       const sync = () => {
         triggerLabel.textContent = select.selectedOptions[0]?.textContent || "Choose";
         trigger.setAttribute("aria-label", `${label}: ${triggerLabel.textContent}`);
         trigger.disabled = select.disabled;
-        for (const item of options()) item.setAttribute("aria-checked", String(item.dataset.value === select.value));
-      };
-      const isOpen = () => (motion ? motion.open : menu.matches(":popover-open"));
-      const hide = (immediate = false) => {
-        trigger.setAttribute("aria-expanded", "false");
-        if (motion) motion.hide(immediate);
-        else menu.hidePopover();
-      };
-      const show = () => {
-        sync();
-        trigger.setAttribute("aria-expanded", "true");
-        if (motion) motion.show();
-        else {
-          menu.showPopover();
-          menu.setAttribute("data-glass-state", "open");
-          const r = trigger.getBoundingClientRect();
-          const view = settings.ownerDocument.defaultView;
-          menu.style.left = Math.min(r.left, view.innerWidth - menu.offsetWidth - 8) + "px";
-          menu.style.top = Math.min(r.bottom + 4, view.innerHeight - menu.offsetHeight - 8) + "px";
+        const items = options();
+        if (items.length !== select.options.length || items.some((item, i) => item.dataset.value !== select.options[i].value)) {
+          menu.replaceChildren(...[...select.options].map(option => {
+            const item = html("button", "");
+            item.append(icon("check"), html("span", option.textContent));
+            item.type = "button";
+            item.tabIndex = -1;
+            item.dataset.value = option.value;
+            item.setAttribute("role", "menuitemradio");
+            return item;
+          }));
         }
-        (menu.querySelector('[aria-checked="true"]') || options()[0])?.focus({ preventScroll: true });
+        for (const item of options()) {
+          item.setAttribute("aria-checked", String(item.dataset.value === select.value));
+        }
+        if (trigger.disabled) hide(true);
+      };
+      const isOpen = () => trigger.getAttribute("aria-expanded") === "true";
+      const opacity = () => Number(menu.ownerDocument.defaultView.getComputedStyle(menu).opacity);
+      const finishClose = () => {
+        menu.hidePopover();
+        animation?.cancel();
+        animation = null;
+      };
+      const hide = (immediate = false) => {
+        if (!menu.matches(":popover-open")) return;
+        if (!isOpen() && !immediate) return;
+        trigger.setAttribute("aria-expanded", "false");
+        menu.inert = true;
+        if (immediate || reducedMotion()) {
+          finishClose();
+          return;
+        }
+        const from = opacity();
+        animation?.cancel();
+        animation = menu.animate([{ opacity: from }, { opacity: 0 }], {
+          duration: 160, easing: "ease-in-out", fill: "forwards",
+        });
+        animation.onfinish = finishClose;
+      };
+      const show = (edge) => {
+        sync();
+        if (trigger.disabled) return;
+        closeSelectMenus(true);
+        menu.inert = false;
+        if (!menu.matches(":popover-open")) {
+          menu.showPopover();
+          const view = menu.ownerDocument.defaultView;
+          const r = trigger.getBoundingClientRect();
+          menu.style.width = `${r.width}px`;
+          menu.style.maxHeight = "";
+          const below = view.innerHeight - r.bottom - 12;
+          const above = r.top - 12;
+          const opensBelow = menu.offsetHeight <= below || below >= above;
+          menu.style.maxHeight = `${Math.max(0, opensBelow ? below : above)}px`;
+          menu.style.left = `${Math.max(8, Math.min(r.right - menu.offsetWidth, view.innerWidth - menu.offsetWidth - 8))}px`;
+          menu.style.top = `${opensBelow ? r.bottom + 4 : r.top - 4 - menu.offsetHeight}px`;
+        }
+        trigger.setAttribute("aria-expanded", "true");
+        if (!reducedMotion()) {
+          animation = menu.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 110, easing: "ease-out" });
+          animation.onfinish = () => { animation = null; };
+        }
+        const items = options();
+        (edge === "first" ? items[0] : edge === "last" ? items.at(-1) :
+          menu.querySelector('[aria-checked="true"]') || items[0])?.focus();
       };
       selectMenus.push({ menu, hide });
-      for (const option of select.options) {
-        const item = html("button", option.textContent);
-        item.type = "button";
-        item.tabIndex = -1;
-        item.dataset.value = option.value;
-        item.setAttribute("role", "menuitemradio");
-        item.addEventListener("click", () => {
-          select.value = option.value;
-          select.dispatchEvent(new Event("change", { bubbles: true }));
-          sync(); hide(); trigger.focus();
-        });
-        menu.append(item);
-      }
+      menu.addEventListener("click", event => {
+        const item = event.target.closest('button[role="menuitemradio"]');
+        if (!item || !isOpen()) return;
+        hide();
+        trigger.focus();
+        select.value = item.dataset.value;
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+      });
       trigger.addEventListener("click", () => (isOpen() ? hide() : show()));
+      trigger.addEventListener("keydown", event => {
+        if (!["ArrowDown", "ArrowUp"].includes(event.key)) return;
+        event.preventDefault();
+        show(event.key === "ArrowDown" ? "first" : "last");
+      });
       menu.addEventListener("keydown", event => {
         const items = options(), index = items.indexOf(settings.ownerDocument.activeElement);
         if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
@@ -1203,26 +1251,19 @@ var ZenniaLibrary = {
           hide(); trigger.focus();
         }
       });
-      if (motion) {
-        // A manual popover has no light dismiss of its own: a press outside it, or focus
-        // leaving it, closes it the way an item does.
-        settings.addEventListener("pointerdown", event => {
-          if (isOpen() && !menu.contains(event.target) && !trigger.contains(event.target)) hide();
-        }, true);
-        menu.addEventListener("focusout", event => {
-          if (isOpen() && event.relatedTarget && !menu.contains(event.relatedTarget) && event.relatedTarget !== trigger) hide();
-        });
-      } else menu.addEventListener("toggle", () => {
-        const open = menu.matches(":popover-open");
-        trigger.setAttribute("aria-expanded", String(open));
-        if (!open) menu.removeAttribute("data-glass-state");
+      settings.addEventListener("pointerdown", event => {
+        if (isOpen() && !menu.contains(event.target) && !trigger.contains(event.target)) hide();
+      }, true);
+      menu.addEventListener("focusout", event => {
+        if (isOpen() && event.relatedTarget && !menu.contains(event.relatedTarget) && event.relatedTarget !== trigger) hide();
       });
       select.hidden = true;
       select.after(trigger, menu);
       select.addEventListener("change", sync);
-      new MutationObserver(sync).observe(select, { attributes: true, subtree: true });
+      syncSelects.set(select, sync);
       sync();
     }
+    body.addEventListener("scroll", () => closeSelectMenus(true));
     function openSettings() {
       if (settingsWindow && !settingsWindow.closed) {
         settingsWindow.focus();
