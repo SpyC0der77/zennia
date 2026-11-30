@@ -61,7 +61,7 @@ const engine = require('../installer/engine.cjs');
     await run('codesign', ['--verify', '--deep', '--strict', app]);
   }
   const child = spawn(engine.layout(app).exe, [
-    '-no-remote', '-purgecaches', '--marionette', '-profile', profile, 'about:blank'
+    '-no-remote', '-purgecaches', '--marionette', '-profile', profile, '-new-window', 'about:blank'
   ], {
     detached:true, stdio:'ignore', windowsHide:true,
     env:{...process.env, MOZ_REMOTE_ALLOW_SYSTEM_ACCESS:'1'}

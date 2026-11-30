@@ -15,8 +15,12 @@
   );
   zen.attach(window);
   const root = document.documentElement;
+  // Little Zen uses its own browser chrome. Leave it native until it has its own theme.
+  if (root.hasAttribute(zen.name("zen-little-window"))) return;
+
   // Before any feature reads its settings.
   load("shared/legacy-prefs", "ZenniaLegacyPrefs").migrate(Services.prefs);
+
   if (
     !document.getElementById("navigator-toolbox") ||
     !document.getElementById(zen.name("zen-tabbox-wrapper")) ||
@@ -131,7 +135,6 @@
     hideDownloads: () => downloads?.hideDownloads(),
   });
   downloads = install("features/downloads/downloads", "ZenniaDownloads", {
-    Services,
     Downloads,
     PrivateBrowsingUtils,
     PathUtils,
@@ -159,6 +162,7 @@
     version: "0.1.0",
     previewDownload: (...args) => downloads?.flight(...args),
     toggleDock: (...args) => sidebar?.toggleDock(...args),
+    canOpenLibrary: () => !!library?.canOpen(),
     setRail: async (...args) => library?.setRail(...args),
     openDownloads: (...args) => downloads?.openDownloads(...args),
     hideDownloads: (...args) => downloads?.hideDownloads(...args),

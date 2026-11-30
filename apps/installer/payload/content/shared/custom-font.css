@@ -10,14 +10,16 @@
   /* zennia:faces */
   /* Important declarations in this layer win over the browser's other user rules. */
   @layer zennia-custom-font {
-    :not(.titlebar-button, .titlebar-button *, code, code *, pre, pre *, kbd, kbd *, samp, samp *, tt, tt *, .CodeMirror, .CodeMirror *, .cm-editor, .cm-editor *, .monospace, .monospace *),
-    :not(.titlebar-button, .titlebar-button *, code, code *, pre, pre *, kbd, kbd *, samp, samp *, tt, tt *, .CodeMirror, .CodeMirror *, .cm-editor, .cm-editor *, .monospace, .monospace *)::before,
-    :not(.titlebar-button, .titlebar-button *, code, code *, pre, pre *, kbd, kbd *, samp, samp *, tt, tt *, .CodeMirror, .CodeMirror *, .cm-editor, .cm-editor *, .monospace, .monospace *)::after,
-    ::placeholder {
-      font-family: "Zennia Custom", var(--set-font, var(--zennia-default-font, system-ui)) !important;
-    }
-    :is(h1, h2):not(.titlebar-button) {
-      font-family: "Zennia Custom Display", "Zennia Custom", var(--set-font, var(--zennia-default-font, system-ui)) !important;
+    @scope (:root:not([zen-little-window])) {
+      :not(.titlebar-button, .titlebar-button *, code, code *, pre, pre *, kbd, kbd *, samp, samp *, tt, tt *, .CodeMirror, .CodeMirror *, .cm-editor, .cm-editor *, .monospace, .monospace *),
+      :not(.titlebar-button, .titlebar-button *, code, code *, pre, pre *, kbd, kbd *, samp, samp *, tt, tt *, .CodeMirror, .CodeMirror *, .cm-editor, .cm-editor *, .monospace, .monospace *)::before,
+      :not(.titlebar-button, .titlebar-button *, code, code *, pre, pre *, kbd, kbd *, samp, samp *, tt, tt *, .CodeMirror, .CodeMirror *, .cm-editor, .cm-editor *, .monospace, .monospace *)::after,
+      ::placeholder {
+        font-family: "Zennia Custom", var(--set-font, var(--zennia-default-font, system-ui)) !important;
+      }
+      :is(h1, h2):not(.titlebar-button) {
+        font-family: "Zennia Custom Display", "Zennia Custom", var(--set-font, var(--zennia-default-font, system-ui)) !important;
+      }
     }
   }
 }

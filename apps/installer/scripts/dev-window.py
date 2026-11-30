@@ -176,7 +176,7 @@ def launch(exe, profile, watch=12):
            "MOZ_DISABLE_SAFE_MODE_KEY": "1", "MOZ_DISABLE_AUTO_SAFE_MODE": "1"}
     target = os.path.normcase(os.path.abspath(exe))
     with track_foreground(lambda h: os.path.normcase(image_path(h)) == target):
-        subprocess.Popen([exe, "-no-remote", "-purgecaches", "--marionette", "-profile", profile, "about:blank"],
+        subprocess.Popen([exe, "-no-remote", "-purgecaches", "--marionette", "-profile", profile, "-new-window", "about:blank"],
                          startupinfo=si, env=env, close_fds=True,
                          creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP)
         timer = u.SetTimer(None, 0, int(watch * 1000), None)

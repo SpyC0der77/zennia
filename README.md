@@ -1,6 +1,6 @@
 # Zennia
 
-Zennia (formerly Arc UI for Zen) is an Arc-inspired interface for Zen **1.22b to 1.24.3b** (every release in that range), with a lavender sidebar, centered address bar, library, auto-archive and animated downloads. It brings Arc's visual design to Zen's native tabs and browser features through local CSS and JavaScript patches, installed with an Electron app. It does not replace the browser engine or fork Zen.
+Zennia (formerly Arc UI for Zen) is an Arc-inspired interface for Zen **1.22b to 1.25b** (every release in that range), with a lavender sidebar, centered address bar, library, auto-archive and animated downloads. It brings Arc's visual design to Zen's native tabs and browser features through local CSS and JavaScript patches, installed with an Electron app. It does not replace the browser engine or fork Zen.
 
 On 1.22.x and 1.23b, which predate Zen's startup-loaded native library, the gift button opens a native menu with Downloads, Bookmarks, History and restorable recently closed tabs. Downloads uses the browser's native downloads view, including its private-window behavior. Auto-archive and Debug Mode require the newer native library and are unavailable on those versions. Idle tabs stay open there, and sidebar transitions use the older browser's native behavior. Later versions have every feature. Each version's differences are listed in `apps/installer/payload/zen-versions/<version>.json`. These versions have Windows runtime coverage; macOS/Linux runtime validation remains pending.
 

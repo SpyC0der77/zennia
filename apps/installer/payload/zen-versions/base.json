@@ -51,5 +51,7 @@
     "prefs": {},
     "urls": {}
   },
-  "unavailable": {}
+  "unavailable": {
+    "Little Zen": ["zen-little-window"]
+  }
 }

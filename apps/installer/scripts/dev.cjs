@@ -185,7 +185,7 @@ async function start(instance) {
   const child = win
     // Starts minimized and hands focus back; it keeps watching focus for a few seconds on its own.
     ? spawn(PYTHON, [WINDOW_HELPER, 'launch', instance.exe, instance.profile], { detached: true, stdio: 'ignore', windowsHide: true })
-    : spawn(instance.exe, ['-no-remote', '-purgecaches', '--marionette', '-profile', instance.profile, 'about:blank'], {
+    : spawn(instance.exe, ['-no-remote', '-purgecaches', '--marionette', '-profile', instance.profile, '-new-window', 'about:blank'], {
       detached: true, stdio: 'ignore',
       env: { ...process.env, MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: '1', MOZ_DISABLE_AUTO_SAFE_MODE: '1' },
     });

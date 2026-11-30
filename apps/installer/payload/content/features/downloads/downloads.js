@@ -3,7 +3,6 @@ var ZenniaDownloads = {
   install(window, dependencies = {}) {
     const { document, gBrowser } = window;
     const {
-      Services,
       Downloads,
       PrivateBrowsingUtils,
       PathUtils,
@@ -32,6 +31,14 @@ var ZenniaDownloads = {
         destroy: none,
       };
     }
+    const { downloadOrigin } = window.ChromeUtils.importESModule(
+      "chrome://zennia/content/features/downloads/origin.sys.mjs",
+    );
+    const { BrowserWindowTracker } = window.ChromeUtils.importESModule(
+      "resource:///modules/BrowserWindowTracker.sys.mjs",
+    );
+    const littleWindowAttribute = zen.name("zen-little-window");
+    const privateWindow = PrivateBrowsingUtils.isWindowPrivate(window);
     const root = document.documentElement;
     const toolbox = document.getElementById("navigator-toolbox");
     const motion = createMotion(window);
@@ -326,15 +333,17 @@ var ZenniaDownloads = {
       }
     }
     // Initial list hydration renders existing files without replaying arrival effects.
-    // Later additions animate only in the most recent browser window.
+    // Animate in the source window, or the most recent matching browser for source-less downloads.
     const downloadView = {
       onDownloadAdded(download) {
+        const origin = downloadOrigin(download, littleWindowAttribute);
+        if (origin.little) return;
         records.push(download);
         renderDownloads();
         if (
           debugDownloads === null &&
           ready &&
-          Services.wm.getMostRecentWindow("navigator:browser") === window
+          (origin.window ?? BrowserWindowTracker.getTopWindow({ private: privateWindow })) === window
         )
           void flight(window.gZenUIManager?._lastClickPosition);
       },
@@ -348,9 +357,7 @@ var ZenniaDownloads = {
     };
     // Keep private-window downloads in their own list.
     Downloads.getList(
-      PrivateBrowsingUtils.isWindowPrivate(window)
-        ? Downloads.PRIVATE
-        : Downloads.PUBLIC,
+      privateWindow ? Downloads.PRIVATE : Downloads.PUBLIC,
     )
       .then(async (nativeList) => {
         if (destroyed) return;

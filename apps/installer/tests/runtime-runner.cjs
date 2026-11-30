@@ -112,7 +112,8 @@ async function verify(source, {pointer = false, timeoutMs = 120000} = {}) {
     await fs.appendFile(cfg, testHook(budget + 30000));
     stdout = await fs.open(path.join(diagnostics, 'stdout.log'), 'w');
     stderr = await fs.open(path.join(diagnostics, 'stderr.log'), 'w');
-    const args = ['-headless', '-no-remote', '-purgecaches', ...(pointer ? ['--marionette'] : []), '-profile', profile, 'about:blank'];
+    // A bare URL can open in Little Zen instead of the browser window under test.
+    const args = ['-headless', '-no-remote', '-purgecaches', ...(pointer ? ['--marionette'] : []), '-profile', profile, '-new-window', 'about:blank'];
     const env = {...process.env, MOZ_HEADLESS_WIDTH: '1200', MOZ_HEADLESS_HEIGHT: '800'};
     // Never allow a caller's remote-access environment into the ordinary run.
     delete env.MOZ_REMOTE_ALLOW_SYSTEM_ACCESS;

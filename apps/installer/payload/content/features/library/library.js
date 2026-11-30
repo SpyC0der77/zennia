@@ -1415,7 +1415,9 @@ var ZenniaLibrary = {
       }
     }
     const preloadIdle = window.requestIdleCallback(preloadLibraryImages, { timeout: 4000 });
-    function setRail(open) {
+    const canOpen = () => NativeLibrary.isAvailable !== false;
+    async function setRail(open) {
+      if (open && !canOpen()) return;
       if (open) hideDownloads();
       gift.setAttribute("aria-pressed", String(open));
       return NativeLibrary.animateProgress(open ? 1 : 0);
@@ -1452,6 +1454,7 @@ var ZenniaLibrary = {
 
     return {
       gift,
+      canOpen,
       setRail,
       isOpen: () => NativeLibrary.isLibrarySlightlyOpen,
       destroy() {
@@ -1554,6 +1557,6 @@ var ZenniaLibrary = {
     gift.addEventListener("pointerdown", event => { if (event.button === 0) nudge(gift, "gift"); });
     document.getElementById("mainPopupSet").append(popup);
     (document.getElementById(zen.name("zen-sidebar-foot-buttons")) || document.getElementById("navigator-toolbox")).prepend(gift);
-    return { gift, setRail, isOpen, destroy() { popup.hidePopup(); popup.remove(); gift.remove(); } };
+    return { gift, canOpen: () => true, setRail, isOpen, destroy() { popup.hidePopup(); popup.remove(); gift.remove(); } };
   },
 };

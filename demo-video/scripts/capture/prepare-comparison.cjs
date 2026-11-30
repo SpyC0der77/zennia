@@ -93,7 +93,7 @@ async function start(file,role) {
     try {process.kill(session.pid,0); throw new Error('Previous disposable process is still running.');}
     catch(e) {if(e.code!=='ESRCH') throw e;}
   }
-  const child = spawn(engine.layout(session.app).exe, ['-no-remote','-purgecaches','--marionette','-profile',session.profile,'about:blank'], {
+  const child = spawn(engine.layout(session.app).exe, ['-no-remote','-purgecaches','--marionette','-profile',session.profile,'-new-window','about:blank'], {
     detached:true,stdio:'ignore',windowsHide:true,
     env:{...process.env,MOZ_REMOTE_ALLOW_SYSTEM_ACCESS:'1'},
   });

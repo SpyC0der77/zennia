@@ -33,6 +33,7 @@ function available(action,win) {
   const zen=zenHelpers();
   if(["debug","debug-enable","debug-disable"].includes(action.id))return !!win.Zennia.debug?.available;
   if(action.id==="debug-reset")return !!win.Zennia.debug?.enabled;
+  if(action.id==="archive"||action.id==="downloads")return win.Zennia.canOpenLibrary();
   if(!action.command)return true;
   const command=win.document.getElementById(zen.name(action.command));
   if(!command||command.getAttribute("disabled")==="true")return false;
