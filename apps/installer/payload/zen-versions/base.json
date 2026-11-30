@@ -52,6 +52,17 @@
     "urls": {}
   },
   "unavailable": {
-    "Little Zen": ["zen-little-window"]
+    "Little Zen": [
+      "zen-little-window",
+      "zen-little-window-urlbar-only",
+      "zen-little-window-open-in-space",
+      "zen-little-window-open-label",
+      "zen-little-window-open-shortcut",
+      "zen-little-window-container",
+      "zen-little-window-intro",
+      "--zen-little-window-open-muted-color",
+      "--zen-little-window-open-space-color",
+      "--zen-little-window-open-shortcut-background"
+    ]
   }
 }

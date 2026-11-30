@@ -1,6 +1,6 @@
 {
   "version": "1.25b",
-  "notes": "Little Zen windows use their native interface.",
+  "notes": "Little Zen has a dedicated stylesheet and uses native Little Zen controls.",
   "unavailable": {
     "Little Zen": []
   },

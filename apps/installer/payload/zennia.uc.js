@@ -15,8 +15,14 @@
   );
   zen.attach(window);
   const root = document.documentElement;
-  // Little Zen uses its own browser chrome. Leave it native until it has its own theme.
-  if (root.hasAttribute(zen.name("zen-little-window"))) return;
+  if (root.hasAttribute(zen.name("zen-little-window"))) {
+    window.windowUtils.loadSheetUsingURIString(
+      zen.stylesheet("chrome://zennia/content/features/little-window/little-window.css"),
+      window.windowUtils.USER_SHEET,
+    );
+    load("features/little-window/little-window", "ZenniaLittleWindow").install(window, zen);
+    return;
+  }
 
   // Before any feature reads its settings.
   load("shared/legacy-prefs", "ZenniaLegacyPrefs").migrate(Services.prefs);

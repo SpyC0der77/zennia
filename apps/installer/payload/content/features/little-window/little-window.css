@@ -1,0 +1,99 @@
+@import url("chrome://zennia/content/shared/fonts.css");
+
+:root[zen-little-window] {
+  color-scheme: light dark !important;
+  --zennia-little-frame: light-dark(#cec7d4, #23202a);
+  --zennia-little-field: light-dark(#faf8f9, #302c35);
+  --zennia-little-text: light-dark(#25212a, #f0edf3);
+  --zennia-little-muted: light-dark(#65556f, #cfc2d8);
+  --zennia-little-action: light-dark(#e8deee, #413849);
+  --zennia-little-line: color-mix(in srgb, var(--zennia-little-text) 16%, transparent);
+  --zen-main-browser-background: var(--zennia-little-frame) !important;
+  --zen-main-browser-background-toolbar: var(--zennia-little-frame) !important;
+  --toolbar-bgcolor: var(--zennia-little-frame) !important;
+  --toolbar-color: var(--zennia-little-text) !important;
+  --zen-little-window-open-muted-color: var(--zennia-little-text) !important;
+  --zen-little-window-open-space-color: var(--zennia-little-text) !important;
+  --zen-little-window-open-shortcut-background: transparent !important;
+  background: var(--zennia-little-frame) !important;
+
+  &[data-zennia-little-mode="light"] { color-scheme: light !important; }
+  &[data-zennia-little-mode="dark"] { color-scheme: dark !important; }
+
+  :is(#urlbar-input, .urlbarView-row, #zen-little-window-open-in-space, #zen-little-window-container) {
+    font-family: -apple-system, BlinkMacSystemFont, Geist, sans-serif !important;
+  }
+
+  :is(#nav-bar, #zen-tabbox-wrapper) {
+    background: transparent !important;
+  }
+
+  #zen-browser-background { background: var(--zennia-little-frame) !important; }
+
+  #zen-browser-background::before,
+  #zen-browser-background::after {
+    display: none !important;
+  }
+
+  &:not([zen-little-window-urlbar-only]) {
+    #nav-bar {
+      gap: 8px;
+      padding-inline: 8px !important;
+    }
+
+    #zen-tabbox-wrapper {
+      margin-inline: 8px !important;
+      margin-block-end: 8px !important;
+      border: 1px solid var(--zennia-little-line);
+      border-radius: 8px;
+      overflow: clip;
+    }
+  }
+
+  #urlbar > .urlbar-background {
+    background: var(--zennia-little-field) !important;
+  }
+
+  &:not([zen-little-window-urlbar-only]) #urlbar > .urlbar-background {
+    border: 1px solid var(--zennia-little-line) !important;
+    border-radius: 7px;
+  }
+
+  #urlbar-input { color: var(--zennia-little-text) !important; }
+
+  .urlbarView-row[selected] .urlbarView-row-inner {
+    background: var(--zennia-little-action) !important;
+    color: var(--zennia-little-text) !important;
+  }
+
+  #zen-little-window-open-in-space {
+    order: 1 !important;
+    background: var(--zennia-little-field) !important;
+    border-color: var(--zennia-little-line);
+    border-radius: 7px;
+    color: var(--zennia-little-text) !important;
+  }
+
+  #zen-little-window-open-label { font-weight: 500; }
+  #zen-little-window-open-shortcut {
+    color: var(--zennia-little-muted) !important;
+    font-size: 13px !important;
+  }
+
+  #zen-little-window-container {
+    background: transparent;
+    color: var(--zennia-little-muted);
+
+    &:hover { background: var(--zennia-little-action); }
+  }
+
+  #zen-little-window-intro {
+    background: var(--zennia-little-field);
+    border: 1px solid var(--zennia-little-line);
+    color: var(--zennia-little-text);
+  }
+}
+
+@media (max-width: 560px) {
+  :root[zen-little-window] #zen-little-window-open-shortcut { display: none; }
+}
