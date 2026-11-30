@@ -8,7 +8,7 @@ import {recoverThemeUpdate} from './update-apply.mjs';
 
 const USER_BLOCK = /\/\/ BEGIN Zennia\r?\n[\s\S]*?\/\/ END Zennia(?:\r?\n)?/g;
 
-export async function uninstallTheme({io, paths, hash, decode, encode}) {
+export async function uninstallTheme({io, paths, hash, decode, encode, prefs}) {
   const {profile, resources, join, separator} = paths;
   const receiptPath = join(profile, 'chrome', 'zennia.install.json');
   const ownerPath = join(resources, 'zennia-owner.json');
@@ -18,7 +18,7 @@ export async function uninstallTheme({io, paths, hash, decode, encode}) {
 
   // An interrupted update is rolled back first; it may have left the receipt and owner file half written.
   if (await io.exists(join(profile, 'chrome', 'zennia-update-journal.json'))) {
-    try { await recoverThemeUpdate({io, paths, encode}); }
+    try { await recoverThemeUpdate({io, paths, prefs}); }
     catch (error) { throw new Error(`An interrupted update could not be rolled back, so nothing was removed: ${error.message}`); }
   }
   const receipt = await io.readJSON(receiptPath), owner = await io.readJSON(ownerPath);
@@ -34,7 +34,7 @@ export async function uninstallTheme({io, paths, hash, decode, encode}) {
     const bytes = await io.exists(file.path) ? await io.read(file.path) : null;
     current.set(file.path, bytes);
     let restored = file.before === null ? null : decode(file.before);
-    if (bytes && await hash(bytes) !== file.installedHash) {
+    if (bytes && (file.preserveUserEdits || await hash(bytes) !== file.installedHash)) {
       if (file.path !== userPath) throw new Error('A Zennia file was edited after installation: ' + file.path);
       const text = new TextDecoder().decode(bytes);
       if (text.match(USER_BLOCK)?.length !== 1)

@@ -2,7 +2,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { execFileSync } = require('node:child_process');
 const { version } = require('../package.json');
 const { VERSION, SUPPORTED } = require('../installer/engine.cjs');
 
@@ -13,30 +12,22 @@ function validate(env = process.env) {
   if (VERSION !== version) throw new Error('installer/engine.cjs VERSION must match package.json.');
 }
 
-function releaseChanges(repo, tag, request = args => JSON.parse(execFileSync('gh', args, {encoding:'utf8', maxBuffer:256 * 1024 * 1024}))) {
-  if (!/^[\w.-]+\/[\w.-]+$/.test(repo || '')) throw new Error('Expected GH_REPO as owner/repository.');
-  const generated = request(['api', `repos/${repo}/releases/generate-notes`, '-f', `tag_name=${tag}`]);
-  const body = generated.body || '';
-  const comparison = body.match(/\/compare\/([^\s]+)\.\.\.([^\s]+)/);
-  const endpoint = comparison
-    ? `repos/${repo}/compare/${comparison[1]}...${encodeURIComponent(tag)}`
-    : `repos/${repo}/commits?sha=${encodeURIComponent(tag)}`;
-  const commits = [];
-  for (let page = 1; ; page++) {
-    const data = request(['api', `${endpoint}${endpoint.includes('?') ? '&' : '?'}per_page=100&page=${page}`]);
-    const batch = comparison ? data.commits : data;
-    if (!Array.isArray(batch)) throw new Error('GitHub returned no commit list.');
-    commits.push(...batch);
-    if (batch.length < 100) break;
+function releaseChanges(changelog, tag) {
+  const sections = changelog.replace(/\r\n/g, '\n').split(/^## +/m);
+  const matching = sections.slice(1).filter(section => section.split('\n', 1)[0].trim() === tag);
+  if (matching.length !== 1) throw new Error(`Expected one "## ${tag}" section in CHANGES.md.`);
+  const changes = matching[0].slice(matching[0].indexOf('\n') + 1).trim();
+  const bullets = changes.match(/^\s*- +\S.*$/gm) || [];
+  if (!bullets.length) throw new Error(`Add release changes to "## ${tag}" in CHANGES.md.`);
+  if (new Set(bullets.map(bullet => bullet.trim().toLowerCase())).size !== bullets.length) {
+    throw new Error(`Remove duplicate release changes from "## ${tag}" in CHANGES.md.`);
   }
-  const bullets = commits.map(commit => {
-    const subject = commit.commit.message.split(/\r?\n/, 1)[0].replace(/[\\`*_[\]<>]/g, '\\$&');
-    return `- ${subject} ([${commit.sha.slice(0, 7)}](https://github.com/${repo}/commit/${commit.sha}))`;
-  });
-  return `### Commits\n\n${bullets.join('\n') || 'No new commits.'}\n\n${body}`;
+  return changes;
 }
 
-function prepare(directory = 'release', notesFile = 'release-notes.md', changes = '') {
+function prepare(directory = 'release', notesFile = 'release-notes.md') {
+  const changelog = fs.readFileSync(path.join(__dirname, '../../../CHANGES.md'), 'utf8');
+  const changes = releaseChanges(changelog, `v${version}`);
   const names = fs.readdirSync(directory).filter(name => /\.(exe|dmg|zip|AppImage)$/.test(name)).sort();
   for (const platform of ['Windows.exe', 'macOS-.*\\.dmg', 'macOS-.*\\.zip', 'Linux-.*\\.AppImage']) {
     if (!names.some(name => new RegExp(`^Zennia-${version.replaceAll('.', '\\.')}\-${platform}$`).test(name))) {
@@ -65,7 +56,11 @@ function prepare(directory = 'release', notesFile = 'release-notes.md', changes 
   names.push(updateName); names.sort();
   const checksums = names.map(name => `${crypto.createHash('sha256').update(fs.readFileSync(path.join(directory, name))).digest('hex')}  ${name}\n`).join('');
   fs.writeFileSync(path.join(directory, 'SHA256SUMS.txt'), checksums);
-  fs.writeFileSync(notesFile, `## Supported versions
+  fs.writeFileSync(notesFile, `## Changes since the previous release
+
+${changes}
+
+## Supported versions
 
 - Zen Browser **${SUPPORTED}** only. Other versions are rejected by the installer.
 - Installer **${version}**.
@@ -78,24 +73,20 @@ function prepare(directory = 'release', notesFile = 'release-notes.md', changes 
 
 Download the file for your operating system. Zen must already be installed in a user-writable application folder. Immutable Flatpak/Snap/AppImage browser installations are not supported directly.
 
-Existing themes with the in-place updater can download the Update.json bundle from the sidebar and restart Zen to apply it, without opening an installer.
+When a release supports in-place updates, you can apply it from the sidebar and restart Zen.
 
 Close Zen before using an installer. To update an older theme, install this version into the same application and profile; the installer removes the previous version and installs the new one automatically. Use **Open Zen** in the installer afterward to refresh startup caches. Keep your profile and browser data.
 
 ## Checksums
 
 SHA256SUMS.txt contains SHA-256 hashes for all attached installers and archives. On Linux, run \`sha256sum -c SHA256SUMS.txt\` with the downloaded files in the same folder. On Windows, compare \`Get-FileHash <file> -Algorithm SHA256\`; on macOS, use \`shasum -a 256 <file>\`.
-
-## Changes since the previous release
-
-${changes}
 `);
 }
 
 if (require.main === module) {
   try {
     validate();
-    if (process.argv[2] === 'prepare') prepare('release', 'release-notes.md', releaseChanges(process.env.GH_REPO, process.env.GITHUB_REF_NAME));
+    if (process.argv[2] === 'prepare') prepare();
     else if (process.argv[2] !== 'validate') throw new Error('Usage: node scripts/release.cjs <validate|prepare>');
   } catch (error) { console.error(error.message); process.exitCode = 1; }
 }

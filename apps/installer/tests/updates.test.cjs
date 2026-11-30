@@ -152,6 +152,13 @@ for (const platform of ['win32','darwin','linux']) test(`in-place update preserv
   await collect(path.join(__dirname,'../payload'));
   const bundle={format:1,version:'9.0.0',supported:['1.24b'],files};
   const context={paths:{profile,resources:target.resources,join:path.join,separator:path.sep},zenData:require('../payload/content/shared/zen-data.js'),version:'9.0.0',browserVersion:'1.24b',platform:platform==='win32'?'WINNT':platform==='darwin'?'Darwin':'Linux',decode:s=>Buffer.from(s,'base64'),encode:s=>Buffer.from(s),hash:async b=>crypto.createHash('sha256').update(b).digest('hex'),io:{exists:p=>fs.access(p).then(()=>true,()=>false),readJSON:async p=>JSON.parse(await fs.readFile(p,'utf8')),read:p=>fs.readFile(p),write:async(p,b)=>{await fs.mkdir(path.dirname(p),{recursive:true});await fs.writeFile(p,b);},remove:p=>fs.rm(p,{force:true}),assertPath:async p=>{assert.equal(path.resolve(p),p);}}};
+  const currentPrefs = new Map();
+  context.prefs = {
+    read: key => currentPrefs.get(key) ?? null,
+    locked: () => false,
+    write: (key, value) => value === null ? currentPrefs.delete(key) : currentPrefs.set(key, value),
+    save() {},
+  };
   const managed=path.join(profile,'chrome','zennia','zennia.uc.js'), original=await fs.readFile(managed);
   const receiptPath=engine.receiptFile(profile), receiptBefore=await fs.readFile(receiptPath);
   const userBefore=await fs.readFile(path.join(profile,'user.js'));
@@ -164,10 +171,7 @@ for (const platform of ['win32','darwin','linux']) test(`in-place update preserv
   files['../outside']='eA==';await assert.rejects(applyThemeUpdate(bundle,context),/payload path/);delete files['../outside'];
   const {FACE,STYLES}=require('../installer/custom-font.cjs');
   files[FACE]='eA==';await assert.rejects(applyThemeUpdate(bundle,context),/payload path/);delete files[FACE];
-  // Managed preferences come from the bundle's data for the running Zen version.
   const versionFile=files['zen-versions/1.24b.json'];
-  files['zen-versions/1.24b.json']=Buffer.from(JSON.stringify({...JSON.parse(Buffer.from(versionFile,'base64')),prefs:{'zen.urlbar.behavior':'normal'}})).toString('base64');
-  await assert.rejects(applyThemeUpdate(bundle,context),/managed preferences/);
   delete files['zen-versions/1.24b.json'];await assert.rejects(applyThemeUpdate(bundle,context),error=>error.code==='unsupported-zen'&&/no data for this Zen version/.test(error.message));
   files['zen-versions/1.24b.json']=versionFile;
   // A bundle missing shared data is broken, not unsupported, so it stays on offer.
@@ -184,11 +188,69 @@ for (const platform of ['win32','darwin','linux']) test(`in-place update preserv
   const journal=path.join(profile,'chrome','zennia-update-journal.json');
   await fs.writeFile(journal,JSON.stringify({files:[{path:managed,bytes:Array.from(original)}]}));
   await recoverThemeUpdate(context);assert.deepEqual(await fs.readFile(managed),original);
-  // Restore the committed update before verifying normal installer removal.
   await fs.writeFile(managed,Buffer.from(files['zennia.uc.js'],'base64'));
+
+  // Add, change and remove settings in a single release. Keep personal user.js
+  // additions and record the previous value of the newly managed setting.
+  const userPath = path.join(profile, 'user.js');
+  const loaderPath = path.join(target.resources, 'zennia.cfg');
+  const loaderBefore = await fs.readFile(loaderPath);
+  const oldReceipt = await context.io.readJSON(receiptPath);
+  const removed = 'zen.theme.essentials-favicon-bg';
+  const changed = 'zen.theme.content-element-separation';
+  const added = 'browser.test.update-preference';
+  const skipped = 'zen.downloads.download-animation';
+  const baseData = JSON.parse(Buffer.from(base, 'base64'));
+  delete baseData.prefs[removed];
+  delete baseData.prefs[skipped];
+  Object.assign(baseData.prefs,{[changed]:14,[added]:true});
+  files['zen-versions/base.json'] = Buffer.from(JSON.stringify(baseData)).toString('base64');
+  files['zennia.cfg'] = Buffer.concat([loaderBefore,Buffer.from('\n// updated loader\n')]).toString('base64');
+  currentPrefs.set(removed,oldReceipt.settings[removed]);
+  currentPrefs.set(changed,oldReceipt.settings[changed]);
+  currentPrefs.set(added,false);
+  currentPrefs.set(skipped,true);
+  await fs.appendFile(userPath,'// added after install\n');
+  const userEdited = await fs.readFile(userPath);
+  await fs.writeFile(userPath, userEdited.toString().replace('// END Zennia', '// edited block\n// END Zennia'));
+  await assert.rejects(applyThemeUpdate(bundle,context),/managed user.js settings block was edited/);
+  await fs.writeFile(userPath,userEdited);
+  let saveFailed = false;
+  context.prefs.save = () => { if (!saveFailed) { saveFailed = true; throw Error('preference save failed'); } };
+  await assert.rejects(applyThemeUpdate(bundle,context),/rolled back.*preference save failed/);
+  assert.deepEqual(await fs.readFile(loaderPath),loaderBefore);
+  assert.deepEqual(await fs.readFile(userPath),userEdited);
+  assert.deepEqual(await context.io.readJSON(receiptPath),oldReceipt);
+  assert.equal(currentPrefs.get(removed),false);
+  assert.equal(currentPrefs.get(changed),10);
+  assert.equal(currentPrefs.get(added),false);
+  await applyThemeUpdate(bundle,context);
+  const updated = await context.io.readJSON(receiptPath);
+  assert.equal(updated.originalPrefs[added], `user_pref("${added}", false);`);
+  assert.equal(Object.hasOwn(updated.settings,removed),false);
+  assert.equal(Object.hasOwn(updated.originalPrefs,removed),false);
+  assert.equal(currentPrefs.has(removed),false);
+  assert.equal(currentPrefs.get(changed),14);
+  assert.equal(currentPrefs.get(added),true);
+  assert.equal(currentPrefs.get(skipped),true);
+  assert.match(await fs.readFile(loaderPath,'utf8'),/updated loader/);
+  assert.match(await fs.readFile(userPath,'utf8'),/added after install/);
+  // Simulate closing Zen after a partial write, before the update can complete.
+  // The offline installer must recover even if the loader cannot start.
+  const stableLoader = await fs.readFile(loaderPath);
+  await fs.writeFile(journal, JSON.stringify({
+    files:[{path:loaderPath,bytes:[...stableLoader]}],
+    preferences:[[added,true]],
+  }));
+  await fs.writeFile(loaderPath,'broken startup loader');
+  await fs.writeFile(path.join(profile,'prefs.js'),`// personal prefs\nuser_pref("${added}", false);\n`);
   await engine.remove(app,profile,{platform,checkClosed:async()=>{}});
+  await assert.rejects(fs.access(journal),{code:'ENOENT'});
+  const diskPrefs = await fs.readFile(path.join(profile,'prefs.js'),'utf8');
+  assert.match(diskPrefs,/\/\/ personal prefs/);
+  assert.ok(diskPrefs.includes(`user_pref("${added}", false);`));
   await assert.rejects(fs.access(fontFile),{code:'ENOENT'});
-  assert.equal(await fs.readFile(path.join(profile,'user.js'),'utf8'),'// personal settings\n');
+  assert.equal(await fs.readFile(path.join(profile,'user.js'),'utf8'),'// personal settings\n// added after install\n');
 });
 test('in-place updates keep an installed SF Pro family and its receipt entries',async t=>{
  const fs = require('node:fs/promises'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto');

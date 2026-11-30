@@ -53,9 +53,6 @@ jobs:
           path: apps/installer/release
           merge-multiple: true
       - name: Prepare compatibility notes and checksums
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
         run: node scripts/release.cjs prepare
       - name: Publish release with all installers
         env:

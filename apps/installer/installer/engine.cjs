@@ -6,7 +6,7 @@ const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const run = promisify(execFile);
 const font = require('./custom-font.cjs');
-const VERSION = '0.2.0';
+const VERSION = '0.2.1';
 // Supported Zen versions are the data files in payload/zen-versions.
 const versions = require('./versions.cjs');
 const SUPPORTED_VERSIONS = versions.SUPPORTED_VERSIONS;
@@ -142,6 +142,51 @@ async function assertNoForeignLoader(prefDir,own=[]) {
   }
 }
 function missingFont(){return new Error('The browser font from the previous install is missing. Choose the font again before reinstalling, or choose Default to remove it.');}
+// Recover even if an interrupted loader replacement prevents Zennia from starting.
+async function recoverInterruptedUpdate({profile, resources}) {
+  const journal = path.join(profile, 'chrome', 'zennia-update-journal.json');
+  if (!await exists(journal)) return;
+  const markerPaths = [receiptFile(profile), path.join(resources, NAMES.owner)];
+  const [receipt, owner] = await Promise.all(markerPaths.map(async file => {
+    await assertRealPath(file);
+    return JSON.parse(await fs.readFile(file, 'utf8'));
+  }));
+  if (!eq(receipt.profile, profile) || !eq(receipt.resources, resources) || !eq(owner.profile, profile)) {
+    throw new Error('An interrupted update belongs to a different installation or profile.');
+  }
+  const prefsPath = path.join(profile, 'prefs.js');
+  await assertRealPath(prefsPath);
+  let prefs = await fs.readFile(prefsPath, 'utf8');
+  const {recoverThemeUpdate} = await import('../payload/content/update-apply.mjs');
+  await recoverThemeUpdate({
+    paths: {profile, resources, join:path.join, separator:path.sep},
+    io: {
+      exists,
+      assertPath:async file => {
+        if (path.resolve(file) !== file) throw new Error('Invalid update recovery path: ' + file);
+        await assertRealPath(file);
+      },
+      readJSON:async file => JSON.parse(await fs.readFile(file, 'utf8')),
+      write:atomicWrite,
+      remove:file => fs.rm(file,{force:true}),
+    },
+    prefs: {
+      read(key) {
+        const previous = prefLine(prefs, key);
+        return previous ? JSON.parse(previous.slice(previous.indexOf(',') + 1, -2)) : null;
+      },
+      write(key, value) {
+        const previous = prefLine(prefs, key);
+        if (previous) prefs = prefs.replace(new RegExp('^' + escape(previous) + '\\r?\\n?', 'm'), '');
+        if (value !== null) {
+          const newline = prefs && !prefs.endsWith('\n') ? '\n' : '';
+          prefs += newline + `user_pref(${JSON.stringify(key)}, ${JSON.stringify(value)});\n`;
+        }
+      },
+      save:() => atomicWrite(prefsPath, Buffer.from(prefs)),
+    },
+  });
+}
 async function install(installation,profile,{payload=path.join(__dirname,'..','payload'),customFont,fontPreset,...options}={}) {
   const target=await validate(installation,profile,options);
   const root=path.join(target.profile,'chrome','zennia');
@@ -161,6 +206,7 @@ async function install(installation,profile,{payload=path.join(__dirname,'..','p
   }
   // Check protected folders before an upgrade removes the existing theme.
   for(const folder of [target.resources,path.join(target.resources,'defaults','pref'),target.profile])await writable(folder);
+  await recoverInterruptedUpdate(target);
   const manifest=receiptFile(target.profile);
   let removed=false;
   for(let found;(found=await findReceipt(target.profile));) {
@@ -251,6 +297,7 @@ async function restore(file) {if(file.before===null)await fs.rm(file.path,{force
 async function remove(installation,profile,options={}) {
   const target=await validate(installation,profile,{...options,requireVersion:false});
   for(const folder of [target.resources,path.join(target.resources,'defaults','pref'),target.profile])await writable(folder);
+  await recoverInterruptedUpdate(target);
   const found=await findReceipt(target.profile);
   if(!found)throw new Error('Zennia is not installed in this profile.');
   const {file:manifest,names}=found;
@@ -273,7 +320,7 @@ async function remove(installation,profile,options={}) {
   if(!userFile)throw new Error('The installation receipt is incomplete.');
   let mergedUser;
   const currentUser=originals.get(userFile.path);
-  if(currentUser&&digest(currentUser)!==userFile.installedHash) {
+  if(currentUser&&(userFile.preserveUserEdits||digest(currentUser)!==userFile.installedHash)) {
     const user=utf8(currentUser),pattern=new RegExp(escape(names.begin)+'\\r?\\n[\\s\\S]*?'+escape(names.end)+'(?:\\r?\\n)?','g');
     if([...user.matchAll(pattern)].length!==1)throw new Error('The managed user.js settings block was edited. Restore its BEGIN/END markers before removing.');
     mergedUser=Buffer.from(user.replace(pattern,''));

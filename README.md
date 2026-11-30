@@ -42,7 +42,7 @@ This project was renamed from Arc UI for Zen. Versions released under the old na
 
 ## Publishing a release
 
-Set the same installer version in `apps/installer/package.json` and `apps/installer/installer/engine.cjs`, commit the changes, then push a matching tag such as `v0.1.0`. The **Create release** workflow tests and builds Windows, macOS and Linux installers before publishing a GitHub release with all four distribution files, SHA-256 checksums, supported Zen versions, installation notes and GitHub-generated changes since the previous release. Tags with a prerelease suffix, such as `v0.2.0-beta.1`, produce prereleases.
+Set the same installer version in `apps/installer/package.json` and `apps/installer/installer/engine.cjs`, commit the changes, add a matching version section to `CHANGES.md` with user-facing features and fixes, then push a matching tag such as `v0.1.0`. The **Create release** workflow tests and builds Windows, macOS and Linux installers before publishing a GitHub release with all four distribution files, SHA-256 checksums, supported Zen versions, installation notes and the matching changes from `CHANGES.md`. Tags with a prerelease suffix, such as `v0.2.0-beta.1`, produce prereleases.
 
 To retry a failed run, rerun it in Actions, or run **Create release** manually with the existing version tag selected. Branch runs and version mismatches fail before building. An existing published release is never overwritten. macOS bundles use ad-hoc signing and pass strict signature verification before publication. They are not Developer ID signed or notarized; Windows and Linux builds are unsigned.
 

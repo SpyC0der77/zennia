@@ -118,6 +118,28 @@ export function updateContext() {
       join:PathUtils.join,
       separator:Services.appinfo.OS === 'WINNT' ? '\\' : '/',
     },
+    prefs: {
+      read(key) {
+        const prefs = Services.prefs;
+        if (!prefs.prefHasUserValue(key)) return null;
+        switch (prefs.getPrefType(key)) {
+          case prefs.PREF_BOOL: return prefs.getBoolPref(key);
+          case prefs.PREF_INT: return prefs.getIntPref(key);
+          case prefs.PREF_STRING: return prefs.getStringPref(key);
+          default: throw new Error('Unknown preference type: ' + key);
+        }
+      },
+      locked: key => Services.prefs.prefIsLocked(key),
+      write(key, value) {
+        const prefs = Services.prefs;
+        if (prefs.prefHasUserValue(key)) prefs.clearUserPref(key);
+        if (value === null) return;
+        if (typeof value === 'boolean') prefs.setBoolPref(key, value);
+        else if (typeof value === 'number') prefs.setIntPref(key, value);
+        else prefs.setStringPref(key, value);
+      },
+      save: () => Services.prefs.savePrefFile(null),
+    },
     encode:text => new TextEncoder().encode(text),
   };
 }

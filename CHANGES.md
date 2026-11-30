@@ -1,13 +1,19 @@
-## v0.2.0
+## v0.2.1
 
-- Add **Tabs** to Zennia Settings with an Auto-Archive timer and an **Enable New Tab Page** switch. The switch restores Zen's new-tab page and address bar. On older Zen versions with the Library menu, use the checkbox there.
-- Give settings dropdowns a compact list with a checkmark for the selected option, a quick entrance, and a softer exit.
-- Stop forcing Zen's new-tab and URL-bar preferences through the installer. Existing installations need one installer run to update.
+- Support Zen 1.25b, including matching colors, typography and controls in Little Zen windows.
+- Set Auto-Archive to **Off**, **12 hours**, **24 hours**, **7 days**, or **30 days** under **Tabs** in Zennia Settings. Auto-Archive is available on Zen versions with the native Library.
+- Turn on **Enable New Tab Page** under **Tabs** to use Zen's own new-tab page and address bar. On older Zen versions with the Library menu, use its checkbox.
+- Settings dropdowns now open as compact lists and mark the selected option with a checkmark.
+- Download animations play in the browser window that started the download. Little Zen uses its native download handling.
+- Future sidebar updates can change Zennia-managed browser preferences and startup files while keeping your unrelated preferences and custom fonts.
+- **Upgrading from an earlier version?** Run the installer once with the same Zen app and profile. This release changes the new-tab and address-bar preferences managed by the installer.
+
+## v0.2.0
 
 - Add an Appearance **Browser font** choice: Default, bundled Geist, SF Pro, the SF Pro family (every Text and Display weight from a downloaded folder), or a custom OTF, TTF or WOFF2 file. The SF Pro choices are hidden on macOS, where Default is labelled **Default (SF Pro)**.
 - Turn the repository into a pnpm workspace: the installer, theme payload, tests and developer notes move to `apps/installer`; local `zen-instances/` and `artifacts/` stay at the repository root.
 - Add the project website in `apps/website`, built with Next.js from the installer's own version data, changelog and screenshots.
-- Make Liquid Glass sliders widen into a refracting lens while held.
+- Make Liquid Glass sliders widen into a refracting lens while held, and make dropdown lists stretch out of their trigger before opening.
 - Describe each supported Zen version in its own file under `payload/zen-versions/`. The installer, startup loader, updater, CI and release notes read supported versions, managed preferences and feature switches from these files instead of separate hard-coded lists.
 - Let theme updates add support for new Zen versions without reinstalling, when the new version uses the same managed preferences.
 - Check every Zen name, global, member, preference and URL Zennia uses against each supported Zen build in CI, and remove references to five Zen names that no supported version has.
