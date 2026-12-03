@@ -5,11 +5,15 @@ const appRoot=path.resolve(process.argv[2]||path.join(__dirname,'..'));
 const engine=require(path.join(appRoot,'installer','engine.cjs'));
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 process.env.ARC_INSTALLER_SMOKE='1';
+// CI runners have no GPU; installer-smoke.cjs does the same.
+app.disableHardwareAcceleration();
 engine.discover=async()=>({platform:'win32',version:engine.VERSION,supportedZen:engine.SUPPORTED,apps:['C:/Zen'],profiles:[{name:'Sample profile',path:'C:/Profile'}]});
 app.whenReady().then(async()=>{
  require(path.join(appRoot,'installer','main.cjs'));
  let window;
- for(let i=0;i<100;i++){window=BrowserWindow.getAllWindows()[0];if(window&&!window.webContents.isLoading()&&await window.webContents.executeJavaScript('document.getElementById("status")?.textContent.includes("Zen found")'))break;await delay(50);}
+ // A script sent while the page is still navigating rejects; treat that as not ready yet.
+ const ready=()=>window.webContents.executeJavaScript('!!window.zenInstaller && document.getElementById("status")?.textContent.includes("Zen found")').catch(()=>false);
+ for(let i=0;i<100;i++){window=BrowserWindow.getAllWindows()[0];if(window&&!window.webContents.isLoading()&&await ready())break;await delay(50);}
  const run=script=>window.webContents.executeJavaScript(script);
  await run('document.getElementById("begin").click()');
  assert.equal(await run('document.getElementById("page-track").getAnimations()[0].effect.getTiming().duration'),520);

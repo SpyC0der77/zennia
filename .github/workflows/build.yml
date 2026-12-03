@@ -97,6 +97,7 @@ jobs:
             zen-instances/runtime-*/diagnostics/*.json
             zen-instances/runtime-*/diagnostics/*.log
             zen-instances/runtime-*/diagnostics/*.png
+            zen-instances/runtime-*/diagnostics/*.txt
   # Unit tests run beside packaging rather than before it. The release
   # workflow still needs every job here, tests included, to pass.
   test:

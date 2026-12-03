@@ -29,6 +29,9 @@
     check(!!window.Zennia,'startup loader and patch');
     if(!window.Zennia)throw new Error('Zennia did not initialize');
     await Promise.all([gZenWorkspaces.promiseInitialized,SessionStore.promiseAllWindowsRestored,document.fonts.ready]);
+    // Zen keeps starting up after those resolve; on slow CI runners Zen 1.22
+    // ignored the first search until it went idle. Never waits past the old 2.5s.
+    await new Promise(resolve=>window.requestIdleCallback(resolve,{timeout:2500}));
     check(!matchMedia('(prefers-reduced-motion: reduce)').matches,'runtime baseline explicitly enables motion');
     const nativeLibrary=document.querySelector('zen-library');
     // Version differences come from payload/zen-versions, like the theme itself.
@@ -237,6 +240,9 @@
     check(['back','forward','reload','stop'].every(name=>typeof BrowserCommands[name]==='function'),'native navigation command bindings');
     const wasCompact=Zennia.diagnostics().compact;
     if(!wasCompact){const hidden=dockSettled();Zennia.toggleDock();await hidden;}
+    // Zen's own sidebar slide can outlast Zennia's; the flight only uses the
+    // fallback target once the real library button is off screen.
+    await until(()=>{const r=gift.getBoundingClientRect();return r.right<=0||r.left>=innerWidth||r.bottom<=0||r.top>=innerHeight;});
     const hiddenFlight=Zennia.previewDownload({clientX:700,clientY:300});
     check(await until(()=>document.querySelector('.zennia-fallback-gift')),'hidden sidebar download target');
     await hiddenFlight;
