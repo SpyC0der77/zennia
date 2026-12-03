@@ -1,8 +1,15 @@
 name: Build Zennia installer
 on:
+  # Changes limited to the demo video or the website cannot affect the installer.
   push:
     branches: [master]
+    paths-ignore:
+      - 'demo-video/**'
+      - 'apps/website/**'
   pull_request:
+    paths-ignore:
+      - 'demo-video/**'
+      - 'apps/website/**'
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -26,12 +33,18 @@ jobs:
     outputs:
       matrix: ${{ steps.versions.outputs.matrix }}
     steps:
+      # Every job here needs only the installer. Sparse checkout still includes
+      # root files such as the lockfile, README.md and CHANGES.md.
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: apps/installer
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - id: versions
-        run: echo "matrix=$(node scripts/fetch-zen-runtime.cjs --matrix)" >> "$GITHUB_OUTPUT"
+        run: |
+          matrix=$(node scripts/fetch-zen-runtime.cjs --matrix)
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
   runtime:
     needs: runtime-matrix
     runs-on: windows-latest
@@ -41,6 +54,8 @@ jobs:
       matrix: ${{ fromJSON(needs.runtime-matrix.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: apps/installer
       # The runtime scripts use only Node built-ins and repository files, so
       # this job skips pnpm and the dependency install.
       - uses: actions/setup-node@v4
@@ -61,10 +76,14 @@ jobs:
         if: steps.pointer-driver.outputs.cache-hit != 'true'
         run: python -m pip install --disable-pip-version-check --target ../../artifacts/test-python -r tests/runtime-requirements.txt
       - name: Fetch pinned Zen runtime
+        id: fetch
         run: node scripts/fetch-zen-runtime.cjs ${{ matrix.version }}
       - name: Check Zen internals against zen-versions data
         run: node scripts/zen-surface.cjs ${{ matrix.version }}
+      # Runs even when the internals check fails, so a failing version still
+      # reports its browser results.
       - name: Verify isolated Zen runtime
+        if: ${{ !cancelled() && steps.fetch.outcome == 'success' }}
         run: node tests/runtime.cjs "../../artifacts/zen-builds/${{ matrix.version }}/core" --pointer
       - name: Upload runtime diagnostics
         if: always()
@@ -88,6 +107,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: apps/installer
       - uses: pnpm/action-setup@v4
         with:
           version: 10.29.3
@@ -96,7 +117,8 @@ jobs:
           node-version: 22
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
+      # Unit tests never launch Electron, so skip its binary download.
+      - run: pnpm install --filter zennia-installer --frozen-lockfile --ignore-scripts
       - run: pnpm test
   build:
     strategy:
@@ -112,6 +134,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: apps/installer
       - uses: pnpm/action-setup@v4
         with:
           version: 10.29.3
@@ -120,7 +144,7 @@ jobs:
           node-version: 22
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --filter zennia-installer --frozen-lockfile
       # electron-builder always packs the Windows portable app at 7-Zip's
       # maximum level, which took about 2.5 minutes. Pull request and branch
       # builds only need a working installer; releases keep full compression.
@@ -137,6 +161,9 @@ jobs:
       - name: Smoke-test packaged Windows installer
         if: matrix.target == 'win'
         run: pnpm exec electron tests/installer-smoke.cjs "${{ github.workspace }}/apps/installer/release/win-unpacked/resources/app.asar"
+      - name: Check packaged Windows installer onboarding motion
+        if: matrix.target == 'win'
+        run: pnpm exec electron tests/onboarding-motion.cjs "${{ github.workspace }}/apps/installer/release/win-unpacked/resources/app.asar"
       - uses: actions/upload-artifact@v4
         with:
           name: zennia-${{ matrix.target }}

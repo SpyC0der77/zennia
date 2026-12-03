@@ -1,12 +1,13 @@
-// Run with Electron: electron tests/onboarding-motion.cjs
+// Run with Electron: electron tests/onboarding-motion.cjs [packaged app.asar]
 const {app,BrowserWindow}=require('electron');
 const fs=require('node:fs/promises');const path=require('node:path');const assert=require('node:assert/strict');
-const engine=require('../installer/engine.cjs');
+const appRoot=path.resolve(process.argv[2]||path.join(__dirname,'..'));
+const engine=require(path.join(appRoot,'installer','engine.cjs'));
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 process.env.ARC_INSTALLER_SMOKE='1';
 engine.discover=async()=>({platform:'win32',version:engine.VERSION,supportedZen:engine.SUPPORTED,apps:['C:/Zen'],profiles:[{name:'Sample profile',path:'C:/Profile'}]});
 app.whenReady().then(async()=>{
- require('../installer/main.cjs');
+ require(path.join(appRoot,'installer','main.cjs'));
  let window;
  for(let i=0;i<100;i++){window=BrowserWindow.getAllWindows()[0];if(window&&!window.webContents.isLoading()&&await window.webContents.executeJavaScript('document.getElementById("status")?.textContent.includes("Zen found")'))break;await delay(50);}
  const run=script=>window.webContents.executeJavaScript(script);
@@ -21,6 +22,7 @@ app.whenReady().then(async()=>{
   if(samples.length)assert.ok(sample.x<=samples.at(-1).x,'Forward movement stays monotonic');samples.push(sample);
  }
  const artifacts=path.resolve(__dirname,'../../../artifacts');
+ await fs.mkdir(artifacts,{recursive:true});
  await run('document.getElementById("page-track").getAnimations()[0].currentTime=260');await delay(80);
  await fs.writeFile(path.join(artifacts,'track-after.png'),(await window.webContents.capturePage()).toPNG());
  await run('document.getElementById("page-track").getAnimations()[0].finish()');await delay(40);
