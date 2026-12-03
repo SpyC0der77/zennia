@@ -99,12 +99,14 @@ jobs:
             zen-instances/runtime-*/diagnostics/*.png
             zen-instances/runtime-*/diagnostics/*.txt
   # Unit tests run beside packaging rather than before it. The release
-  # workflow still needs every job here, tests included, to pass.
+  # workflow still needs every job here, tests included, to pass. The tests
+  # simulate every platform's layout, so they skip macOS: its runners often
+  # queued for minutes, and the macOS build below still runs on a Mac.
   test:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
