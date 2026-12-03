@@ -2,10 +2,33 @@
   const result = {checks:[],errors:[]};
   const wait = ms => new Promise(resolve => window.setTimeout(resolve,ms));
   const check = (condition,label) => {result.checks.push({label,pass:!!condition});};
+  // Waits until a condition holds instead of sleeping a fixed time, and returns
+  // its last value. A condition that never holds fails the check that follows.
+  // Counts 20 ms polls rather than reading the clock, so a test double whose
+  // timers fire at once does not spin for the whole timeout.
+  const until = async (condition,ms=5000) => {
+    for(let polls=Math.ceil(ms/20);;polls--){
+      let value;
+      try{value=condition();}catch{}
+      if(value||polls<=0)return value;
+      await wait(20);
+    }
+  };
+  const root=document.documentElement;
+  // toggleDock ignores calls while the sidebar animates, so resolve only after
+  // the animation that the next toggle starts has ended.
+  const dockSettled = (ms=3000) => new Promise(resolve=>{
+    const done=()=>{observer.disconnect();window.clearTimeout(timer);resolve();};
+    const observer=new MutationObserver(()=>{if(!root.hasAttribute('data-zennia-sidebar-animating'))done();});
+    observer.observe(root,{attributes:true,attributeFilter:['data-zennia-sidebar-animating']});
+    const timer=window.setTimeout(done,ms);
+  });
   try {
-    await wait(2500);
+    // Zennia registers its command provider last, after every feature installs.
+    await until(()=>window.Zennia&&root.hasAttribute('data-zennia')&&ChromeUtils.importESModule('moz-src:///browser/components/urlbar/UrlbarProvidersManager.sys.mjs').ProvidersManager.getInstanceForSap('urlbar').getProvider('ZenniaCommandProvider'),10000);
     check(!!window.Zennia,'startup loader and patch');
     if(!window.Zennia)throw new Error('Zennia did not initialize');
+    await Promise.all([gZenWorkspaces.promiseInitialized,SessionStore.promiseAllWindowsRestored,document.fonts.ready]);
     check(!matchMedia('(prefers-reduced-motion: reduce)').matches,'runtime baseline explicitly enables motion');
     const nativeLibrary=document.querySelector('zen-library');
     // Version differences come from payload/zen-versions, like the theme itself.
@@ -39,12 +62,13 @@
     gURLBar.focusedViaMousedown=true;
     gURLBar.focus();
     await gURLBar.startQuery({allowAutofill:false});
-    // Slow CI runners can take longer than a fixed delay to float the field, so wait for it.
-    for(let i=0;i<60&&!(gURLBar.hasAttribute('zen-floating-urlbar')&&gURLBar.hasAttribute('open'));i++)await wait(50);
-    await wait(250);
-    check(gURLBar.hasAttribute('zen-floating-urlbar')&&gURLBar.hasAttribute('open'),'mouse-focused address field opens native centered search');
-    const searchRect=gURLBar.getBoundingClientRect();
-    check(Math.abs(searchRect.x+searchRect.width/2-window.innerWidth/2)<3,'search panel is horizontally centered');
+    const searchOpen=()=>gURLBar.hasAttribute('zen-floating-urlbar')&&gURLBar.hasAttribute('open');
+    const searchCentered=()=>{const rect=gURLBar.getBoundingClientRect();return Math.abs(rect.x+rect.width/2-window.innerWidth/2)<3;};
+    const addressText=()=>document.querySelector('#zennia-sidebar-address-label .zennia-sidebar-address-text');
+    const addressPlaced=()=>Math.abs(addressText().getBoundingClientRect().left-closedTextX)<0.05;
+    await until(()=>searchOpen()&&searchCentered()&&addressPlaced());
+    check(searchOpen(),'mouse-focused address field opens native centered search');
+    check(searchCentered(),'search panel is horizontally centered');
     check(getComputedStyle(gURLBar.querySelector('.urlbar-background')).borderTopLeftRadius==='16px','search panel has rounded corners');
     check(getComputedStyle(gURLBar).animationName==='zennia-search-open','search opening animation applied');
     const sidebarAddress=document.getElementById('zennia-sidebar-address-label');
@@ -55,11 +79,11 @@
     check(getComputedStyle(sidebarAddress.querySelector('.zennia-sidebar-address-text')).color===closedAddressText,'sidebar placeholder retains closed field text color');
     const retainedIcon=sidebarAddress.querySelector('.zennia-sidebar-address-icon');
     check(retainedIcon.hidden||getComputedStyle(retainedIcon).backgroundImage!=='none','sidebar icon follows native icon visibility');
-    check(Math.abs(sidebarAddress.querySelector('.zennia-sidebar-address-text').getBoundingClientRect().left-closedTextX)<0.05,'sidebar text preserves native editor subpixel position');
-    result.addressGeometry={expected:closedTextX,actual:sidebarAddress.querySelector('.zennia-sidebar-address-text').getBoundingClientRect().left,inline:sidebarAddress.querySelector('.zennia-sidebar-address-text').style.left,container:document.getElementById('urlbar-container').getBoundingClientRect().toJSON(),editor:editorRect?.toJSON()};
+    check(addressPlaced(),'sidebar text preserves native editor subpixel position');
+    result.addressGeometry={expected:closedTextX,actual:addressText().getBoundingClientRect().left,inline:addressText().style.left,container:document.getElementById('urlbar-container').getBoundingClientRect().toJSON(),editor:editorRect?.toJSON()};
     check(getComputedStyle(gURLBar.inputField).caretColor!=='rgba(0, 0, 0, 0)','centered search field retains visible caret');
-    gURLBar.blur();gBrowser.selectedBrowser.focus();await wait(250);
-    check(getComputedStyle(sidebarAddress).display==='none','sidebar placeholder hides when native address field returns');
+    gURLBar.blur();gBrowser.selectedBrowser.focus();
+    check(await until(()=>getComputedStyle(sidebarAddress).display==='none'),'sidebar placeholder hides when native address field returns');
     if(Services.appinfo.OS==='WINNT') {
       check(Services.prefs.getIntPref('gfx.font_rendering.cleartype_params.rendering_mode')===5&&Services.prefs.getIntPref('gfx.font_rendering.cleartype_params.cleartype_level')===0,'Windows natural symmetric rendering and grayscale preference');
       check(Services.prefs.getIntPref('gfx.font_rendering.cleartype_params.enhanced_contrast')===50,'Windows text contrast restores stroke strength');
@@ -88,7 +112,7 @@
         inject([{id:'zennia-test#1',title:'Runtime test pull request',url:'https://github.com/example/test/pull/1'}]);
         const nativeFolder=liveFolders.getFolderForLiveFolder(prFolder);
         // Zen moves new entries into the folder on a later turn.
-        for(let i=0;i<50&&!nativeFolder.tabs.some(testItem);i++)await wait(100);
+        await until(()=>nativeFolder.tabs.some(testItem));
         const actions=document.getElementById('zenFolderActions');
         const originalTrigger=Object.getOwnPropertyDescriptor(actions,'triggerNode');
         const openTestMenu=folder=>{
@@ -115,7 +139,7 @@
         inject('zen-live-folder-failed-fetch');
         check(nativeFolder.tabs.some(testItem),'fetch error preserves existing GitHub entries');
         inject([]);
-        for(let i=0;i<50&&nativeFolder.tabs.some(t=>t.hasAttribute('zen-live-folder-item-id'));i++)await wait(100);
+        await until(()=>!nativeFolder.tabs.some(t=>t.hasAttribute('zen-live-folder-item-id')));
         check(!nativeFolder.tabs.some(t=>t.hasAttribute('zen-live-folder-item-id')),'GitHub entry disappears when it no longer matches');
       } finally {
         delete liveFolders.onLiveFolderFetch;
@@ -148,8 +172,11 @@
     check(['::before','::after'].every(pseudo=>getComputedStyle(document.getElementById('zen-browser-background'),pseudo).display==='none'),'custom workspace background layers are suppressed');
     if(savedTheme===null)document.documentElement.removeAttribute('style');else document.documentElement.setAttribute('style',savedTheme);
     const gift=document.getElementById('zennia-gift-button');
-    gift.dispatchEvent(new PointerEvent('pointerenter'));await wait(100);
-    check(Zennia.diagnostics().popup,'gift hover opens download menu');
+    // The library reports itself open from its first frame, so wait for the
+    // slide (or the legacy menu) to finish before acting on it again.
+    const libraryAt=open=>nativeLibrary?nativeLibrary.openProgress===(open?1:0):(document.getElementById('zennia-legacy-library')?.state??'closed')===(open?'open':'closed');
+    gift.dispatchEvent(new PointerEvent('pointerenter'));
+    check(await until(()=>Zennia.diagnostics().popup),'gift hover opens download menu');
     const nativeDownloadList=document.getElementById('zen-library-download-list');
     check(!nativeDownloadList||getComputedStyle(nativeDownloadList).display==='none','native Zen hover download list is absent or hidden');
     check(getComputedStyle(document.getElementById('zennia-download-popup')).display!=='none','custom download popup is visible on library hover');
@@ -165,27 +192,28 @@
     check(gift.contains(document.elementFromPoint(giftX,giftY)),'gift is the actual mouse hit target');
     gift.doCommand();
     if(nativeLibrary)check(nativeLibrary.style.transform==='translateX(-100%)','library is positioned offscreen before its first visible frame');
-    await wait(1000);
+    await until(()=>libraryAt(true));
     check(Zennia.diagnostics().rail&&!Zennia.diagnostics().popup,'gift click opens native library and hides hover menu');
-    gift.doCommand();await wait(1000);check(!Zennia.diagnostics().rail,'gift click closes native library');
+    gift.doCommand();await until(()=>libraryAt(false));check(!Zennia.diagnostics().rail,'gift click closes native library');
     await DownloadsPanel.showPanel();check(Zennia.diagnostics().popup,'native download panel requests use the Zennia download menu');Zennia.hideDownloads();
     const before=Zennia.diagnostics().compact;
+    const undocked=dockSettled();
     Zennia.toggleDock();
     // Snapshot capture can take longer on older engines. Observe the actual
     // animation rather than assuming it starts within a fixed 100 ms.
-    if(nativeLibrary)for(let i=0;i<200&&!document.getElementById('zen-tabbox-wrapper').getAnimations().length;i++)await wait(10);
-    else await wait(100);
+    if(nativeLibrary)await until(()=>document.getElementById('zen-tabbox-wrapper').getAnimations().length,2000);
     const pageAnimations=document.getElementById('zen-tabbox-wrapper').getAnimations();
     if(nativeLibrary){
       check(pageAnimations.some(a=>a.effect.getKeyframes().some(k=>k.width)&&a.effect.getKeyframes().every(k=>!k.transform?.includes('scale'))),'sidebar transition resizes page without stretching text');
       if(!before)check(!!document.getElementById('zennia-sidebar-transition'),'sidebar animates out using captured chrome');
     }
-    await wait(500);check(Zennia.diagnostics().compact!==before,'sidebar toggles');
-    Zennia.toggleDock();await wait(550);check(Zennia.diagnostics().compact===before,'sidebar redocks');
+    await undocked;check(Zennia.diagnostics().compact!==before,'sidebar toggles');
+    const redocked=dockSettled();
+    Zennia.toggleDock();await redocked;check(Zennia.diagnostics().compact===before,'sidebar redocks');
     check(!document.getElementById('zennia-sidebar-transition')&&!document.documentElement.hasAttribute('data-zennia-sidebar-animating'),'sidebar transition cleans up');
     const start=Zennia.diagnostics().downloads;
     const flight=Zennia.previewDownload({clientX:700,clientY:300});
-    await wait(120);check(!!document.querySelector('[data-zennia-flight]'),'file flight starts');
+    check(await until(()=>document.querySelector('[data-zennia-flight]')),'file flight starts');
     gift.dispatchEvent(new PointerEvent('pointerenter'));
     await DownloadsPanel.showPanel();
     check(!Zennia.diagnostics().popup,'hover and native download requests cannot open menu during flight');
@@ -198,27 +226,26 @@
     check(Zennia.diagnostics().popup,'arrival opens downloads');
     Zennia.hideDownloads();
     const tab=window.openTrustedLinkIn('chrome://zennia/content/home.xhtml','tab');
-    await wait(1800);
+    // home.js wires the button on DOMContentLoaded.
+    await until(()=>gBrowser.currentURI.spec==='chrome://zennia/content/home.xhtml'&&gBrowser.selectedBrowser.contentDocument?.readyState==='complete',10000);
     check(gBrowser.currentURI.spec==='chrome://zennia/content/home.xhtml','demo page opens');
     const home = gBrowser.selectedBrowser.contentDocument;
     check(!!home?.getElementById('preview'),'demo button renders in chrome page');
     home?.getElementById('preview')?.click();
-    await wait(1900);
-    check(home?.getElementById('status')?.textContent.includes('No file was downloaded'),'demo button plays animation');
+    check(await until(()=>home?.getElementById('status')?.textContent.includes('No file was downloaded')),'demo button plays animation');
     check(Zennia.diagnostics().downloads===start,'demo page creates no downloads');
     check(['back','forward','reload','stop'].every(name=>typeof BrowserCommands[name]==='function'),'native navigation command bindings');
     const wasCompact=Zennia.diagnostics().compact;
-    if(!wasCompact)Zennia.toggleDock();
-    await wait(600);
+    if(!wasCompact){const hidden=dockSettled();Zennia.toggleDock();await hidden;}
     const hiddenFlight=Zennia.previewDownload({clientX:700,clientY:300});
-    await wait(100);
-    check(!!document.querySelector('.zennia-fallback-gift'),'hidden sidebar download target');
+    check(await until(()=>document.querySelector('.zennia-fallback-gift')),'hidden sidebar download target');
     await hiddenFlight;
-    if(!wasCompact)Zennia.toggleDock();
-    await wait(500);
+    if(!wasCompact){const shown=dockSettled();Zennia.toggleDock();await shown;}
     const originalMotion=Services.prefs.prefHasUserValue('ui.prefersReducedMotion')?Services.prefs.getIntPref('ui.prefersReducedMotion'):null;
-    Services.prefs.setIntPref('ui.prefersReducedMotion',1);await wait(100);
-    gURLBar.focus();await gURLBar.startQuery({allowAutofill:false});await wait(100);
+    Services.prefs.setIntPref('ui.prefersReducedMotion',1);
+    await until(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
+    gURLBar.focus();await gURLBar.startQuery({allowAutofill:false});
+    await until(()=>gURLBar.hasAttribute('open'));
     check(getComputedStyle(gURLBar).animationName==='none','reduced motion skips search animation');
     gURLBar.blur();gBrowser.selectedBrowser.focus();
     await Zennia.previewDownload();
@@ -229,16 +256,19 @@
     const target=PathUtils.join(PathUtils.profileDir,'download-result.txt');
     await IOUtils.writeUTF8(source,'Local integration fixture.');
     const download=await Downloads.createDownload({source:PathUtils.toFileURI(source),target});
-    const downloadList=await Downloads.getList(Downloads.PUBLIC);await downloadList.add(download);await download.start();await wait(100);
+    const downloadList=await Downloads.getList(Downloads.PUBLIC);await downloadList.add(download);await download.start();
+    const revealAction=()=>document.querySelector('[aria-label="Show download-result.txt in folder"]');
+    await until(()=>Zennia.diagnostics().downloads===start+1&&revealAction());
     check(Zennia.diagnostics().downloads===start+1,'real browser download is listed');
-    check(!!document.querySelector('[aria-label="Show download-result.txt in folder"]'),'completed download offers reveal action');
+    check(!!revealAction(),'completed download offers reveal action');
     check(!gift.hasAttribute('tooltiptext'),'library hover has no overlapping native tooltip');
-    Zennia.openDownloads();await wait(250);
+    Zennia.openDownloads();
+    await until(()=>document.querySelector('[data-zennia-flight]')||Zennia.diagnostics().popup,1000);
     // Judge "during its flight" only while the file is actually flying; slow runners can land it sooner.
     let realOpenedDuringFlight=false;
     for(let i=0;i<200&&document.querySelector('[data-zennia-flight]');i++){if(Zennia.diagnostics().popup)realOpenedDuringFlight=true;await wait(20);}
     check(!realOpenedDuringFlight,'real download keeps menu closed during its flight');
-    await wait(150);check(Zennia.diagnostics().popup,'real download opens menu on arrival');
+    check(await until(()=>Zennia.diagnostics().popup),'real download opens menu on arrival');
     check(getComputedStyle(document.querySelector('.zennia-download-icon')).width==='40px','download rows use Arc-sized file previews');
     check(getComputedStyle(document.getElementById('zennia-download-popup')).boxShadow==='none'&&!document.querySelector('.zennia-download-header'),'recent files appear without a popup card or heading');
     check(getComputedStyle(document.querySelector('.zennia-download-list')).maxHeight==='288px','download list retains bounded scrolling');
@@ -263,49 +293,56 @@
     } finally {
       download.showContainingDirectory=originalReveal;download.launch=originalLaunch;
     }
-    gift.dispatchEvent(new Event('command'));await wait(1000);
+    gift.dispatchEvent(new Event('command'));await until(()=>libraryAt(true));
     check(Zennia.diagnostics().rail,'gift click still opens the real library from recent files');
-    Zennia.setRail(false);await wait(800);
+    await Zennia.setRail(false);await until(()=>libraryAt(false));
     await downloadList.remove(download);
     result.diagnostics={...Zennia.diagnostics(),hidden:document.hidden,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,homeStatus:home?.getElementById('status')?.textContent};
     Zennia.hideDownloads();
     const library=document.querySelector('zen-library');
+    // A picked command closes the address bar and moves focus, which cancels a
+    // search started before that settles. Commands can also start animations.
+    const commandSettled=()=>until(()=>!gURLBar.view.isOpen&&!document.getAnimations().some(a=>a.playState==='running'&&a.effect?.getComputedTiming().endTime!==Infinity));
     async function commandQuery(text){
       gURLBar.search(text);
       const context=await gURLBar.lastQueryContextPromise;
-      await wait(300);
-      return context.results.filter(row=>row.providerName==='ZenniaCommandProvider');
+      const commands=context.results.filter(row=>row.providerName==='ZenniaCommandProvider');
+      // Each view row keeps the result it shows, so wait until ours are drawn.
+      await until(()=>commands.every(command=>[...gURLBar.view.panel.querySelectorAll('.urlbarView-row')].some(row=>row.result===command)));
+      return commands;
     }
     let commands=await commandQuery('downloads');
     check(commands.length===1&&commands[0].payload.commandId==='downloads','typing downloads produces a native command result');
     check(!!document.querySelector('.urlbarView-row[dynamicType="zennia-command"]'),'command result renders in native suggestion list');
     const commandRow=document.querySelector('.urlbarView-row[dynamicType="zennia-command"] .urlbarView-row-inner');
     commandRow.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,button:0}));
-    commandRow.dispatchEvent(new MouseEvent('mouseup',{bubbles:true,button:0}));await wait(800);
-    if(library)check(library.activeTab==='downloads'&&Zennia.diagnostics().rail,'mouse pick runs Downloads command');
+    commandRow.dispatchEvent(new MouseEvent('mouseup',{bubbles:true,button:0}));
+    if(library)check(await until(()=>library.activeTab==='downloads'&&libraryAt(true)),'mouse pick runs Downloads command');
     else {
-      const organizer=Services.wm.getMostRecentWindow('Places:Organizer');
+      const organizer=await until(()=>Services.wm.getMostRecentWindow('Places:Organizer'));
       check(!!organizer,'legacy Downloads command opens native organizer');
       organizer?.close();
     }
-    await Zennia.setRail(false);
+    await Zennia.setRail(false);await until(()=>libraryAt(false));
     commands=await commandQuery('archive');
     gURLBar.view.selectedRowIndex=commands[0].rowIndex;
-    gURLBar.handleCommand(new KeyboardEvent('keydown',{key:'Enter',code:'Enter'}));await wait(800);
-    check(library?library.activeTab==='history'&&library.querySelector('zen-library-history-section')?.activeFilters.has('source:closed')&&Zennia.diagnostics().rail:Zennia.diagnostics().rail,'keyboard selection opens Archive or native recently closed menu');
-    await Zennia.setRail(false);
+    gURLBar.handleCommand(new KeyboardEvent('keydown',{key:'Enter',code:'Enter'}));
+    check(await until(()=>library?library.activeTab==='history'&&library.querySelector('zen-library-history-section')?.activeFilters.has('source:closed')&&libraryAt(true):libraryAt(true)),'keyboard selection opens Archive or native recently closed menu');
+    await Zennia.setRail(false);await until(()=>libraryAt(false));
     check((await commandQuery('archive.org')).length===0,'URL query has no command results');
     check((await commandQuery('downloads for windows')).length===0,'ordinary search has no command results');
     commands=await commandQuery('split view');
     check(commands.some(row=>row.payload.commandId==='split'),'split command available with multiple tabs');
     gURLBar.view.selectedRowIndex=commands.find(row=>row.payload.commandId==='split').rowIndex;
-    gURLBar.handleCommand(new KeyboardEvent('keydown',{key:'Enter',code:'Enter'}));await wait(700);
-    check(gZenViewSplitter.splitViewActive,'Split View command creates a real native split');
+    gURLBar.handleCommand(new KeyboardEvent('keydown',{key:'Enter',code:'Enter'}));
+    check(await until(()=>gZenViewSplitter.splitViewActive),'Split View command creates a real native split');
+    await commandSettled();
     commands=await commandQuery('unsplit');
     check(commands.length===1,'Unsplit command available in a split');
     gURLBar.view.selectedRowIndex=commands[0].rowIndex;
-    gURLBar.handleCommand(new KeyboardEvent('keydown',{key:'Enter',code:'Enter'}));await wait(700);
-    check(!gZenViewSplitter.splitViewActive,'Unsplit command removes native split');
+    gURLBar.handleCommand(new KeyboardEvent('keydown',{key:'Enter',code:'Enter'}));
+    check(await until(()=>!gZenViewSplitter.splitViewActive),'Unsplit command removes native split');
+    await commandSettled();
     if(library){
     const debugSpaceCount=gZenWorkspaces.getWorkspaces().length;
     const {SessionStore}=ChromeUtils.importESModule('moz-src:///browser/components/sessionstore/SessionStore.sys.mjs');
@@ -314,7 +351,7 @@
     check(commands.length===1&&commands[0].payload.title==='Enable Debug Mode','debug command is available while fixtures are off');
     gURLBar.view.selectedRowIndex=commands[0].rowIndex;
     gURLBar.handleCommand(new KeyboardEvent('keydown',{key:'Enter',code:'Enter'}));
-    for(let i=0;i<80&&document.documentElement.getAttribute('data-zennia-debug')!=='true';i++)await wait(50);
+    await until(()=>root.getAttribute('data-zennia-debug')==='true');
     check(Zennia.debug.enabled&&Zennia.diagnostics().downloads===7,'keyboard command activates mock downloads and debug mode');
     check(gZenWorkspaces.getWorkspaces().length===debugSpaceCount+2,'debug mode creates two owned native Spaces');
     check(gZenWorkspaces.allStoredTabs.filter(t=>t.hasAttribute('zennia-debug-token')).length>=10,'mock tabs, folders and favorites use native tab objects');
