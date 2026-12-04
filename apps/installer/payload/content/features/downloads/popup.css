@@ -34,32 +34,28 @@
     background: transparent;
     pointer-events: none;
   }
-  /* The popover paints in the top layer. Leave room for the page shadow at
-     the docked sidebar edge rather than covering it with the popup surface. */
-  :root[data-zennia]:not([zen-compact-mode="true"]) #zennia-download-popup {
-    background: linear-gradient(
-      to right,
-      var(--zennia-surface) calc(100% - 10px),
-      transparent calc(100% - 10px)
-    );
-  }
-  /* The empty message floats over the sidebar with no surface of its own. */
-  :root[data-zennia] #zennia-download-popup:has(.zennia-download-empty) {
+  /* As in Arc, recent files (and the empty message) sit on the sidebar itself
+     with no surface of their own. The popover paints in the top layer, so it
+     stays transparent and the tabs beneath fade out instead: the real sidebar
+     shows through, so the colour matches in light and dark, translucent,
+     gradient or opaque. */
+  :root[data-zennia] #zennia-download-popup {
     background: transparent !important;
+  }
+  :root[data-zennia] #zennia-download-popup:has(.zennia-download-empty) {
     overflow: visible;
   }
-  /* With no downloads the message sits over the last tabs. Fade those tabs
-     out instead of painting a veil: the real sidebar shows through, so the
-     colour matches in light and dark, translucent, gradient or opaque. */
-  /* downloads.js sets the attribute and fades --zennia-download-veil with the
-     popup, keeping the attribute until the close finishes. */
-  :root[data-zennia]:has(#zennia-download-popup .zennia-download-empty)
-    zen-workspace[active] > .workspace-arrowscrollbox[zennia-download-veil] {
+  /* The tabs are hidden up to the popup's top edge and fade in over the 36px
+     above it. downloads.js measures --zennia-download-veil-height for the file
+     list (the empty message keeps 40px), sets the attribute and fades
+     --zennia-download-veil with the popup, keeping the attribute until the
+     close finishes. */
+  :root[data-zennia] zen-workspace[active] > .workspace-arrowscrollbox[zennia-download-veil] {
     --zennia-download-veil: 1;
     mask-image: linear-gradient(
       to top,
-      rgb(0 0 0 / calc(1 - var(--zennia-download-veil))) 40px,
-      black 76px
+      rgb(0 0 0 / calc(1 - var(--zennia-download-veil))) var(--zennia-download-veil-height, 40px),
+      black calc(var(--zennia-download-veil-height, 40px) + 36px)
     );
   }
   /* The fade also hides Zen's overflow line (the list's 1px ::after, shown

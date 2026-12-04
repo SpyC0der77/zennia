@@ -93,18 +93,17 @@ var ZenniaDownloads = {
       gift === document.activeElement;
     function placePopup() {
       const r = gift.getBoundingClientRect();
-      const sidebar = toolbox.getBoundingClientRect();
+      // The popup spans the whole sidebar surface, including the margins beside
+      // the footer buttons. In compact mode the visible surface is Zen's
+      // floating background panel.
+      const background = document
+        .getElementById(zen.name("zen-toolbar-background"))
+        ?.getBoundingClientRect();
+      const surface = background?.width > 0 ? background : toolbox.getBoundingClientRect();
       if (list.querySelector(".zennia-download-empty")) {
         const footerNode = document.getElementById(zen.name("zen-sidebar-foot-buttons"));
         const footer = (footerNode ?? toolbox).getBoundingClientRect();
         if (footerNode && footer.width > 0 && footer.height > 0) {
-          // The footer is inset from the sidebar surface. Cover the whole
-          // surface, including the margins beside its buttons. In compact
-          // mode the visible surface is Zen's floating background panel.
-          const background = document
-            .getElementById(zen.name("zen-toolbar-background"))
-            ?.getBoundingClientRect();
-          const surface = background?.width > 0 ? background : sidebar;
           popup.style.width = `${surface.width}px`;
           popup.style.left = `${surface.left}px`;
           // A short workspace ends far above the footer. Anchor to the footer
@@ -115,12 +114,8 @@ var ZenniaDownloads = {
           return;
         }
       }
-      const width = Math.min(
-        Math.max(sidebar.width, 200),
-        264,
-        window.innerWidth - 16,
-      );
-      const left = r.right > 0 ? Math.max(0, sidebar.left) : 8;
+      const width = Math.min(Math.max(surface.width, 200), window.innerWidth - 16);
+      const left = r.right > 0 ? Math.max(0, surface.left) : 8;
       popup.style.width = `${width}px`;
       popup.style.left = `${Math.max(0, Math.min(window.innerWidth - width, left))}px`;
       popup.style.bottom = `${r.bottom > 0 ? Math.max(12, window.innerHeight - r.top + 6) : 52}px`;
@@ -177,9 +172,10 @@ var ZenniaDownloads = {
         }
       }
     }
-    // With no downloads, the message sits over the last tabs and fades them out
-    // (popup.css). The two take turns so the message never overlaps a tab: the
-    // tabs fade before the message appears, and return after it has gone.
+    // The popup has no surface of its own: the recent files, or the empty
+    // message, sit over the last tabs and fade them out (popup.css). The two
+    // take turns so a row never overlaps a tab: the tabs fade before the rows
+    // appear, and return after they have gone.
     // Every Space's tab list is marked, so switching Spaces keeps the fade;
     // popup.css fades only the active one.
     let veiled = [];
@@ -194,19 +190,36 @@ var ZenniaDownloads = {
         ? Number(window.getComputedStyle(current).getPropertyValue("--zennia-download-veil")) || 0
         : 0;
       unveilTabs();
-      if (!list.querySelector(".zennia-download-empty")) return 0;
       veiled = [...document.querySelectorAll(zen.name("zen-workspace > .workspace-arrowscrollbox"))];
       for (const box of veiled) box.setAttribute("zennia-download-veil", "");
+      measureVeil();
       if (!veiled.length || reduced() || from >= 1) return 0;
       const duration = Math.round(VEIL_MS * (1 - from));
       for (const box of veiled)
         void animate(box, [{ "--zennia-download-veil": from }, VEIL_SHOWN], { duration, easing: "ease-out" });
       return duration;
     }
+    // Recent files hide the tabs from the list's bottom edge up to the popup's
+    // top, so the fade above always starts at the first row. A short tab list
+    // ends above the popup: the height is then negative and only tabs within
+    // the fade's reach dim. The empty message keeps popup.css's fixed height.
+    function measureVeil() {
+      const empty = !!list.querySelector(".zennia-download-empty");
+      const top = popup.getBoundingClientRect().top;
+      for (const box of veiled) {
+        if (empty) box.style.removeProperty("--zennia-download-veil-height");
+        else
+          box.style.setProperty(
+            "--zennia-download-veil-height",
+            `${Math.round(box.getBoundingClientRect().bottom - top)}px`,
+          );
+      }
+    }
     function unveilTabs() {
       for (const box of veiled) {
         for (const animation of box.getAnimations()) animation.cancel();
         box.removeAttribute("zennia-download-veil");
+        box.style.removeProperty("--zennia-download-veil-height");
       }
       veiled = [];
     }
@@ -315,9 +328,10 @@ var ZenniaDownloads = {
       rows.render(list, debugDownloads ?? records);
       // The list can empty or fill while the popup is open: keep the tab fade in step.
       if (popup.hidden || popupClosing) return;
-      const empty = !!list.querySelector(".zennia-download-empty");
-      if (empty && !veiled.length) {
-        // The message waits for the tabs, as when the popup opens.
+      // The empty message and the file list sit at different heights.
+      placePopup();
+      if (!veiled.length) {
+        // The rows wait for the tabs, as when the popup opens.
         const delay = veilTabs();
         if (delay)
           void animate(list, [{ opacity: 0 }, { opacity: 1 }], {
@@ -326,10 +340,11 @@ var ZenniaDownloads = {
             easing: "ease-out",
             fill: "backwards",
           });
-      } else if (!empty && veiled.length) {
-        // Files arrived during that wait: show them now.
-        for (const animation of list.getAnimations()) animation.cancel();
-        unveilTabs();
+      } else {
+        // Files that arrive during that wait show at once.
+        if (!list.querySelector(".zennia-download-empty"))
+          for (const animation of list.getAnimations()) animation.cancel();
+        measureVeil();
       }
     }
     // Initial list hydration renders existing files without replaying arrival effects.
@@ -488,7 +503,9 @@ var ZenniaDownloads = {
     }
     window.addEventListener("keydown", key, true);
     const onResize = () => {
-      if (!popup.hidden) placePopup();
+      if (popup.hidden) return;
+      placePopup();
+      measureVeil();
     };
     window.addEventListener("resize", onResize);
 

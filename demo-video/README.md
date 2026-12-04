@@ -8,5 +8,6 @@ Each folder contains its build instructions, source code and final export.
 | Arc, Zennia and vanilla Zen | [Browser comparison](browser-comparison/README.md) | [Windows](browser-comparison/exports/zennia-comparison-windows.mp4) ? [macOS](browser-comparison/exports/zennia-comparison-macos.mp4) |
 | Settings window | [Settings demo](settings-window/README.md) | [MP4](settings-window/exports/zennia-settings-demo.mp4) |
 | Elastic scrolling | [Scrolling demo](elastic-scrolling/README.md) | [MP4](elastic-scrolling/exports/zennia-elastic-scrolling-demo.mp4) |
+| Downloads hover | [Downloads demo](downloads-hover/README.md) | [MP4](downloads-hover/exports/zennia-downloads-hover.mp4) |
 
 Raw footage stays in each folder's ignored recordings directory when available.
