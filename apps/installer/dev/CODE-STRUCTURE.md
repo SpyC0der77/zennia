@@ -18,6 +18,7 @@ debug mode, and browser tests. Keep UI implementations out of that file.
 | Library trigger, opening position, and footer | `features/library/library.js` | `features/library/*.css` |
 | Zennia settings window (appearance, colors, presets, updates) | `features/library/library.js`, hosted in `features/library/settings.xhtml` | `features/library/settings.css` |
 | Tab hover re-sync after a tab closes under the pointer | `features/tabs/hover-sync.js` | `features/tabs/tabs.css` |
+| Optional hiding of browser tooltips (`zennia.tooltips`, set by the installer and Settings → Tabs) | `features/tooltips/tooltips.js` | None |
 | Idle-tab archiving and native history integration | `features/archive/auto-archive.js`, `archive.js` | Native library styles |
 | GitHub live-folder setup | `features/github/live-folders.js`, `github.js` | `features/menus/provider-actions.css` |
 | Provider-owned context-menu restrictions | `native-actions.js` | `features/menus/provider-actions.css` |

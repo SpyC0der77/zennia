@@ -6,6 +6,6 @@ contextBridge.exposeInMainWorld('zenInstaller',Object.freeze({
   chooseFolder:()=>ipcRenderer.invoke('zennia:folder'),
   openFontSource:preset=>ipcRenderer.invoke('zennia:font-source',preset),
   chooseFont:preset=>ipcRenderer.invoke('zennia:font',preset),
-  apply:(action,selection,fontChoice)=>ipcRenderer.invoke('zennia:apply',action,selection,fontChoice),
+  apply:(action,selection,fontChoice,tooltips)=>ipcRenderer.invoke('zennia:apply',action,selection,fontChoice,tooltips),
   launch:selection=>ipcRenderer.invoke('zennia:launch',selection),
 }));

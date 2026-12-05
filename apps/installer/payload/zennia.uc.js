@@ -107,6 +107,7 @@
     status.textContent = error.message || String(error);
   }
 
+  install("features/tooltips/tooltips", "ZenniaTooltips");
   install("features/menus/create-menu", "ZenniaMenus");
   install("features/tabs/hover-sync", "ZenniaTabHoverSync");
   install("features/sidebar/width", "ZenniaSidebarWidth", { Services });

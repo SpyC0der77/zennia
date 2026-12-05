@@ -341,6 +341,31 @@
         if(!previous.closing)gBrowser.selectedTab=previous;
       }
     }
+    // zennia.tooltips (set by the installer or Zennia settings) keeps browser tooltips
+    // from opening, and takes effect without a restart.
+    async function verifyTooltips(){
+      const tip=document.createXULElement('tooltip');
+      tip.id='zennia-verify-tooltip';
+      tip.setAttribute('label','Zennia tooltip check');
+      document.getElementById('mainPopupSet').append(tip);
+      const opens=async()=>{
+        tip.openPopupAtScreen(window.screenX+60,window.screenY+60,false);
+        const opened=await until(()=>tip.state==='open',800);
+        tip.hidePopup();
+        await until(()=>tip.state==='closed',1000);
+        return !!opened;
+      };
+      try{
+        check(await opens(),'browser tooltips open by default');
+        Services.prefs.setBoolPref('zennia.tooltips',false);
+        check(!await opens(),'hiding tooltips keeps browser tooltips from opening');
+        Services.prefs.setBoolPref('zennia.tooltips',true);
+        check(await opens(),'tooltips open again once turned back on');
+      }finally{
+        Services.prefs.clearUserPref('zennia.tooltips');
+        tip.remove();
+      }
+    }
     // On Windows, rows beside the shown scrollbar thumb make room for it. Each half
     // of a split once made room on its own, which opened a gap mid-row and left the
     // row's surface under the thumb; the row must move as one.
@@ -443,6 +468,7 @@
     }
     await commandQuery('split');
     await verifySplitRow();
+    await verifyTooltips();
     document.title='Zennia verification';
   } catch(error){result.errors.push(String(error)+'\n'+error.stack);}
   // Capture failures too, before the disposable browser shuts down.

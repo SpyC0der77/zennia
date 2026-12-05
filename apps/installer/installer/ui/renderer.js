@@ -6,6 +6,8 @@ let busy=false,currentStep='welcome',focusPending=false,pageTransition;
 let errorSelection=null;
 let discoveredInstances=[];
 let installedFont, installedFontChoice='default', fontChoice, pickedFont, previewFace, platform;
+// Whether the selected profile shows tooltips now, and the change chosen here, if any.
+let installedTooltips=true, tooltipsChoice;
 const reviewTabs=[$('installation-tab'),$('appearance-tab')];
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const track=$('page-track');
@@ -46,6 +48,8 @@ async function refreshVersions(){
   installedFont=info.customFont;
   installedFontChoice=info.fontPreset||(installedFont?'custom':'default');
   renderFont();
+  installedTooltips=info.tooltips!==false;
+  renderTooltips();
   $('review-versions').textContent=info.installedVersion
    ? 'Zennia installed: '+info.installedVersion+'. '+(info.installedVersion===info.targetVersion?'Reinstall version: ':'Install version: ')+info.targetVersion+'.'
    : 'Zennia is not installed in this profile. Install version: '+info.targetVersion+'.';
@@ -66,6 +70,8 @@ function selectionChanged(key){
  installedFont=undefined;
  installedFontChoice='default';
  renderFont();
+ installedTooltips=true;
+ renderTooltips();
  const value=selection();
  if(key==='installation')$('applications').value=value.installation;
  if(errorSelection&&(value.installation!==errorSelection.installation||value.profile!==errorSelection.profile))status('Review the selected folders before installing.');
@@ -166,6 +172,11 @@ function renderFont(){
  // Describe the select by the suggestion only while it is shown.
  $('font-preset').setAttribute('aria-describedby',suggest?'font-help font-suggestion-text':'font-help');
 }
+function renderTooltips(){$('hide-tooltips').checked=!(tooltipsChoice??installedTooltips);}
+$('hide-tooltips').addEventListener('change',()=>{
+ tooltipsChoice=!$('hide-tooltips').checked;
+ status('Tooltip choice updated. Install to apply it.');
+});
 $('font-preset').addEventListener('change',()=>{
  resetFontChoice();
  fontChoice=$('font-preset').value;
@@ -208,8 +219,13 @@ $('installer').addEventListener('submit',event=>{
  const request=pickedFont?(choice==='custom'?'selected':choice):fontChoice==='default'?null:fontChoice==='geist'?'geist':undefined;
  void execute(async()=>{
   status('Installing...');
-  const result=unwrap(await api.apply('install',selection(),request));
+  // Only a changed choice is sent, so reinstalling keeps what Zennia settings chose.
+  const tooltips=tooltipsChoice===undefined||tooltipsChoice===installedTooltips?undefined:tooltipsChoice;
+  const result=unwrap(await api.apply('install',selection(),request,tooltips));
   resetFontChoice();
+  if(tooltips!==undefined)installedTooltips=tooltips;
+  tooltipsChoice=undefined;
+  renderTooltips();
   status(result.message);
   showStep('complete');
  });

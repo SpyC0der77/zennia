@@ -120,12 +120,18 @@ app.whenReady().then(async()=>{
  await window.webContents.executeJavaScript(`document.querySelector("[data-back=profile-step]").click();{const e=document.getElementById("installation");e.value=${JSON.stringify(zen)};e.dispatchEvent(new Event('input',{bubbles:true}));}document.getElementById("browser-next").click();document.getElementById("profile-next").click()`);
  assert.equal(await window.webContents.executeJavaScript('document.getElementById("font-preset").value'),'sf-pro');
  assert.equal(await window.webContents.executeJavaScript('document.getElementById("font-name").textContent'),'Example Font.woff2','Changing a folder keeps the picked font');
+ // Tooltips stay on unless the installer is asked to hide them.
+ assert.equal(await run('document.getElementById("hide-tooltips").checked'),false,'Tooltips are shown by default');
+ await run('document.getElementById("hide-tooltips").click()');
+ assert.equal(await run('document.getElementById("status").textContent'),'Tooltip choice updated. Install to apply it.');
  await window.webContents.executeJavaScript('document.getElementById("install").click()');
  for(let i=0;i<100;i++){if(await window.webContents.executeJavaScript('document.getElementById("status").textContent.startsWith("Installed.")'))break;await delay(50);}
  assert.ok(await fs.stat(engine.receiptFile(profile)));
  const installed=await engine.inspect(zen,profile);
  assert.equal(installed.customFont,'Example Font.woff2');
  assert.equal(installed.fontPreset,'sf-pro');
+ assert.equal(installed.tooltips,false,'The installer turned tooltips off');
+ assert.equal(await run('document.getElementById("hide-tooltips").checked'),true,'The page shows the installed tooltip choice');
  await window.webContents.executeJavaScript('document.getElementById("manage").click();document.getElementById("remove").click()');
  for(let i=0;i<100;i++){if(await window.webContents.executeJavaScript('document.getElementById("status").textContent.startsWith("Removed." )'))break;await delay(50);}
  await assert.rejects(fs.access(engine.receiptFile(profile)));
@@ -137,7 +143,8 @@ app.whenReady().then(async()=>{
  for(let i=0;i<100;i++){if(await window.webContents.executeJavaScript('document.getElementById("status").textContent.startsWith("No Zen found")'))break;await delay(50);}
  assert.equal(await window.webContents.executeJavaScript('document.getElementById("manual-installation").open'),true,'An empty search offers manual selection');
  assert.equal(await window.webContents.executeJavaScript('document.getElementById("installation").value'),zen,'An empty rescan preserves a manually chosen path');
- assert.equal(await fs.readFile(path.join(profile,'prefs.js'),'utf8'),'user_pref("untouched", true);\n');
+ // Removal leaves other preferences untouched and keeps the tooltip choice for a reinstall.
+ assert.equal(await fs.readFile(path.join(profile,'prefs.js'),'utf8'),'user_pref("untouched", true);\nuser_pref("zennia.tooltips", false);\n');
  assert.equal(await window.webContents.executeJavaScript('document.documentElement.scrollWidth<=innerWidth'),true);
  // The browser updater must hand off the exact application/profile even when
  // discovery has no matches. Exercise real preload IPC and review navigation.

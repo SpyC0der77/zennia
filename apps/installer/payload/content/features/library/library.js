@@ -967,7 +967,20 @@ var ZenniaLibrary = {
     syncNewTab();
     Services.prefs.addObserver(newTabPage.pref, syncNewTab);
     newTabInput.addEventListener("change", () => { newTabPage.enabled = newTabInput.checked; });
-    const tabSettings = group(newTabRow);
+    // tooltips.js reads this pref on every hover; the installer can set it too.
+    const tooltipsPref = "zennia.tooltips";
+    const tooltipsRow = html("label", "");
+    tooltipsRow.className = "zennia-settings-row";
+    const tooltipsInput = html("input", "");
+    tooltipsInput.id = "zennia-tooltips";
+    tooltipsInput.type = "checkbox";
+    tooltipsRow.append(html("span", "Tooltips"), tooltipsInput);
+    describe(tooltipsRow, "Show names and shortcuts when hovering tabs and buttons.");
+    const syncTooltips = () => { tooltipsInput.checked = Services.prefs.getBoolPref(tooltipsPref, true); };
+    syncTooltips();
+    Services.prefs.addObserver(tooltipsPref, syncTooltips);
+    tooltipsInput.addEventListener("change", () => Services.prefs.setBoolPref(tooltipsPref, tooltipsInput.checked));
+    const tabSettings = group(newTabRow, tooltipsRow);
     panels.get("tabs").append(tabSettings);
     let archiveObserver;
     if (archiveSettings) {
@@ -1588,6 +1601,7 @@ var ZenniaLibrary = {
         settingsWindow?.close();
         Services.prefs.removeObserver(prefBranch, appearanceObserver);
         Services.prefs.removeObserver(newTabPage.pref, syncNewTab);
+        Services.prefs.removeObserver(tooltipsPref, syncTooltips);
         if (archiveObserver) Services.prefs.removeObserver(archiveSettings.pref, archiveObserver);
         systemScheme.removeEventListener("change", applyAppearance);
         reducedTransparency.removeEventListener("change", onTransparencyChange);
