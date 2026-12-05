@@ -1447,8 +1447,10 @@ var ZenniaLibrary = {
       const transform = content.style.getPropertyValue("transform");
       const match = /^translateX\((-?[\d.]+)px\)$/.exec(transform);
       const offset = value > 0 && match ? Number(match[1]) : 0;
-      root.style.setProperty("--zennia-library-left", `${Math.max(0, offset)}px`);
-      root.style.setProperty("--zennia-library-right", `${Math.max(0, -offset)}px`);
+      // Set on the page wrapper, the only element that reads them: a custom
+      // property changed on the root restyles the whole window every frame.
+      content.style.setProperty("--zennia-library-left", `${Math.max(0, offset)}px`);
+      content.style.setProperty("--zennia-library-right", `${Math.max(0, -offset)}px`);
       root.toggleAttribute("data-zennia-library-resize", value > 0 && !!match);
     };
     if (progressDescriptor?.configurable && progressDescriptor.set) {
@@ -1500,10 +1502,33 @@ var ZenniaLibrary = {
         if (!/^(chrome|resource|moz-extension|data):/.test(url)) continue;
         const image = new window.Image();
         image.src = url;
-        image.decode().catch(() => {});
+        image.decode().then(() => {
+          if (/\.svg(?:[?#]|$)/.test(url)) drawLater(image);
+        }, () => {});
       }
     }
-    const preloadIdle = window.requestIdleCallback(preloadLibraryImages, { timeout: 4000 });
+    // Decoding an SVG does not parse its document; the first draw does. The
+    // section sprites are 260 KB documents each, which made the first open drop
+    // frames. Draw each one offscreen once, one per idle slice.
+    const pendingDraws = [];
+    let preloadIdle = window.requestIdleCallback(preloadLibraryImages, { timeout: 4000 });
+    function drawLater(image) {
+      if (window.closed || preloadIdle === null) return;
+      pendingDraws.push(image);
+      if (pendingDraws.length === 1) preloadIdle = window.requestIdleCallback(drawNext);
+    }
+    function drawNext() {
+      const image = pendingDraws.shift();
+      const scale = window.devicePixelRatio;
+      const canvas = document.createElementNS("http://www.w3.org/1999/xhtml", "canvas");
+      canvas.width = Math.max(1, Math.ceil(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.ceil(image.naturalHeight * scale));
+      try {
+        canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+      } catch (error) {}
+      canvas.width = canvas.height = 0;
+      if (pendingDraws.length) preloadIdle = window.requestIdleCallback(drawNext);
+    }
     const canOpen = () => NativeLibrary.isAvailable !== false;
     async function setRail(open) {
       if (open && !canOpen()) return;
@@ -1550,11 +1575,13 @@ var ZenniaLibrary = {
         if (Object.getOwnPropertyDescriptor(NativeLibrary.prototype, openProgress)?.set === resizeProgress)
           Object.defineProperty(NativeLibrary.prototype, openProgress, progressDescriptor);
         root.removeAttribute("data-zennia-library-resize");
-        root.style.removeProperty("--zennia-library-left");
-        root.style.removeProperty("--zennia-library-right");
+        content.style.removeProperty("--zennia-library-left");
+        content.style.removeProperty("--zennia-library-right");
         if (NativeLibrary.animateProgress === animateLibrary)
           NativeLibrary.animateProgress = originalLibraryAnimate;
         window.cancelIdleCallback(preloadIdle);
+        preloadIdle = null;
+        pendingDraws.length = 0;
         libraryObserver.disconnect();
         footerObserver.disconnect();
         editorWindow?.close();
