@@ -309,6 +309,75 @@
     // A picked command closes the address bar and moves focus, which cancels a
     // search started before that settles. Commands can also start animations.
     const commandSettled=()=>until(()=>!gURLBar.view.isOpen&&!document.getAnimations().some(a=>a.playState==='running'&&a.effect?.getComputedTiming().endTime!==Infinity));
+    // A split is one row in the sidebar. Zennia's selected and hover tab styles once
+    // painted a card or pill inside each half; the row itself carries them instead.
+    async function verifySplitRow(){
+      const previous=gBrowser.selectedTab;
+      const pair=[gBrowser.addTrustedTab('about:blank'),gBrowser.addTrustedTab('about:blank')];
+      try{
+        gBrowser.selectedTab=pair[0];
+        gZenViewSplitter.splitTabs(pair,'vsep');
+        const group=await until(()=>pair[0].group?.hasAttribute('split-view-group')&&pair[0].group);
+        check(!!group,'two tabs form a native split row');
+        if(!group)return;
+        check(await until(()=>group.hasAttribute('hasactivetab')),'split row reports its selected tab');
+        const row=group.querySelector('.tab-group-container');
+        const flat=tab=>{
+          const style=getComputedStyle(tab.querySelector('.tab-background'));
+          return style.backgroundColor==='rgba(0, 0, 0, 0)'&&style.backgroundImage==='none'&&style.boxShadow==='none'&&style.outlineStyle==='none';
+        };
+        check(pair.every(flat),'split halves draw no tab surface of their own');
+        const rowStyle=getComputedStyle(row);
+        check(rowStyle.boxShadow!=='none'&&rowStyle.outlineStyle==='solid'&&rowStyle.borderTopLeftRadius==='10px','selected split row uses the selected tab surface');
+        check(getComputedStyle(pair[0],'::after').display!=='none','selected split row keeps the divider between its halves');
+        const opacity=tab=>Number(getComputedStyle(tab.querySelector('.tab-content')).opacity);
+        check(await until(()=>opacity(pair[0])===1&&opacity(pair[1])<0.6),'the unfocused split half recedes');
+        await verifySplitScrollbarLane(group,row);
+        gBrowser.selectedTab=previous;
+        await until(()=>!group.hasAttribute('hasactivetab'));
+        check(pair.every(flat)&&getComputedStyle(row).boxShadow==='none'&&await until(()=>opacity(pair[1])===1),'an unselected split row stays flat');
+      }finally{
+        gBrowser.removeTabs(pair.filter(tab=>!tab.closing),{animate:false});
+        if(!previous.closing)gBrowser.selectedTab=previous;
+      }
+    }
+    // On Windows, rows beside the shown scrollbar thumb make room for it. Each half
+    // of a split once made room on its own, which opened a gap mid-row and left the
+    // row's surface under the thumb; the row must move as one.
+    async function verifySplitScrollbarLane(group,row){
+      if(!matchMedia('(-moz-platform: windows)').matches)return;
+      // Lazy tabs have no browser, so they cheaply make the tab list overflow.
+      const filler=Array.from({length:40},()=>gBrowser.addTrustedTab('about:blank',{createLazyBrowser:true}));
+      try{
+        const arrows=group.closest('.workspace-arrowscrollbox');
+        check(await until(()=>arrows?.hasAttribute('overflowing')),'filler tabs make the tab list scroll');
+        const children=node=>InspectorUtils.getChildrenForNode(node,true,false);
+        const box=arrows.shadowRoot.querySelector('scrollbox');
+        const bar=children(box).find(node=>node.localName==='scrollbar'&&node.hasAttribute('vertical'));
+        const thumb=bar&&children(children(bar).find(node=>node.localName==='slider')).find(node=>node.localName==='thumb');
+        check(!!thumb,'tab list has a native scrollbar thumb');
+        if(!thumb)return;
+        bar.setAttribute('active','true');
+        let beside=false;
+        for(let top=0;top<=box.scrollTopMax&&!beside;top+=8){
+          box.scrollTop=top;
+          await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+          const t=thumb.getBoundingClientRect(),r=row.getBoundingClientRect();
+          beside=r.bottom>t.top+4&&r.top<t.bottom-4;
+        }
+        check(beside,'the scrollbar thumb can sit beside the split row');
+        box.dispatchEvent(new Event('scroll'));
+        const halves=[...group.tabs];
+        check(await until(()=>row.hasAttribute('zennia-scrollbar-clear')),'the split row makes room for the scrollbar thumb');
+        check(halves.every(tab=>!tab.hasAttribute('zennia-scrollbar-clear')),'split halves do not make room on their own');
+        check(await until(()=>row.getBoundingClientRect().right<=thumb.getBoundingClientRect().left),'the split row ends before the scrollbar thumb');
+        const widths=halves.map(tab=>tab.getBoundingClientRect().width);
+        check(Math.abs(widths[0]-widths[1])<1,'split halves keep equal widths beside the scrollbar');
+        bar.removeAttribute('active');
+      }finally{
+        gBrowser.removeTabs(filler.filter(tab=>!tab.closing),{animate:false});
+      }
+    }
     async function commandQuery(text){
       gURLBar.search(text);
       const context=await gURLBar.lastQueryContextPromise;
@@ -373,6 +442,7 @@
       check((await commandQuery('debug')).length===0,'legacy command provider hides unavailable debug mode');
     }
     await commandQuery('split');
+    await verifySplitRow();
     document.title='Zennia verification';
   } catch(error){result.errors.push(String(error)+'\n'+error.stack);}
   // Capture failures too, before the disposable browser shuts down.
