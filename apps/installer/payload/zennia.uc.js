@@ -81,7 +81,7 @@
   function install(path, name, dependencies = {}) {
     try {
       const feature = load(path, name).install(window, { zen, ...dependencies });
-      cleanups.push(() => feature.destroy());
+      if (feature) cleanups.push(() => feature.destroy());
       return feature;
     } catch (error) {
       console.error(`[Zennia] ${name} unavailable on Zen ${zen.version}`, error);

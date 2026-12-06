@@ -230,21 +230,21 @@ test("a missing index starts empty and the first write creates it", async () => 
   assert.equal(saved.easels[0].title, "First");
 });
 
-test("a corrupt index is logged and treated as empty, then replaced by the next write", async () => {
+test("a corrupt index is reported and preserved across failed reads and writes", async () => {
   const io = fakeIO();
   io.files.set(INDEX, "{not json");
   const { store, logs } = await harness({ io });
-  assert.deepEqual(await store.list(), []);
+  await assert.rejects(store.list(), SyntaxError);
   assert.equal(logs.length, 1);
-  await store.create("Recovered");
-  assert.equal(JSON.parse(io.files.get(INDEX)).easels[0].title, "Recovered");
+  await assert.rejects(store.create("Would overwrite the index"), SyntaxError);
+  assert.equal(io.files.get(INDEX), "{not json");
 });
 
 test("an index without an easels list counts as corrupt", async () => {
   const io = fakeIO();
   io.files.set(INDEX, JSON.stringify({ version: 1 }));
   const { store, logs } = await harness({ io });
-  assert.deepEqual(await store.list(), []);
+  await assert.rejects(store.list(), /no easels list/);
   assert.equal(logs.length, 1);
 });
 

@@ -43,9 +43,8 @@ export function createEaselStore({
   }
 
   async function readIndex() {
-    const empty = { version: VERSION, easels: [], lastUsed: null };
     try {
-      if (!(await io.exists(indexPath))) return empty;
+      if (!(await io.exists(indexPath))) return { version: VERSION, easels: [], lastUsed: null };
       const data = await io.readJSON(indexPath);
       if (!Array.isArray(data?.easels)) throw new Error("index.json has no easels list");
       return {
@@ -57,9 +56,8 @@ export function createEaselStore({
         lastUsed: typeof data.lastUsed === "string" ? data.lastUsed : null,
       };
     } catch (error) {
-      // The next successful write replaces the unreadable file.
-      log("[Zennia] Easels index is unreadable; starting with no easels", error);
-      return empty;
+      log("[Zennia] Could not read the Easels index", error);
+      throw error;
     }
   }
 

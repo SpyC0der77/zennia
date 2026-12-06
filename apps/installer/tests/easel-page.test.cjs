@@ -76,6 +76,26 @@ test('easel.js parses as a classic script', () => {
   assert.doesNotThrow(() => new vm.Script(script, { filename: 'easel.js' }));
 });
 
+test('private windows cannot initialize the capture feature or read the easel page store', () => {
+  const privateWindow = {};
+  const PrivateBrowsingUtils = { isWindowPrivate: window => window === privateWindow };
+  const message = {};
+  vm.runInNewContext(script, {
+    window: { browsingContext: { topChromeWindow: privateWindow } },
+    document: { readyState: 'complete', getElementById: () => message },
+    ChromeUtils: {
+      importESModule(url) {
+        assert.equal(url, 'resource://gre/modules/PrivateBrowsingUtils.sys.mjs');
+        return { PrivateBrowsingUtils };
+      },
+    },
+  });
+  assert.equal(message.textContent, 'Easels are unavailable in private windows.');
+  const sandbox = {};
+  vm.runInNewContext(fs.readFileSync(path.join(PAYLOAD, 'content/features/easels/easels.js'), 'utf8'), sandbox);
+  assert.equal(sandbox.ZenniaEasels.install(privateWindow, { PrivateBrowsingUtils }), null);
+});
+
 test('every element id the script looks up exists in easel.xhtml', () => {
   const ids = new Set([...markup.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]));
   const lookups = [...script.matchAll(/byId\("([^"]+)"\)|getElementById\("([^"]+)"\)/g)].map(match => match[1] || match[2]);

@@ -1367,6 +1367,11 @@ function boot() {
     error: byId("error"),
   });
   try {
+    const { PrivateBrowsingUtils } = ChromeUtils.importESModule("resource://gre/modules/PrivateBrowsingUtils.sys.mjs");
+    if (PrivateBrowsingUtils.isWindowPrivate(window.browsingContext.topChromeWindow)) {
+      showMessage("Easels are unavailable in private windows.");
+      return;
+    }
     ({ EaselStore } = ChromeUtils.importESModule(STORE_URL));
   } catch (error) {
     showMessage(`Easels could not load its store (${error.message}). Restart Zen after installing Zennia.`);

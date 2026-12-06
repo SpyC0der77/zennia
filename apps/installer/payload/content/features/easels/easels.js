@@ -5,6 +5,7 @@
    to add to (dev/references/arc/easels/NOTES.md, section 5). */
 var ZenniaEasels = {
   install(window, { Services, PrivateBrowsingUtils, createMotion }) {
+    if (PrivateBrowsingUtils.isWindowPrivate(window)) return null;
     const { document, gBrowser } = window;
     const motion = createMotion(window);
     const HTML = "http://www.w3.org/1999/xhtml";
@@ -20,7 +21,6 @@ var ZenniaEasels = {
     const CAPTION_H = 0;
     // New captures land below the easel title, cascading so a run of them does not stack exactly.
     const FIRST_ITEM = { x: 80, y: 120 };
-    const isPrivate = PrivateBrowsingUtils.isWindowPrivate(window);
     // The store module loads on first use, so a window without captures never reads the index.
     const store = () => ChromeUtils.importESModule("chrome://zennia/content/easels/store.sys.mjs").EaselStore;
 
@@ -59,7 +59,7 @@ var ZenniaEasels = {
     };
 
     function canCapture() {
-      if (isPrivate || window.closed) return false;
+      if (window.closed) return false;
       const uri = gBrowser.selectedBrowser?.currentURI;
       return !!uri && ["http", "https", "file"].includes(uri.scheme);
     }
@@ -423,7 +423,7 @@ var ZenniaEasels = {
     function startCapture() {
       if (overlay) return;
       if (!canCapture()) {
-        showToast(isPrivate ? "Captures are not saved from private windows" : "Open a web page to capture it");
+        showToast("Open a web page to capture it");
         return;
       }
       hideToast();
