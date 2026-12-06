@@ -41,18 +41,31 @@ const all=cssFiles(PAYLOAD).flatMap(rules);
 const browserWindowRules=all.filter(rule=>!rule.file.endsWith('menu-popup.css'));
 const ownDeclarations=body=>body.replace(/\{[^{}]*\}/g,'');
 
+// Split a selector list at its own commas, and keep only the text outside (...) and [...].
+const topLevelParts=selector=>{const parts=[];let depth=0,start=0;
+ for(let i=0;i<selector.length;i++){const c=selector[i];
+  if(c==='('||c==='[')depth++;else if(c===')'||c===']')depth--;
+  else if(c===','&&!depth){parts.push(selector.slice(start,i));start=i+1;}}
+ return [...parts,selector.slice(start)];};
+const outsideBrackets=text=>{let depth=0,out='';
+ for(const c of text){if(c==='('||c==='[')depth++;else if(c===')'||c===']')depth--;else if(!depth)out+=c;}
+ return out;};
+// A `*` is a catch-all unless an id or class before it, in the selector itself rather than inside
+// :not(), :is() or an attribute value, confines it to one element's children
+// (`#zen-site-data-addons > *`).
+const catchAll=part=>{const star=part.search(/(^|[\s(>+~])\*(?![\w-])/);
+ return star>=0&&!/[#.][\w-]/.test(outsideBrackets(part.slice(0,star)));};
+
+test('the catch-all check sees through pseudo-classes and attribute values',()=>{
+ for(const selector of [':root[data-zennia] *',':root[data-zennia]:not(.exempt) *',':root[data-zennia]:not(#x) *',
+  ':root[data-zennia]:not(:is(.exempt)) *',':root[data-zennia]:is(.a, :root) *',':root[data-x=".a"] *'])
+  assert.equal(topLevelParts(selector).some(catchAll),true,selector);
+ for(const selector of [':root[data-zennia] #zen-site-data-addons :is(#a, .b) > *','.zennia-row > *',':root[data-zennia] tab'])
+  assert.equal(topLevelParts(selector).some(catchAll),false,selector);
+});
+
 test('no rule sets color-scheme or colors on every element',()=>{
- // A `*` counts unless an id or class before it confines it to one of Zennia's or the browser's
- // own elements, as in `#zen-site-data-addons > *`.
- const topLevel=selector=>{const parts=[];let depth=0,start=0;
-  for(let i=0;i<selector.length;i++){const c=selector[i];
-   if(c==='('||c==='[')depth++;else if(c===')'||c===']')depth--;
-   else if(c===','&&!depth){parts.push(selector.slice(start,i));start=i+1;}}
-  return [...parts,selector.slice(start)];};
- const catchAll=part=>{const star=part.search(/(^|[\s(>+~])\*(?![\w-])/);
-  // An id or class inside :not() narrows nothing, so it never counts as a scope.
-  return star>=0&&!/[#.][\w-]/.test(part.slice(0,star).replace(/:root\[[^\]]*\]|:not\([^()]*\)/g,''));};
- const offenders=browserWindowRules.filter(rule=>topLevel(rule.selector).some(catchAll)&&
+ const offenders=browserWindowRules.filter(rule=>topLevelParts(rule.selector).some(catchAll)&&
   /(^|[;\s])(color-scheme|color|background(-color)?)\s*:/.test(ownDeclarations(rule.body)));
  assert.deepEqual(offenders.map(r=>`${r.file}: ${r.selector}`),[],
   'A `*` color-scheme or color rule reaches the <browser> element and page popups, so Zennia dark mode would force every website dark.');
