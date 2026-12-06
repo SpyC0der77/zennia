@@ -50,7 +50,8 @@ test('no rule sets color-scheme or colors on every element',()=>{
    else if(c===','&&!depth){parts.push(selector.slice(start,i));start=i+1;}}
   return [...parts,selector.slice(start)];};
  const catchAll=part=>{const star=part.search(/(^|[\s(>+~])\*(?![\w-])/);
-  return star>=0&&!/[#.][\w-]/.test(part.slice(0,star).replace(/:root\[[^\]]*\]/g,''));};
+  // An id or class inside :not() narrows nothing, so it never counts as a scope.
+  return star>=0&&!/[#.][\w-]/.test(part.slice(0,star).replace(/:root\[[^\]]*\]|:not\([^()]*\)/g,''));};
  const offenders=browserWindowRules.filter(rule=>topLevel(rule.selector).some(catchAll)&&
   /(^|[;\s])(color-scheme|color|background(-color)?)\s*:/.test(ownDeclarations(rule.body)));
  assert.deepEqual(offenders.map(r=>`${r.file}: ${r.selector}`),[],
