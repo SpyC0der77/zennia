@@ -24,7 +24,7 @@ const PASTE_MAX_W = 480;
 const CAPTION_H = 0;
 const NOTE_SIZE = { w: 240, h: 180 };
 const TEXT_SIZE = { w: 280, h: 40 };
-const LINK_SIZE = { w: 300, h: 92 };
+const LINK_SIZE = { w: 300, h: 112 };
 const SHAPE_SIZE = { w: 140, h: 100 };
 const STROKE = 4;
 const DRAG_THRESHOLD = 4;
@@ -134,6 +134,7 @@ function showMessage(text) {
   document.title = "Easels";
 }
 
+// Errors and short confirmations share one transient banner at the bottom of the page.
 function showError(message) {
   ui.error.textContent = message;
   ui.error.hidden = false;

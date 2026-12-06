@@ -10,8 +10,18 @@ Frames are full-resolution stills pulled with `yt-dlp` + `ffmpeg` from the video
 Measurements are converted from video pixels to macOS points by the window width in each frame
 (about 1.15 video px per pt for `ty-*`, 1.2 for `tbc-*`), so treat them as ±2 pt.
 
-Arc.app was installed on this Mac but was not launched: Arc was sunset on 2026-12-03 and the
-installed copy holds the owner's personal spaces, so no first-party capture was made.
+These observations come from the credited videos. The comparisons use local reference frames and screenshots of the reusable Zennia development profile.
+
+| Surface | Credited reference and timecode |
+| --- | --- |
+| Annotated board and sidebar item | [The Browser Company, Collect Your Internet with Easel, 2:10](https://www.youtube.com/watch?v=ukquBSOpmTk&t=130s) |
+| Light board and toolbar | [The Browser Company, Introducing Live Captures on Easel with Rosey, 0:40](https://www.youtube.com/watch?v=GjLAN9IwIjg&t=40s) |
+| Live capture hover caption | [The Browser Company, Introducing Live Captures on Easel with Rosey, 0:58](https://www.youtube.com/watch?v=GjLAN9IwIjg&t=58s) |
+| New Easel menu and title editing | [Ty Teaches Tech, Complete Guide to Arc – Easels, 0:40](https://www.youtube.com/watch?v=vMRnOG6bp5Y&t=40s) and [0:48](https://www.youtube.com/watch?v=vMRnOG6bp5Y&t=48s) |
+| Capture hint and hover | [Ty Teaches Tech, Complete Guide to Arc – Easels, 3:36](https://www.youtube.com/watch?v=vMRnOG6bp5Y&t=216s) and [3:44](https://www.youtube.com/watch?v=vMRnOG6bp5Y&t=224s) |
+| Capture menu | [Tech Teardown, Arc Easels: Capturing, Creating, & Sharing, 1:52](https://www.youtube.com/watch?v=XXmsqMns8rc&t=112s) |
+| Colour palette | [Tech Teardown, Arc Easels: Capturing, Creating, & Sharing, 2:16](https://www.youtube.com/watch?v=XXmsqMns8rc&t=136s) |
+| Sharing controls | [Ty Teaches Tech, Complete Guide to Arc – Easels, 2:56](https://www.youtube.com/watch?v=vMRnOG6bp5Y&t=176s) |
 
 ## 1. Where easels live
 

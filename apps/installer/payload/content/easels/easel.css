@@ -197,7 +197,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .item-live.refreshed .live-badge::before { animation: easel-live 900ms ease-out; }
 .item-live.refreshed::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 8px; pointer-events: none; animation: easel-flash 900ms ease-out; }
 
-.link-card { display: flex; flex: 1; align-items: flex-start; gap: 12px; min-width: 0; padding: 14px 16px; }
+.link-card { display: flex; flex: 1; align-items: flex-start; gap: 12px; min-width: 0; padding: 14px 16px 40px; }
 .link-icon { display: flex; flex: none; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 9px; background: var(--hover); }
 .link-icon .favicon { width: 20px; height: 20px; }
 .link-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }

@@ -1,6 +1,6 @@
 return (async()=>{
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-Services.prefs.clearUserPref("ui.systemUsesDarkTheme");
+Services.prefs.setIntPref("ui.systemUsesDarkTheme", 0);
 const S=ChromeUtils.importESModule("chrome://zennia/content/easels/store.sys.mjs").EaselStore;
 for(const e of await S.list()) await S.remove(e.id);
 const keepUrls=["https://time.gov/","https://en.wikipedia.org/wiki/Claude_Monet"];
