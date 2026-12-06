@@ -41,11 +41,20 @@ const all=cssFiles(PAYLOAD).flatMap(rules);
 const browserWindowRules=all.filter(rule=>!rule.file.endsWith('menu-popup.css'));
 const ownDeclarations=body=>body.replace(/\{[^{}]*\}/g,'');
 
-test('no rule sets color-scheme on every element',()=>{
- const offenders=browserWindowRules.filter(rule=>
-  /(^|[\s,(>+~])\*(?![\w-])/.test(rule.selector)&&/(^|[;\s])color-scheme\s*:/.test(ownDeclarations(rule.body)));
+test('no rule sets color-scheme or colors on every element',()=>{
+ // A `*` counts unless an id or class before it confines it to one of Zennia's or the browser's
+ // own elements, as in `#zen-site-data-addons > *`.
+ const topLevel=selector=>{const parts=[];let depth=0,start=0;
+  for(let i=0;i<selector.length;i++){const c=selector[i];
+   if(c==='('||c==='[')depth++;else if(c===')'||c===']')depth--;
+   else if(c===','&&!depth){parts.push(selector.slice(start,i));start=i+1;}}
+  return [...parts,selector.slice(start)];};
+ const catchAll=part=>{const star=part.search(/(^|[\s(>+~])\*(?![\w-])/);
+  return star>=0&&!/[#.][\w-]/.test(part.slice(0,star).replace(/:root\[[^\]]*\]/g,''));};
+ const offenders=browserWindowRules.filter(rule=>topLevel(rule.selector).some(catchAll)&&
+  /(^|[;\s])(color-scheme|color|background(-color)?)\s*:/.test(ownDeclarations(rule.body)));
  assert.deepEqual(offenders.map(r=>`${r.file}: ${r.selector}`),[],
-  'A `*` color-scheme rule overrides the <browser> element, so Zennia dark mode would force every website dark.');
+  'A `*` color-scheme or color rule reaches the <browser> element and page popups, so Zennia dark mode would force every website dark.');
 });
 
 test('no rule restyles the <browser> elements that show web pages',()=>{
