@@ -1,6 +1,6 @@
 # Arc Easels: UI spec from reference footage
 
-Frames are full-resolution stills pulled with `yt-dlp` + `ffmpeg` from the videos listed in
+The publisher frames stay local and are not included in the tracked manifest; this note indexes their sources and observations. They are full-resolution stills pulled with `yt-dlp` + `ffmpeg` from the videos listed in
 `../../README.md` (rows for `arc/easels/`). File prefixes name the source:
 
 - `tbc-*`: The Browser Company, *Arc Browser | Introducing Live Captures on Easel with Rosey* (Dec 2022) and *Arc Browser | Collect Your Internet with Easel* (Aug 2022). Light space theme.

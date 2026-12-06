@@ -30,7 +30,10 @@ test('easel commands match their aliases and keep ordinary easel searches native
   const fs=require('node:fs');
   const {ACTIONS,matchActions}=await commands;
   assert.equal(matchActions('capture to easel')[0].id,'easel-capture');
-  assert.equal(matchActions('capture')[0].id,'easel-capture');
+  assert.equal(matchActions('capture to')[0].id,'easel-capture');
+  for(const query of ['cap', 'capital', 'capture']){
+    assert.ok(!matchActions(query).some(action=>action.id==='easel-capture'),query);
+  }
   assert.equal(matchActions('new easel')[0].id,'easel-new');
   assert.equal(matchActions('create easel')[0].id,'easel-new');
   assert.equal(matchActions('open easels')[0].id,'easels');

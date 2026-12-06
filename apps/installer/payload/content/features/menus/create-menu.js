@@ -140,7 +140,11 @@ var ZenniaMenus = {
         "image",
         "chrome://zennia/content/menu-icons/new-easel.svg",
       );
-      const createEasel = () => window.Zennia?.easels?.newEasel();
+      const createEasel = () => {
+        window.Zennia?.easels?.newEasel().catch((error) => {
+          console.error("[Zennia] Could not create Easel", error);
+        });
+      };
       easel.addEventListener("command", createEasel);
       createMenu.insertBefore(easel, split ? split.nextSibling : tab);
       cleanups.push(() => {

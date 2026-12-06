@@ -42,13 +42,41 @@ func typeText(_ s: String) {
   }
 }
 let text = CommandLine.arguments.count > 1 ? try! String(contentsOfFile: CommandLine.arguments[1], encoding: .utf8) : String(data: FileHandle.standardInput.readDataToEndOfFile(), encoding: .utf8)!
-for raw in text.split(separator: "\n") {
-  let line = raw.trimmingCharacters(in: .whitespaces); if line.isEmpty || line.hasPrefix("#") { continue }
-  let parts = line.split(separator: " ", maxSplits: 1).map(String.init)
-  let args = parts.count > 1 ? parts[1].split(separator: " ").map(String.init) : []
+for (lineNumber, raw) in text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).enumerated() {
+  // Ignore indentation, but retain the text after the first command separator.
+  let line = String(raw.drop(while: { $0 == " " || $0 == "\t" }))
+  if line.isEmpty || line.hasPrefix("#") { continue }
+  let separator = line.firstIndex(where: { $0 == " " || $0 == "\t" })
+  let command = separator.map { String(line[..<$0]) } ?? line
+  let remainder = separator.map { String(line[line.index(after: $0)...]) } ?? ""
+  let args = remainder.split(whereSeparator: { $0 == " " || $0 == "\t" }).map(String.init)
+  func fail() -> Never {
+    fputs("Invalid command at line \(lineNumber + 1): \(line)\n", stderr)
+    exit(1)
+  }
+  let counts: [String: ClosedRange<Int>] = ["at": 2...2, "move": 2...3, "drag": 2...3,
+    "down": 0...0, "up": 0...0, "click": 0...0, "dbl": 0...0,
+    "sleep": 1...1, "key": 1...3, "scroll": 1...1]
+  if command != "type" {
+    guard let count = counts[command], count.contains(args.count) else { fail() }
+  }
+  if ["at", "move", "drag", "sleep", "scroll"].contains(command) {
+    guard args.allSatisfy({ Double($0)?.isFinite == true }) else { fail() }
+    if command == "sleep" || ((command == "move" || command == "drag") && args.count == 3) {
+      let duration = Double(args.last!)!
+      guard duration >= 0 && duration <= Double(UInt32.max) / 1000 else { fail() }
+    }
+    if command == "scroll" {
+      let value = Double(args[0])!
+      guard value >= Double(Int32.min) && value <= Double(Int32.max) else { fail() }
+    }
+  }
+  if command == "key" {
+    guard keycodes[args[0]] != nil, args.dropFirst().allSatisfy({ ["cmd", "shift", "alt"].contains($0) }) else { fail() }
+  }
   let num = { (i: Int) -> Double in Double(args[i])! }
-  switch parts[0] {
-  case "at": cur = CGPoint(x: num(0), y: num(1)); post(.mouseMoved, cur)
+  switch command {
+  case "at": cur = CGPoint(x: num(0), y: num(1)); post(pressed ? .leftMouseDragged : .mouseMoved, cur)
   case "move": glide(to: CGPoint(x: num(0), y: num(1)), ms: args.count > 2 ? num(2) : 500)
   case "down": pressed = true; post(.leftMouseDown, cur)
   case "up": pressed = false; post(.leftMouseUp, cur)
@@ -60,8 +88,8 @@ for raw in text.split(separator: "\n") {
     var f: CGEventFlags = []
     if args.contains("cmd") { f.insert(.maskCommand) }; if args.contains("shift") { f.insert(.maskShift) }; if args.contains("alt") { f.insert(.maskAlternate) }
     key(keycodes[args[0]]!, f)
-  case "type": typeText(parts.count > 1 ? parts[1] : "")
+  case "type": typeText(remainder)
   case "scroll": let e = CGEvent(scrollWheelEvent2Source: src, units: .pixel, wheelCount: 1, wheel1: Int32(num(0)), wheel2: 0, wheel3: 0)!; e.post(tap: .cghidEventTap)
-  default: print("unknown", line)
+  default: fail()
   }
 }

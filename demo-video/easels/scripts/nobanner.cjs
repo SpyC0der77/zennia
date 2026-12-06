@@ -11,7 +11,7 @@ const { Marionette } = require(process.argv[2]);
     const hit = els.find(e => /^close\b/i.test(text(e)) && text(e).length < 12)
       || els.find(e => /close/i.test(e.getAttribute('aria-label')||''))
       || els.find(e => /(^|[-_ ])close/i.test(typeof e.className === 'string' ? e.className : ''));
-    if (hit) { hit.click(); return 'clicked ' + (hit.textContent||hit.className).trim().slice(0,30); }
+    if (hit) { hit.click(); return 'clicked ' + (hit.textContent || hit.getAttribute('class') || '').trim().slice(0,30); }
     return 'no close: ' + cn.textContent.trim().slice(0,60);
   `);
   console.log(r);

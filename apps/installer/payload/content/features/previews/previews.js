@@ -51,7 +51,7 @@ var ZenniaPreviews = {
     const loaded = (tab) => !tab.hasAttribute("pending") && !!tab.linkedPanel;
     const hostOf = (tab) => {
       const spec = tab.linkedBrowser?.currentURI?.spec ?? "";
-      return spec.match(/^[a-z][\w+.-]*:\/\/([^/?#:]+)/i)?.[1] ?? "";
+      return URL.parse(spec)?.hostname ?? "";
     };
     const clamp = (value, low, high) => Math.min(Math.max(value, low), Math.max(low, high));
     // The content area's shape, so the thumbnail matches what the tab shows.

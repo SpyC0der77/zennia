@@ -9,7 +9,7 @@ const content = path.join(__dirname, '../payload/content');
 const zen = zenFor();
 
 function load(file, name) {
-  const scope = {};
+  const scope = { URL };
   vm.runInNewContext(fs.readFileSync(path.join(content, file), 'utf8'), scope, { filename: file });
   return scope[name];
 }
@@ -347,6 +347,14 @@ test('the card is clamped inside the window and sits beside the sidebar', () => 
   assert.equal(browser.card().style.top, `${800 - 200 - 8}px`, 'bottom edge is clamped');
 });
 
+test('the preview displays the URL hostname without credentials', () => {
+  const browser = fakeBrowser();
+  const tab = browser.makeTab('Docs', { url: 'https://user:pass@example.org:8080/inbox' });
+  browser.container.dispatch('pointerover', { target: tab });
+  browser.advance(450);
+  assert.equal(browser.card().children[0].children[1].children[1].textContent, 'example.org');
+});
+
 test('the preference disables the feature live and turns it back on', () => {
   const browser = fakeBrowser();
   const tab = browser.makeTab('Docs');
@@ -371,6 +379,9 @@ test('destroy removes the card, listeners and timers', () => {
   assert.equal(browser.container.listeners.length, 0);
   assert.equal(browser.window.listeners.length, 0);
   assert.equal(browser.clock.timers.size, 0);
+  browser.Services.prefs.setBool('zennia.previews', false);
+  browser.Services.prefs.setBool('zennia.previews', true);
+  assert.equal(browser.container.listeners.length, 0, 'the preference observer was removed');
 });
 
 test('the feature does nothing when the Zen sidebar is missing', () => {
@@ -382,6 +393,7 @@ test('the feature does nothing when the Zen sidebar is missing', () => {
 
 test('previews.css is scoped to the browser window and its own id', () => {
   const css = fs.readFileSync(path.join(content, 'features/previews/previews.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.match(css, /^@-moz-document url\("chrome:\/\/browser\/content\/browser\.xhtml"\)\s*\{/);
   const preludes = css.split('{').slice(0, -1).map((part) => part.split(/[{};]/).pop().trim());
   const selectors = preludes.filter((prelude) => prelude && !prelude.startsWith('@'));
   for (const selector of selectors) {

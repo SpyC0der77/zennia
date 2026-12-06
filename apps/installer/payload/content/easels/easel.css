@@ -182,7 +182,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 
 /* Caption: a frosted bar inside the bottom of a card, shown on hover or selection */
 .caption { position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 2; display: flex; align-items: center; gap: 7px; height: 30px; box-sizing: border-box; padding: 0 3px 0 9px; border-radius: 8px; background: var(--caption); color: var(--text); box-shadow: 0 0 0 0.5px var(--hairline), 0 2px 8px rgba(20, 18, 24, 0.12); backdrop-filter: blur(14px) saturate(1.4); font-size: 12.5px; opacity: 0; transform: translateY(3px); transition: opacity 140ms ease, transform 140ms ease; pointer-events: none; }
-.item:hover .caption, .item.selected .caption { opacity: 1; transform: none; pointer-events: auto; }
+.item:hover .caption, .item.selected .caption, .item:focus-within .caption { opacity: 1; transform: none; pointer-events: auto; }
 .favicon { flex: none; width: 14px; height: 14px; border-radius: 3px; }
 .caption-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .caption-meta { flex: none; color: var(--muted); font-size: 11.5px; white-space: nowrap; }
@@ -206,6 +206,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 
 .item-note { background: var(--note); }
 .note-text { flex: 1; min-height: 0; width: 100%; box-sizing: border-box; padding: 12px 14px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font: 14px/1.45 var(--font); resize: none; outline: none; user-select: text; cursor: text; }
+.note-text:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 
 /* Free text: no box, sized by the item */
 .item-text { display: flex; }
@@ -239,6 +240,11 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 @media (max-width: 600px) {
   #gallery { padding: 18px 16px; }
   #title { font-size: 26px; }
+}
+
+@media (max-width: 480px) {
+  #tools { bottom: 64px; box-sizing: border-box; max-width: calc(100% - 24px); flex-wrap: wrap; }
+  #share-pop { width: min(300px, calc(100% - 24px)); }
 }
 
 @media (prefers-reduced-motion: reduce) {

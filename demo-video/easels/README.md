@@ -6,11 +6,11 @@ The demo opens Capture to Easel from the command bar, saves a snapshot to Monet 
 
 The recording uses [Wikipedia’s Claude Monet article](https://en.wikipedia.org/wiki/Claude_Monet), [NIST’s official U.S. time site](https://www.time.gov/), and public pages in Essentials. The [Easels reference notes](../../apps/installer/dev/references/arc/easels/NOTES.md) credit the Arc workflow references and link to their timecodes.
 
-Recorded on macOS with the reusable 1.25b development Zen, the SF Pro family font preset, and real pointer and keyboard input via `screencapture -v`. Use that test profile for the reset in step 3. To record a fresh take from the repository root:
+Recorded on macOS with the reusable 1.25b development Zen, the SF Pro family font preset, and real pointer and keyboard input via `screencapture -v`. This recording used 1.25b; use that version and its development profile for the reset in step 3. Before resetting, prepare the existing Essentials in order (Wikipedia, OpenStreetMap, MDN, NASA) and the tabs needed for the recorded layout. The script loads existing Essentials but does not create or reorder them, and preserves other pinned tabs, which can change the coordinates. To record a fresh take from the repository root:
 
 1. Build the input driver: `swiftc -O demo-video/easels/scripts/drive.swift -o <scratch>/drive`. The terminal needs Accessibility and Screen Recording access.
 2. Put the pasted link on the clipboard: `printf "https://en.wikipedia.org/wiki/Impressionism" | pbcopy`.
-3. Reset the window: `pnpm dev eval demo-video/easels/scripts/demo-setup.js`. It removes all easels, keeps only the time.gov and Claude Monet tabs, loads the Essentials (Wikipedia, OpenStreetMap, MDN, NASA), creates an empty "Monet Study" easel, forces the light appearance and places the window at 240,90 with a 1440×900 size.
+3. Reset the window: `pnpm dev eval demo-video/easels/scripts/demo-setup.js`. It removes all easels, removes other unpinned ordinary tabs, opens time.gov and Claude Monet if needed, loads existing Essentials, creates an empty "Monet Study" easel, forces the light appearance and places the window at 240,90 with a 1440×900 size.
 4. Close Wikipedia's fundraising banner if it shows: `node demo-video/easels/scripts/nobanner.cjs "$PWD/apps/installer/scripts/marionette.cjs"`.
 5. Bring the development Zen to the front, then record and drive it together:
 

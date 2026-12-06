@@ -10,7 +10,7 @@ export const ACTIONS = Object.freeze([
   {id:"debug-enable", title:"Enable Debug Mode", aliases:["enable debug"], icon:"debug"},
   {id:"debug-disable", title:"Disable Debug Mode", aliases:["disable debug"], icon:"debug"},
   {id:"debug-reset", title:"Reset Debug Data", aliases:["reset debug", "reset debug data", "reset mock", "reset mock data"], icon:"debug"},
-  {id:"easel-capture", title:"Capture to Easel", aliases:["capture to easel", "capture", "easel capture"], icon:"easel"},
+  {id:"easel-capture", title:"Capture to Easel", aliases:["capture to easel", "easel capture"], icon:"easel"},
   {id:"easel-new", title:"New Easel", aliases:["new easel", "create easel"], icon:"easel"},
   {id:"easels", title:"Open Easels", aliases:["easels", "easel", "open easels", "show easels"], icon:"easel"},
 ]);
@@ -23,7 +23,8 @@ export function matchActions(input) {
   // never become commands; the native search result remains available.
   if(query.length<2)return [];
   const terms=action=>[action.title.toLowerCase(),...action.aliases];
-  return ACTIONS.filter(action=>terms(action).some(alias=>alias.startsWith(query)))
+  return ACTIONS.filter(action=>!(action.id==="easel-capture"&&"capture".startsWith(query))&&
+    terms(action).some(alias=>alias.startsWith(query)))
     .sort((a,b)=>Number(terms(b).includes(query))-Number(terms(a).includes(query)));
 }
 

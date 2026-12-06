@@ -216,7 +216,7 @@ function bindImage(img, easelId, item) {
   const key = `${item.id}:${item.imageVersion}`;
   if (img.dataset.key === key) return;
   img.dataset.key = key;
-  Promise.resolve(EaselStore.imagePath(easelId, item.id))
+  Promise.resolve(EaselStore.imagePath(easelId, item.id, item.imageFileVersion))
     .then(path => {
       if (img.dataset.key === key) img.src = `${PathUtils.toFileURI(path)}?v=${item.imageVersion}`;
     })
@@ -715,6 +715,7 @@ function placePalette(anchor) {
   const center = anchorBox.left + anchorBox.width / 2 - boardBox.left;
   const left = Math.max(12, Math.min(center - ui.palette.offsetWidth / 2, boardBox.width - ui.palette.offsetWidth - 12));
   ui.palette.style.left = `${Math.round(left)}px`;
+  ui.palette.style.bottom = `${Math.round(boardBox.bottom - anchorBox.top + 12)}px`;
   ui.palette.style.setProperty("--arrow-x", `${Math.round(center - left)}px`);
 }
 

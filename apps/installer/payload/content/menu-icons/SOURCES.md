@@ -7,4 +7,4 @@
 
 - cloud.svg: Lucide Cloud, https://github.com/lucide-icons/lucide, ISC license; stroke uses Firefox context-fill.
 
-- new-easel.svg: Lucide Presentation with a plus, https://github.com/lucide-icons/lucide, ISC license; stroke uses Firefox context-fill.
+- new-easel.svg: Squiggle introduced in commit `fad82fb` for the Arc-inspired Easels restyle; stroke uses Firefox context-fill. It replaced an earlier Lucide Presentation-based icon.

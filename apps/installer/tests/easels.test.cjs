@@ -125,7 +125,41 @@ test("items get ids, cascading z order and defaults; PNG bytes set image version
   const again = await store.setImage(easel.id, shot.id, new Uint8Array([9]));
   assert.equal(again.imageVersion, 2);
   assert.ok(again.capturedAt >= shot.capturedAt);
-  assert.equal(io.files.get(`${DIR}/${easel.id}/${shot.id}.png`)[0], 9);
+  assert.equal(io.files.get(store.imagePath(easel.id, shot.id, again.imageFileVersion))[0], 9);
+  assert.equal(io.files.has(store.imagePath(easel.id, shot.id)), false);
+});
+
+test("failed image index commit preserves the old image and a retry publishes the replacement", async () => {
+  const { store, io, notices } = await harness();
+  const easel = await store.create("Refresh");
+  const item = await store.addItem(easel.id, {}, PNG);
+  const oldPath = store.imagePath(easel.id, item.id);
+  const writeJSON = io.writeJSON;
+  io.writeJSON = async () => { throw new Error("index write failed"); };
+  notices.length = 0;
+  await assert.rejects(store.setImage(easel.id, item.id, new Uint8Array([9])), /index write failed/);
+  const unchanged = (await store.get(easel.id)).items[0];
+  assert.equal(unchanged.imageVersion, item.imageVersion);
+  assert.equal(unchanged.imageFileVersion, undefined);
+  assert.deepEqual(io.files.get(oldPath), PNG);
+  assert.deepEqual(notices, []);
+  const reopened = await harness({ io });
+  assert.equal((await reopened.store.get(easel.id)).items[0].imageFileVersion, undefined);
+
+  io.writeJSON = writeJSON;
+  const updated = await store.setImage(easel.id, item.id, new Uint8Array([8]));
+  assert.equal(updated.imageFileVersion, 2);
+  assert.equal(io.files.get(store.imagePath(easel.id, item.id, updated.imageFileVersion))[0], 8);
+  assert.equal(io.files.has(oldPath), false);
+  assert.deepEqual(notices, [["zennia-easels-changed", easel.id]]);
+  const updatedPath = store.imagePath(easel.id, item.id, updated.imageFileVersion);
+  io.writeJSON = async () => { throw new Error("index write failed"); };
+  await assert.rejects(store.setImage(easel.id, item.id, new Uint8Array([7])), /index write failed/);
+  assert.equal(io.files.get(updatedPath)[0], 8);
+  assert.equal((await store.get(easel.id)).items[0].imageFileVersion, 2);
+  io.writeJSON = writeJSON;
+  await store.removeItem(easel.id, item.id);
+  assert.equal(io.files.has(updatedPath), false);
 });
 
 test("setImage clears a stale flag and an item cannot overwrite store-owned fields", async () => {
@@ -186,6 +220,23 @@ test("removing an easel deletes its item images and its folder contents", async 
   assert.equal(await store.get(easel.id), null);
   assert.deepEqual([...io.files.keys()].filter((key) => key.startsWith(`${DIR}/${easel.id}/`)), []);
   assert.deepEqual((await store.list()), []);
+});
+
+test("committed item and easel removals notify even if image cleanup fails", async () => {
+  const { store, io, notices } = await harness();
+  const easel = await store.create("Cleanup");
+  const item = await store.addItem(easel.id, {}, PNG);
+  io.remove = async () => { throw new Error("cleanup failed"); };
+
+  notices.length = 0;
+  await assert.rejects(store.removeItem(easel.id, item.id), /cleanup failed/);
+  assert.deepEqual((await store.get(easel.id)).items, []);
+  assert.deepEqual(notices, [["zennia-easels-changed", easel.id]]);
+
+  notices.length = 0;
+  await assert.rejects(store.remove(easel.id), /cleanup failed/);
+  assert.equal(await store.get(easel.id), null);
+  assert.deepEqual(notices, [["zennia-easels-changed", easel.id]]);
 });
 
 test("lastUsed points at an existing easel and forgets an easel that was removed", async () => {

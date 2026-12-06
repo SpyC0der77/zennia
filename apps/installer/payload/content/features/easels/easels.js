@@ -270,7 +270,7 @@ var ZenniaEasels = {
         event.preventDefault();
         event.stopPropagation();
         closeCapture();
-      } else if (event.key === "Enter" && selection && !bar.hidden && target) {
+      } else if (event.key === "Enter" && selection && !bar.hidden && target && !event.composedPath().includes(bar)) {
         event.preventDefault();
         event.stopPropagation();
         addSelection(target).catch(logError("Could not add the capture"));
@@ -313,6 +313,7 @@ var ZenniaEasels = {
       const modes = element("div", "zennia-easel-modes");
       modes.setAttribute("role", "radiogroup");
       modes.setAttribute("aria-label", "Capture type");
+      const heading = element("div", "zennia-easel-heading", mode === "live" ? "Add live capture to" : "Add to");
       for (const [value, label] of [["snapshot", "Snapshot"], ["live", "Live"]]) {
         const option = element("button", "zennia-easel-mode", label);
         option.type = "button";
@@ -320,7 +321,8 @@ var ZenniaEasels = {
         option.setAttribute("aria-checked", String(mode === value));
         option.addEventListener("click", () => {
           mode = value;
-          renderMenu().catch(logError("Could not update the capture menu"));
+          for (const button of modes.children) button.setAttribute("aria-checked", String(button === option));
+          heading.textContent = mode === "live" ? "Add live capture to" : "Add to";
         });
         modes.append(option);
       }
@@ -328,7 +330,7 @@ var ZenniaEasels = {
       const list = element("div", "zennia-easel-list");
       list.setAttribute("role", "group");
       list.setAttribute("aria-label", "Add to Easel");
-      list.append(element("div", "zennia-easel-heading", mode === "live" ? "Add live capture to" : "Add to"));
+      list.append(heading);
       for (const [index, easel] of easels.entries()) {
         const row = menuRow(index === 0 ? "zennia-easel-add" : "", "easel", easel.title,
           () => addSelection(easel.id).catch(logError("Could not add the capture")), index === 0 ? "↩" : "");
@@ -383,6 +385,7 @@ var ZenniaEasels = {
     async function addSelection(easelId) {
       if (busy || !selection || !easelId) return;
       busy = true;
+      const kind = mode;
       for (const row of bar?.querySelectorAll(".zennia-easel-row") ?? []) row.disabled = true;
       const session = overlay;
       try {
@@ -400,7 +403,7 @@ var ZenniaEasels = {
         const width = Math.min(MAX_ITEM_WIDTH, region.w);
         const uri = browser.currentURI.spec;
         await store().addItem(easelId, {
-          kind: mode,
+          kind,
           x: FIRST_ITEM.x + step,
           y: FIRST_ITEM.y + step,
           w: width,
@@ -421,7 +424,7 @@ var ZenniaEasels = {
     }
 
     function startCapture() {
-      if (overlay) return;
+      if (overlay || busy) return;
       if (!canCapture()) {
         showToast("Open a web page to capture it");
         return;

@@ -129,8 +129,12 @@ test('the board follows Arc: no header bar, tools in Arc order at the bottom lef
   for (const id of ['title', 'tools', 'color', 'palette', 'share', 'share-pop', 'gallery-button']) {
     assert.match(markup, new RegExp(`id="${id}"`), id);
   }
-  assert.match(css, /#tools \{[^}]*left: 12px; bottom: 12px/);
-  assert.match(css, /#corner \{[^}]*right: 12px; bottom: 12px/);
+  const toolsRule = css.match(/#tools\s*\{([^}]+)\}/)[1];
+  const cornerRule = css.match(/#corner\s*\{([^}]+)\}/)[1];
+  assert.match(toolsRule, /\bleft:\s*12px\b/);
+  assert.match(toolsRule, /\bbottom:\s*12px\b/);
+  assert.match(cornerRule, /\bright:\s*12px\b/);
+  assert.match(cornerRule, /\bbottom:\s*12px\b/);
 });
 
 test('every icon and favicon the easel page and capture overlay name exists', () => {
@@ -138,7 +142,7 @@ test('every icon and favicon the easel page and capture overlay name exists', ()
   const urls = [...(css + overlayCss + markup).matchAll(/chrome:\/\/zennia\/content\/([\w/.-]+\.svg)/g)].map(match => match[1]);
   assert.ok(urls.length >= 20);
   for (const file of new Set(urls)) assert.ok(fs.existsSync(path.join(PAYLOAD, 'content', file)), file);
-  const classes = [...script.matchAll(/icon\("([a-z]+)"\)/g)].map(match => match[1]);
+  const classes = [...script.matchAll(/\b(?:icon|iconButton)\("([a-z]+)"/g)].map(match => match[1]);
   for (const name of new Set(classes)) assert.match(css, new RegExp(`\\.icon-${name} \\{`), name);
 });
 

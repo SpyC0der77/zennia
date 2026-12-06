@@ -76,8 +76,11 @@ export function createEaselStore({
       const change = await task(next);
       if (!change) return null;
       await commit(next);
-      if (change.after) await change.after();
-      if (change.easelId) notify(TOPIC, change.easelId);
+      try {
+        if (change.after) await change.after();
+      } finally {
+        if (change.easelId) notify(TOPIC, change.easelId);
+      }
       return change.result;
     });
   }
@@ -86,15 +89,15 @@ export function createEaselStore({
     easel.updated = now();
   };
 
-  async function writeImage(easelId, itemId, png) {
+  async function writeImage(easelId, itemId, png, version = 0) {
     const folder = join(dir, easelId);
     await io.makeDirectory(folder, { createAncestors: true, ignoreExisting: true });
-    const path = imagePath(easelId, itemId);
+    const path = imagePath(easelId, itemId, version);
     await io.write(path, png, { tmpPath: `${path}.tmp` });
   }
 
-  function imagePath(easelId, itemId) {
-    return join(dir, easelId, `${itemId}.png`);
+  function imagePath(easelId, itemId, version = 0) {
+    return join(dir, easelId, version ? `${itemId}-${version}.png` : `${itemId}.png`);
   }
 
   return {
@@ -194,7 +197,7 @@ export function createEaselStore({
         return {
           result: true,
           easelId,
-          after: () => io.remove(imagePath(easelId, itemId), { ignoreAbsent: true }),
+          after: () => io.remove(imagePath(easelId, itemId, found.item.imageFileVersion), { ignoreAbsent: true }),
         };
       });
     },
@@ -203,12 +206,25 @@ export function createEaselStore({
       return mutate(async (data) => {
         const found = findItem(data, easelId, itemId);
         if (!found) return null;
-        await writeImage(easelId, itemId, png);
-        found.item.imageVersion = (found.item.imageVersion ?? 0) + 1;
+        const previousPath = imagePath(easelId, itemId, found.item.imageFileVersion);
+        const version = (found.item.imageVersion ?? 0) + 1;
+        // Keep the current image intact until the index points to the replacement.
+        await writeImage(easelId, itemId, png, version);
+        found.item.imageVersion = version;
+        found.item.imageFileVersion = version;
         found.item.capturedAt = now();
         found.item.stale = false;
         touch(found.easel);
-        return { result: clone(found.item), easelId };
+        return {
+          result: clone(found.item), easelId,
+          after: async () => {
+            try {
+              await io.remove(previousPath, { ignoreAbsent: true });
+            } catch (error) {
+              log("[Zennia] Could not remove the previous Easel image", error);
+            }
+          },
+        };
       });
     },
 
