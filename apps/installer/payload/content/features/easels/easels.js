@@ -376,6 +376,9 @@ var ZenniaEasels = {
         showToast(isPrivate ? "Captures are not saved from private windows" : "Open a web page to capture it");
         return;
       }
+      // Every capture starts as a snapshot. Live is a per-capture choice, so a live capture
+      // earlier in this window must not silently make the next one live too.
+      mode = "snapshot";
       const frame = gBrowser.selectedBrowser.getBoundingClientRect();
       overlay = element("div");
       overlay.id = "zennia-easel-capture";
