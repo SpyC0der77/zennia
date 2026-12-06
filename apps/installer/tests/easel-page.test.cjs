@@ -131,10 +131,10 @@ test('the board follows Arc: no header bar, tools in Arc order at the bottom lef
   }
   const toolsRule = css.match(/#tools\s*\{([^}]+)\}/)[1];
   const cornerRule = css.match(/#corner\s*\{([^}]+)\}/)[1];
-  assert.match(toolsRule, /\bleft:\s*12px\b/);
-  assert.match(toolsRule, /\bbottom:\s*12px\b/);
-  assert.match(cornerRule, /\bright:\s*12px\b/);
-  assert.match(cornerRule, /\bbottom:\s*12px\b/);
+  assert.match(toolsRule, /(?:^|;)\s*left\s*:\s*12px\s*(?=;|$)/);
+  assert.match(toolsRule, /(?:^|;)\s*bottom\s*:\s*12px\s*(?=;|$)/);
+  assert.match(cornerRule, /(?:^|;)\s*right\s*:\s*12px\s*(?=;|$)/);
+  assert.match(cornerRule, /(?:^|;)\s*bottom\s*:\s*12px\s*(?=;|$)/);
 });
 
 test('every icon and favicon the easel page and capture overlay name exists', () => {

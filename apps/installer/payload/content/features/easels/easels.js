@@ -272,7 +272,10 @@ var ZenniaEasels = {
         event.preventDefault();
         event.stopPropagation();
         closeCapture();
-      } else if (event.key === "Enter" && selection && !bar.hidden && target && !event.composedPath().includes(bar)) {
+      } else if (event.key === "Enter" && selection && !bar.hidden && target) {
+        const fromControl = event.composedPath().some(node =>
+          node === bar || node.matches?.("input, textarea, [contenteditable]:not([contenteditable='false'])"));
+        if (fromControl) return;
         event.preventDefault();
         event.stopPropagation();
         addSelection(target).catch(logError("Could not add the capture"));

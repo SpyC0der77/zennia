@@ -42,6 +42,7 @@ func typeText(_ s: String) {
   }
 }
 let text = CommandLine.arguments.count > 1 ? try! String(contentsOfFile: CommandLine.arguments[1], encoding: .utf8) : String(data: FileHandle.standardInput.readDataToEndOfFile(), encoding: .utf8)!
+var commands: [(command: String, remainder: String, args: [String])] = []
 for (lineNumber, raw) in text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).enumerated() {
   // Ignore indentation, but retain the text after the first command separator.
   let line = String(raw.drop(while: { $0 == " " || $0 == "\t" }))
@@ -56,7 +57,7 @@ for (lineNumber, raw) in text.split(omittingEmptySubsequences: false, whereSepar
   }
   let counts: [String: ClosedRange<Int>] = ["at": 2...2, "move": 2...3, "drag": 2...3,
     "down": 0...0, "up": 0...0, "click": 0...0, "dbl": 0...0,
-    "sleep": 1...1, "key": 1...3, "scroll": 1...1]
+    "sleep": 1...1, "key": 1...4, "scroll": 1...1]
   if command != "type" {
     guard let count = counts[command], count.contains(args.count) else { fail() }
   }
@@ -74,6 +75,9 @@ for (lineNumber, raw) in text.split(omittingEmptySubsequences: false, whereSepar
   if command == "key" {
     guard keycodes[args[0]] != nil, args.dropFirst().allSatisfy({ ["cmd", "shift", "alt"].contains($0) }) else { fail() }
   }
+  commands.append((command, remainder, args))
+}
+for (command, remainder, args) in commands {
   let num = { (i: Int) -> Double in Double(args[i])! }
   switch command {
   case "at": cur = CGPoint(x: num(0), y: num(1)); post(pressed ? .leftMouseDragged : .mouseMoved, cur)
@@ -90,6 +94,6 @@ for (lineNumber, raw) in text.split(omittingEmptySubsequences: false, whereSepar
     key(keycodes[args[0]]!, f)
   case "type": typeText(remainder)
   case "scroll": let e = CGEvent(scrollWheelEvent2Source: src, units: .pixel, wheelCount: 1, wheel1: Int32(num(0)), wheel2: 0, wheel3: 0)!; e.post(tap: .cghidEventTap)
-  default: fail()
+  default: fatalError("Validated command was not handled")
   }
 }
