@@ -22,7 +22,7 @@ DevTools exists to inspect and debug web pages, so Zennia treats it as part of t
 
 ## 4. Anything outside the browser stays scoped to the browser
 
-Some features need to reach past the browser window: fonts, window behavior, installed files, startup flags, update settings. Those changes apply to the selected Zen installation and profile and nothing else. Zennia does not install fonts system-wide, change operating system settings, touch other browsers or profiles, or change the default browser. Removing Zennia through the installer returns that Zen installation and profile to how they were.
+Nothing Zennia does should reach past the browser. Some of its settings sound system-wide, like font rendering, scrollbar style and the interface font, but Zennia applies each one inside Zen only, to the selected Zen installation and profile and nothing else. Zennia does not install fonts system-wide, change operating system settings, touch other browsers or profiles, or change the default browser. Removing Zennia through the installer returns that Zen installation and profile to how they were.
 
 ## 5. Build on Zen, don't replace it
 
