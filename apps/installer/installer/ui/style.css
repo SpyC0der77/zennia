@@ -24,3 +24,4 @@ html,body{height:100%;overflow:hidden}main.viewport{display:block;max-width:none
 .font-actions button{min-height:34px;padding:5px 10px;font-size:13px}
 #font-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .font-preview{margin:0 0 10px;border:1px solid #ded7e2;border-radius:6px;padding:6px 10px;font:13px/1.5 "Zennia Font Preview",Geist,sans-serif}
+.check,#appearance-panel .check{display:flex;align-items:center;gap:10px;margin:24px 0 0;cursor:pointer}.check input{width:16px;height:16px;min-height:0;margin:0;padding:0;flex:none;accent-color:#65556f;cursor:pointer}.check+.help{margin-top:6px}

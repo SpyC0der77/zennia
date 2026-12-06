@@ -11,7 +11,7 @@ const installer = path.join(repo, 'apps', 'installer');
 const installerRequire = createRequire(path.join(installer, 'package.json'));
 const versions = installerRequire(path.join(installer, 'installer', 'versions.cjs')) as {
   list(): string[];
-  resolve(version: string): { features: { library: string } };
+  resolve(version: string): { notes?: string; features: { library: string; archive?: boolean; debugMode?: boolean } };
 };
 
 export const GITHUB = 'https://github.com/SpyC0der77/zennia';
@@ -19,15 +19,24 @@ export const DOWNLOAD = `${GITHUB}/releases`;
 
 export type ZenVersion = {
   version: string;
+  notes: string;
   library: 'native' | 'menu';
+  archive: boolean;
+  debugMode: boolean;
 };
 
 /** Supported Zen versions, oldest first, with the library each one uses (resolved on top of base.json). */
 export function zenVersions(): ZenVersion[] {
-  return versions.list().map(version => ({
-    version,
-    library: versions.resolve(version).features.library === 'menu' ? 'menu' : 'native',
-  }));
+  return versions.list().map(version => {
+    const { notes = '', features } = versions.resolve(version);
+    return {
+      version,
+      notes,
+      library: features.library === 'menu' ? 'menu' : 'native',
+      archive: features.archive !== false,
+      debugMode: features.debugMode !== false,
+    };
+  });
 }
 
 export function installerVersion(): string {
@@ -64,3 +73,18 @@ export function recentChanges(): Change[] {
   return changes().filter(change => change.release === release);
 }
 
+
+/** Star count for the nav. The page still renders when GitHub is unreachable. */
+export async function stars(): Promise<number | null> {
+  try {
+    const response = await fetch('https://api.github.com/repos/SpyC0der77/zennia', {
+      headers: { Accept: 'application/vnd.github+json' },
+      next: { revalidate: 3600 },
+    });
+    if (!response.ok) return null;
+    const data = await response.json();
+    return typeof data.stargazers_count === 'number' ? data.stargazers_count : null;
+  } catch {
+    return null;
+  }
+}

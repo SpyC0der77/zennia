@@ -22,6 +22,28 @@ var ZenniaDownloadRows = {
           return relativeTime.format(-Math.floor(seconds / length), unit);
       }
     }
+    // Firefox's own localized reason, as its download panel (which this list replaces) shows it.
+    function blockedReason(download) {
+      if (!download.error?.becauseBlocked) return null;
+      try {
+        const { DownloadsCommon } = window.ChromeUtils.importESModule(
+          "moz-src:///browser/components/downloads/DownloadsCommon.sys.mjs");
+        if (download.error.becauseBlockedByParentalControls)
+          return DownloadsCommon.strings.stateBlockedParentalControls;
+        const { DownloadsViewUI } = window.ChromeUtils.importESModule(
+          "moz-src:///browser/components/downloads/DownloadsViewUI.sys.mjs");
+        const shell = Object.create(DownloadsViewUI.DownloadElementShell.prototype, {
+          download: { value: download },
+        });
+        const [title] = shell.rawBlockedTitleAndDetails;
+        // Some verdicts (spam) give a Fluent descriptor instead of text.
+        if (title?.l10n?.id)
+          return window.document.l10n?.formatValue(title.l10n.id, title.l10n.args) ?? null;
+        return typeof title === "string" ? title : null;
+      } catch {
+        return null;
+      }
+    }
     const lists = new WeakMap();
     function render(list, downloads) {
       const previous = lists.get(list) || new Map();
@@ -31,6 +53,7 @@ var ZenniaDownloadRows = {
         const state = JSON.stringify([
           download.target.path, download.succeeded, download.stopped,
           download.hasPartialData, !!download.error, download.hasProgress,
+          download.hasBlockedData, !!download.error?.becauseBlocked, download.blockedDownloadsCount,
         ]);
         const cached = previous.get(download);
         if (cached?.state === state) {
@@ -125,7 +148,9 @@ var ZenniaDownloadRows = {
         const meta = download.succeeded
           ? downloadAge(download)
           : download.error
-            ? "Failed"
+            ? download.error.becauseBlocked
+              ? "Blocked"
+              : "Failed"
             : download.canceled
               ? download.hasPartialData
                 ? "Paused"
@@ -142,6 +167,10 @@ var ZenniaDownloadRows = {
           if (download.target.size > 0)
             detail.title = size(download.target.size);
         }
+        const reason = blockedReason(download);
+        Promise.resolve(reason).then((text) => {
+          if (text) detail.title = text;
+        }, () => {});
         label.append(detail);
         if (!download.stopped && download.hasProgress)
           label.append(
@@ -153,7 +182,16 @@ var ZenniaDownloadRows = {
           );
         main.append(label);
         row.append(main);
-        if (download.succeeded)
+        if (download.hasBlockedData)
+          // Firefox's Downloads page can remove the file or allow it anyway.
+          row.append(
+            downloadButton(
+              `Review blocked ${name}`,
+              "triangle-alert",
+              () => void runDownloadAction(download, "review"),
+            ),
+          );
+        else if (download.succeeded)
           row.append(
             downloadButton(
               `Show ${name} in folder`,

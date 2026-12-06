@@ -1,7 +1,13 @@
 recordings/
-exports/
+*/exports/*
 review/
 runtime/
 **/__pycache__/
-timeline/cursor-track.json
-timeline/cursor-commands.txt
+*/timeline/cursor-track.json
+*/timeline/cursor-commands.txt
+
+!/product-demo/exports/zennia-demo-cursor.mp4
+!/browser-comparison/exports/README.md
+!/browser-comparison/exports/zennia-comparison-*
+!/settings-window/exports/zennia-settings-demo.mp4
+!/elastic-scrolling/exports/zennia-elastic-scrolling-demo.mp4

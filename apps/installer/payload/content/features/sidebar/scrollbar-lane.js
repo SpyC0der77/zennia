@@ -8,7 +8,10 @@ var ZenniaSidebarScrollbarLane = {
   install(window) {
     const { document, InspectorUtils } = window;
     const ATTR = "zennia-scrollbar-clear";
-    const ROWS = ".tabbrowser-tab, .tab-group-label-container, #tabbrowser-arrowscrollbox-periphery, .pinned-tabs-container-separator";
+    // A split is one row: its two halves sit side by side in the group's container,
+    // so the container makes room as a whole and the halves are left alone.
+    const SPLIT = "tab-group[split-view-group]";
+    const ROWS = `.tabbrowser-tab:not(${SPLIT} .tabbrowser-tab), ${SPLIT} > .tab-group-container, .tab-group-label-container, #tabbrowser-arrowscrollbox-periphery, .pinned-tabs-container-separator`;
     // Rows this close to the thumb also make room, so it never grazes a row edge.
     const SLOP = 2;
     const toolbox = document.getElementById("navigator-toolbox");

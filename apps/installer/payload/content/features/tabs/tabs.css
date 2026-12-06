@@ -19,9 +19,39 @@
     corner-shape: round !important;
     transition: background-color 120ms ease !important;
   }
-  /* Keep the inset split tabs concentric with Zen's surrounding squircle. */
-  :root[data-zennia] tab-group[split-view-group] .tab-background {
-    corner-shape: inherit !important;
+  /* A split is one row in the sidebar. The row takes Zennia's tab surfaces and its
+     halves stay flat: the selected and hover rules further down would otherwise
+     paint a second card or pill inside it. */
+  :root[data-zennia] tab-group[split-view-group] > .tab-group-container {
+    border-radius: 10px !important;
+    corner-shape: round !important;
+  }
+  :root[data-zennia] tab-group[split-view-group][hasactivetab] > .tab-group-container {
+    background: var(--zennia-tab-active) !important;
+    box-shadow: 0 1px 3px #44375026 !important;
+    outline: 1px solid light-dark(#44375026, #f0edf338) !important;
+  }
+  :root[data-zennia] tab-group[split-view-group]:not([hasactivetab]) > .tab-group-container:hover {
+    background: color-mix(in srgb, var(--zennia-tab-hover) 50%, transparent) !important;
+  }
+  :root[data-zennia] tab-group[split-view-group] .tabbrowser-tab .tab-background,
+  :root[data-zennia] tab-group[split-view-group] .tabbrowser-tab:hover .tab-background {
+    background: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+  }
+  /* Zen drops the divider in the selected row; keep it so both halves read as separate pages. */
+  :root[data-zennia] tab-group[split-view-group][hasactivetab] > .tab-group-container > .tabbrowser-tab:not(:last-child)::after {
+    display: block !important;
+  }
+  /* The half whose page has focus keeps full-strength text; the other recedes until hovered. */
+  :root[data-zennia] tab-group[split-view-group][hasactivetab] .tabbrowser-tab:not([selected], :hover) .tab-content {
+    opacity: 0.55;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-zennia]:not([data-zennia-reduced-motion]) tab-group[split-view-group] .tab-content {
+      transition: opacity 120ms ease;
+    }
   }
   :root[data-zennia][data-zennia-unsplit-tabs]
     tab-group[split-view-group]

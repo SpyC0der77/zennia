@@ -50,33 +50,48 @@ var ZenniaNavigation = {
     syncControlsHeight();
     const controlsResizeObserver = new ResizeObserver(syncControlsHeight);
     controlsResizeObserver.observe(controls);
+    let shownLoading = null;
     function updateNav() {
       rememberAddress();
       back.disabled = !gBrowser.canGoBack;
       forward.disabled = !gBrowser.canGoForward;
       const loading = gBrowser.selectedBrowser.isLoadingDocument;
-      reload.replaceChildren(icon(loading ? "stop" : "reload"));
-      reload.setAttribute("aria-label", loading ? "Stop loading" : "Reload");
-      reload.title = reload.getAttribute("aria-label");
+      if (loading !== shownLoading) {
+        shownLoading = loading;
+        reload.replaceChildren(icon(loading ? "stop" : "reload"));
+        reload.setAttribute("aria-label", loading ? "Stop loading" : "Reload");
+        reload.title = reload.getAttribute("aria-label");
+      }
       toggle.setAttribute(
         "aria-label",
         `${compactMode.preference ? "Dock" : "Hide"} sidebar (Ctrl+B)`,
       );
       toggle.title = toggle.getAttribute("aria-label");
     }
+    // A tab switch sends TabSelect, a location change and several state
+    // changes. updateNav measures the address bar, which forces a layout, so
+    // run it once per frame instead of in the middle of Zen's own switch.
+    let navFrame = 0;
+    function scheduleNav() {
+      navFrame ||= window.requestAnimationFrame(() => {
+        navFrame = 0;
+        updateNav();
+      });
+    }
     const navObserver = {
-      onLocationChange: updateNav,
-      onStateChange: updateNav,
+      onLocationChange: scheduleNav,
+      onStateChange: scheduleNav,
     };
     gBrowser.addProgressListener(navObserver);
-    gBrowser.tabContainer.addEventListener("TabSelect", updateNav);
+    gBrowser.tabContainer.addEventListener("TabSelect", scheduleNav);
 
     return {
       updateNav,
       destroy() {
         controlsResizeObserver.disconnect();
         gBrowser.removeProgressListener(navObserver);
-        gBrowser.tabContainer.removeEventListener("TabSelect", updateNav);
+        gBrowser.tabContainer.removeEventListener("TabSelect", scheduleNav);
+        if (navFrame) window.cancelAnimationFrame(navFrame);
         if (appMenuParent) {
           appMenuParent.insertBefore(
             appMenu,

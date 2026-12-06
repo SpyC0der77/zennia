@@ -38,8 +38,18 @@
       & .workspace-arrowscrollbox :is(.tabbrowser-tab[zennia-scrollbar-clear] > .tab-stack, .tab-group-label-container[zennia-scrollbar-clear], #tabbrowser-arrowscrollbox-periphery[zennia-scrollbar-clear], .pinned-tabs-container-separator[zennia-scrollbar-clear] > .zen-workspace-close-unpinned-tabs-button) {
         margin-inline-end: var(--zennia-sidebar-scrollbar-gutter) !important;
       }
+      /* A split row makes room as one surface on top of Zen's own inset: --zen-space-2
+         from Zen 1.25, --tab-margin-block before it. Zen's scale and tab-drag
+         transitions on the row stay in place. */
+      & #tabbrowser-tabs:not([movingtab]) .workspace-arrowscrollbox tab-group[split-view-group] > .tab-group-container {
+        transition: scale 0.1s ease, margin-inline-end 0.18s ease-out;
+      }
+      & .workspace-arrowscrollbox tab-group[split-view-group] > .tab-group-container[zennia-scrollbar-clear] {
+        margin-inline-end: calc(var(--zen-space-2, var(--tab-margin-block, 0px)) + var(--zennia-sidebar-scrollbar-gutter)) !important;
+      }
       @media (prefers-reduced-motion: reduce) {
-        & .workspace-arrowscrollbox :is(.tabbrowser-tab > .tab-stack, .tab-group-label-container, #tabbrowser-arrowscrollbox-periphery, .pinned-tabs-container-separator > .zen-workspace-close-unpinned-tabs-button) {
+        & .workspace-arrowscrollbox :is(.tabbrowser-tab > .tab-stack, .tab-group-label-container, #tabbrowser-arrowscrollbox-periphery, .pinned-tabs-container-separator > .zen-workspace-close-unpinned-tabs-button),
+        & #tabbrowser-tabs:not([movingtab]) .workspace-arrowscrollbox tab-group[split-view-group] > .tab-group-container {
           transition: none;
         }
       }
@@ -129,8 +139,10 @@
     #zen-toolbar-background {
     box-shadow: none !important;
   }
-  :root[data-zennia] #navigator-toolbox[zen-has-hover] {
-    transition: translate 120ms ease !important;
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-zennia] #navigator-toolbox[zen-has-hover] {
+      transition: translate 120ms ease !important;
+    }
   }
   :root[data-zennia] #navigator-toolbox:not([zen-has-hover]) {
     transition-timing-function: ease !important;

@@ -85,7 +85,7 @@ test('the SF Pro family imports every Text and Display face at its matching weig
  assert.equal(face('Zennia Custom',400,'italic'),'SF-Pro-Text-RegularItalic.otf');
  assert.equal(face('Zennia Custom Display',400),'SF-Pro-Display-Regular.otf');
  assert.equal(face('Zennia Custom Display',700),'SF-Pro-Display-Bold.otf');
- assert.match(template,/:is\(h1, h2\):not\(\.titlebar-button\) \{\s*font-family: "Zennia Custom Display"/);
+ assert.match(template,/:is\(h1, h2\) \{\s*font-family: "Zennia Custom Display"/);
  const info=await engine.inspect(f.app,f.profile);
  assert.deepEqual([info.fontPreset,info.customFont],['sf-pro-family','San-Francisco-Pro-Fonts-master']);
  // A plain reinstall keeps the imported family; choosing the default removes it.
@@ -127,9 +127,13 @@ test('the custom font sheet skips content-process about pages and the hidden ext
  // Each regexp("...") in the sheet, with CSS string escapes undone (a doubled backslash becomes one).
  const regexps=[...css.matchAll(/regexp\("((?:[^"\\]|\\.)*)"\)/g)].map(m=>new RegExp(m[1].replace(/\\(.)/g,'$1')));
  const [chrome,pdfjs,about,devtoolsPages]=regexps; // in sheet order: chrome://, pdf.js, about:, developer tools
- for(const url of ['about:newtab','about:home','about:privatebrowsing','about:welcome','about:neterror?e=x','about:certerror','about:reader?url=x','about:blank'])assert.equal(about.test(url),false,url);
+ for(const url of ['about:cache','about:cache-entry?x','about:webrtc','about:newtab','about:home','about:privatebrowsing','about:welcome','about:neterror?e=x','about:certerror','about:reader?url=x','about:blank'])assert.equal(about.test(url),false,url);
  for(const url of ['about:preferences','about:config','about:addons','about:downloads'])assert.equal(about.test(url),true,url);
  assert.equal(chrome.test('chrome://extensions/content/dummy.xhtml'),false);
+ // A web page's date picker keeps Firefox's message-box font.
+ assert.equal(chrome.test('chrome://global/content/datetimepicker.xhtml'),false);
+ // So does a web page's alert(), confirm() or prompt() dialog.
+ assert.equal(chrome.test('chrome://global/content/commonDialog.xhtml'),false);
  assert.equal(chrome.test('chrome://browser/content/browser.xhtml'),true);
  assert.equal(chrome.test('chrome://zennia/content/home.xhtml'),true);
  // Developer tools only get the font on their root, so their code keeps its monospace face.
@@ -147,7 +151,9 @@ test('the custom font sheet skips content-process about pages and the hidden ext
  assert.match(devtools,/:root \{\s*font-family: "Zennia Custom"/);
  assert.doesNotMatch(devtools,/:not\(\.titlebar/);
  assert.match(devtools,/:is\(button, select\):not\(\.devtools-monospace\) \{\s*font-family: inherit !important/);
- for(const tag of ['code','pre','kbd','samp','tt','.CodeMirror','.cm-editor'])assert.ok(css.includes(`${tag}, ${tag} *`),tag);
+ // Code, page-set monospace text and web page select dropdowns sit outside the font rule's scope.
+ const limit=css.match(/@scope \(:root:not\(\[zen-little-window\]\)\) to \(([^{]*)\) \{/)[1].split(',').map(s=>s.trim());
+ for(const tag of ['code','pre','kbd','samp','tt','.CodeMirror','.cm-editor','.monospace','[zennia-page-popup]','.ccgcLogEntryPath','#log-modules','td.integer'])assert.ok(limit.includes(tag),tag);
 });
 test('the runtime assembly gives the template absolute font urls and no placeholder',async t=>{
  const {stylesheet,readFamily}=require('../installer/custom-font.cjs');
