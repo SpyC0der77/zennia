@@ -46,6 +46,89 @@ function Note({ children }: { children: React.ReactNode }) {
   return <p className="mt-auto border-l-2 border-hero pl-[10px] text-[12.5px] text-black/70">{children}</p>;
 }
 
+const has = (category: string) => (v: ZenVersion) => !v.unavailable.includes(category);
+
+/** One row per feature that differs between Zen releases, read from the version files. */
+const FEATURES: [label: string, supported: (v: ZenVersion) => boolean][] = [
+  ['Library panel', v => v.library === 'native'],
+  ['Library menu (Downloads, Bookmarks, History)', v => v.library === 'menu'],
+  ['Auto-Archive', v => v.archive],
+  ['Debug Mode', v => v.debugMode],
+  ['GitHub live folders', v => v.liveFolders],
+  ['Boosts', v => v.boosts],
+  ['Library space backgrounds', v => v.library === 'native' && has('library space background')(v)],
+  ['Zennia sidebar slide', has('compact sidebar transition')],
+  ['Sidebar resize styling', has('sidebar resize state')],
+  ['Accent button colors', has('accent button colors')],
+  ['Color editor window', has('color editor window')],
+  ['Scroll-to-tab button', has('scroll-to-selected-tab control')],
+  ['Split view spacing', has('Split view spacing')],
+  ['Little Zen', has('Little Zen')],
+];
+
+/** Consecutive releases that support exactly the same features share a column. */
+function featureGroups(versions: ZenVersion[]) {
+  const groups: { versions: ZenVersion[]; supported: boolean[] }[] = [];
+  for (const v of versions) {
+    const supported = FEATURES.map(([, test]) => test(v));
+    const last = groups[groups.length - 1];
+    if (last && last.supported.every((value, i) => value === supported[i])) last.versions.push(v);
+    else groups.push({ versions: [v], supported });
+  }
+  return groups;
+}
+
+function FeatureTable({ versions }: { versions: ZenVersion[] }) {
+  const groups = featureGroups(versions);
+  return (
+    <div className="-mx-[18px] overflow-x-auto px-[18px] md:-mx-[20px] md:px-[20px]">
+      <table className="w-full min-w-[720px] text-left text-[14px]">
+        <thead>
+          <tr className="border-b border-black/15 font-mono text-[11px] tracking-[0.08em] text-black/55 uppercase">
+            <th className="py-[10px] pr-[12px] font-normal">Feature</th>
+            {groups.map(({ versions: list }) => {
+              const first = list[0].version;
+              const last = list[list.length - 1].version;
+              return (
+                <th key={first} className="px-[8px] py-[10px] text-center align-bottom font-normal">
+                  <span className="block font-semibold text-ink normal-case">{first === last ? first : `${first} – ${last}`}</span>
+                  <span className="mt-[2px] block text-[10px] text-black/45">
+                    {list.length} release{list.length === 1 ? '' : 's'}
+                  </span>
+                </th>
+              );
+            })}
+          </tr>
+        </thead>
+        <tbody>
+          {FEATURES.map(([label], row) => (
+            <tr key={label} className="border-b border-black/10 last:border-0">
+              <td className="py-[10px] pr-[12px] text-black/80">{label}</td>
+              {groups.map(group => (
+                <td key={group.versions[0].version} className="px-[8px] py-[10px] text-center">
+                  {group.supported[row] ? (
+                    <>
+                      <Check size={16} strokeWidth={2.5} className="inline-block text-ink" />
+                      <span className="sr-only">Supported</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-mono text-[12.5px] text-black/25" aria-hidden>
+                        —
+                      </span>
+                      <span className="sr-only">Not supported</span>
+                    </>
+                  )}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export function Compatibility({ versions }: { versions: ZenVersion[] }) {
   const series = Object.entries(
     versions.reduce<Record<string, ZenVersion[]>>((acc, v) => {
@@ -164,6 +247,11 @@ export function Compatibility({ versions }: { versions: ZenVersion[] }) {
                 </li>
               ))}
             </ul>
+          </Card>
+
+          <Card title="Features by release" badge="From version files" className="md:col-span-2 lg:col-span-4">
+            <FeatureTable versions={versions} />
+            <Note>Each column groups the releases that support exactly the same features. The table is built from the version files, so it changes when they do.</Note>
           </Card>
         </div>
 

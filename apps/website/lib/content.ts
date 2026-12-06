@@ -11,7 +11,11 @@ const installer = path.join(repo, 'apps', 'installer');
 const installerRequire = createRequire(path.join(installer, 'package.json'));
 const versions = installerRequire(path.join(installer, 'installer', 'versions.cjs')) as {
   list(): string[];
-  resolve(version: string): { notes?: string; features: { library: string; archive?: boolean; debugMode?: boolean } };
+  resolve(version: string): {
+    notes?: string;
+    features: { library: string; archive?: boolean; debugMode?: boolean; liveFolders?: boolean; boosts?: boolean };
+    unavailable?: Record<string, string[]>;
+  };
 };
 
 export const GITHUB = 'https://github.com/SpyC0der77/zennia';
@@ -23,18 +27,25 @@ export type ZenVersion = {
   library: 'native' | 'menu';
   archive: boolean;
   debugMode: boolean;
+  liveFolders: boolean;
+  boosts: boolean;
+  /** Categories from the version file's "unavailable" map that this release lacks. */
+  unavailable: string[];
 };
 
 /** Supported Zen versions, oldest first, with the library each one uses (resolved on top of base.json). */
 export function zenVersions(): ZenVersion[] {
   return versions.list().map(version => {
-    const { notes = '', features } = versions.resolve(version);
+    const { notes = '', features, unavailable = {} } = versions.resolve(version);
     return {
       version,
       notes,
       library: features.library === 'menu' ? 'menu' : 'native',
       archive: features.archive !== false,
       debugMode: features.debugMode !== false,
+      liveFolders: features.liveFolders !== false,
+      boosts: features.boosts !== false,
+      unavailable: Object.keys(unavailable).filter(name => unavailable[name].length > 0),
     };
   });
 }
