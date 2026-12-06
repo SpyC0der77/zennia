@@ -9,22 +9,24 @@
 <p class="intro">Zennia brings your tabs, spaces and downloads into a familiar sidebar.</p>
 <div class="actions"><button id="begin" class="primary" type="button">Start setup</button></div>
 <p class="help">For an existing supported Zen installation. No account needed.</p>
-</section></div><footer><p class="status-copy">Looking for Zen...</p><p class="version-copy help"></p></footer></div></div></article>
+</section></div><footer><p class="status-copy">Looking for Zen...</p><details class="version-copy"><summary></summary><p class="version-list"></p></details></footer></div></div></article>
 <article class="screen" inert aria-hidden="true"><div class="screen-content"><div class="setup-column"><header><img src="zennia-mark.svg" width="32" height="32" alt=""><p>Zennia</p></header><div class="pages"><section id="setup">
 <p class="progress">1 of 3</p>
 <h1 class="title" tabindex="-1">Choose your browser.</h1>
 <p class="intro">Select the Zen application you want to style.</p>
 <label for="applications">Detected Zen installations</label>
-<select id="applications"><option value="">Searching for Zen...</option></select>
-<button id="search-again" class="browse" type="button">Search again</button>
+<div class="field-row"><select id="applications"><option value="">Searching for Zen...</option></select><button id="search-again" type="button">Search again</button></div>
+<div id="zen-update" class="zen-update" hidden>
+  <p id="zen-update-text" role="status"></p>
+  <button type="button" aria-describedby="zen-update-text"></button>
+</div>
 <details id="manual-installation" class="manual-location"><summary>Choose a different location</summary>
 <label for="installation">Zen application folder</label>
-<input id="installation" spellcheck="false" autocomplete="off" placeholder="Choose your Zen application folder" required>
-<button id="browse-installation" class="browse" type="button">Choose folder...</button>
-</details>
+<div class="field-row"><input id="installation" spellcheck="false" autocomplete="off" placeholder="Choose your Zen application folder" required><button id="browse-installation" type="button">Choose folder...</button></div>
 <p class="help">Use the folder containing Zen, or Zen.app on macOS.</p>
+</details>
 <div class="actions"><button type="button" data-back="welcome">Back</button><button id="browser-next" class="primary" type="button">Continue</button></div>
-</section></div><footer><p class="status-copy">Looking for Zen...</p><p class="version-copy help"></p></footer></div><figure class="product-column"><div class="product-image"><img id="product-image" src="product-sidebar.png" width="1024" height="772" alt="Current Zennia sidebar with sample folders and tabs"></div><figcaption>Your folders and tabs, together in the sidebar. Sample data.</figcaption></figure></div></article>
+</section></div><footer><p class="status-copy">Looking for Zen...</p><details class="version-copy"><summary></summary><p class="version-list"></p></details></footer></div><figure class="product-column"><figcaption><span class="showcase-text">Hide the sidebar with Ctrl+B or ⌘B. Touch the window’s edge and it slides back as a rounded overlay.</span></figcaption><div class="product-image"><img class="inset-peek" src="showcase-peek.png" alt="The hidden sidebar sliding back over the page as a rounded overlay"></div></figure></div></article>
 <article class="screen" inert aria-hidden="true"><div class="screen-content"><div class="setup-column"><header><img src="zennia-mark.svg" width="32" height="32" alt=""><p>Zennia</p></header><div class="pages"><section id="profile-step">
 <p class="progress">2 of 3</p>
 <h1 class="title" tabindex="-1">Choose your profile.</h1>
@@ -32,11 +34,10 @@
 <label for="profiles">Detected profiles</label>
 <select id="profiles"><option value="">Select a profile...</option></select>
 <label for="profile">Profile folder</label>
-<input id="profile" spellcheck="false" autocomplete="off" placeholder="Or choose a profile folder" required>
-<button id="browse-profile" class="browse" type="button">Choose folder...</button>
+<div class="field-row"><input id="profile" spellcheck="false" autocomplete="off" placeholder="Or choose a profile folder" required><button id="browse-profile" type="button">Choose folder...</button></div>
 <p class="help">Find the root directory in Zen at <code>about:profiles</code>.</p>
 <div class="actions"><button type="button" data-back="setup">Back</button><button id="profile-next" class="primary" type="button">Continue</button></div>
-</section></div><footer><p class="status-copy">Looking for Zen...</p><p class="version-copy help"></p></footer></div><figure class="product-column"><div class="product-image"><img src="product-spaces.png" width="973" height="771" alt="Current Zennia Spaces library with sample work and personal spaces"></div><figcaption>Keep work and personal tabs in separate Spaces. Sample data.</figcaption></figure></div></article>
+</section></div><footer><p class="status-copy">Looking for Zen...</p><details class="version-copy"><summary></summary><p class="version-list"></p></details></footer></div><figure class="product-column"><figcaption><span class="showcase-text">Create clean lines between work, side projects and reading. Each Zen space keeps its own pinned tabs, folders and colour.</span></figcaption><div class="product-image"><img class="inset-spaces" src="showcase-spaces.png" alt="The library’s Spaces view, with Work and Personal spaces side by side"></div></figure></div></article>
 <article class="screen review-screen" inert aria-hidden="true"><div class="screen-content"><div class="setup-column"><header><img src="zennia-mark.svg" width="32" height="32" alt=""><p>Zennia</p></header><div class="pages"><section id="review">
 <p class="progress">3 of 3</p>
 <h1 class="title" tabindex="-1">Ready to install.</h1>
@@ -48,6 +49,10 @@
 <p class="intro">Close all Zen windows before continuing.</p>
 <dl class="review-paths"><dt>Browser</dt><dd id="review-installation"></dd><dt>Profile</dt><dd id="review-profile"></dd></dl>
 <p id="review-versions" class="help" role="status" aria-live="polite"></p>
+<div class="zen-update" hidden>
+  <p id="review-zen-update-text" role="status"></p>
+  <button type="button" aria-describedby="review-zen-update-text"></button>
+</div>
 <p class="notice">Installs privileged local browser UI scripts and a startup loader. Website sandboxing stays enabled. Existing configuration is backed up; conflicting loaders are left untouched.</p>
 <details><summary>What this installs</summary><ul><li>Lavender theme, sidebar and command bar</li><li>Library and download controls</li><li>Sidebar and download animations</li></ul></details>
 </div>
@@ -78,13 +83,11 @@
   <p id="tooltips-help" class="help">Skip the labels Zen shows when you hover tabs and buttons. You can change this later in Zennia settings.</p>
 </div>
 <p id="review-error" class="review-error" hidden></p>
-<form id="installer"><div class="actions"><button type="button" data-back="profile-step">Back</button><button id="install" class="primary" type="submit">Install</button></div></form>
-<div class="manage-actions"><button id="remove" type="button">Remove theme</button><button id="launch" type="button">Open Zen</button></div>
-</section></div><footer><p class="status-copy">Looking for Zen...</p><p class="version-copy help"></p></footer></div><figure class="product-column"><div class="product-image"><img src="product-commands.png" width="1024" height="772" alt="Current Zennia command bar showing the Open Archive action"></div><figcaption>Open browser actions from the command bar. Sample data.</figcaption></figure></div></article>
+<form id="installer"><div class="actions"><div class="manage-actions"><button id="remove" type="button">Remove theme</button><button id="launch" type="button">Open Zen</button></div><button type="button" data-back="profile-step">Back</button><button id="install" class="primary" type="submit">Install</button></div></form>
+</section></div><footer><p class="status-copy">Looking for Zen...</p><details class="version-copy"><summary></summary><p class="version-list"></p></details></footer></div><figure class="product-column"><figcaption><span class="showcase-text">Choose light, dark or your system’s mode, then tune corner rounding, motion and Liquid Glass controls in Zennia’s settings.</span></figcaption><div class="product-image"><img class="inset-settings" src="showcase-appearance.png" alt="Zennia settings on the Appearance tab, with theme mode, content corners, reduce animations, elastic scrolling and Liquid Glass"></div></figure></div></article>
 <article class="screen" inert aria-hidden="true"><div class="screen-content"><div class="setup-column"><header><img src="zennia-mark.svg" width="32" height="32" alt=""><p>Zennia</p></header><div class="pages"><section id="complete">
 <h1 class="title" tabindex="-1">You are all set.</h1>
 <p class="intro">Open Zen to use your new sidebar. Your tabs and browsing data stay in your selected profile.</p>
 <p class="help">Ctrl+B or Cmd+B shows and hides the sidebar.</p>
-<div class="actions"><button id="finish" class="primary" type="button">Open Zen</button></div>
-<button id="manage" class="browse" type="button">Manage installation</button>
-</section></div><footer><p class="status-copy">Looking for Zen...</p><p class="version-copy help"></p></footer></div><figure class="product-column"><div class="product-image"><img src="product-library.png" width="1024" height="772" alt="Current Zennia downloads with retry, resume and pause icons"></div><figcaption>Find and manage your downloads in the library. Sample data.</figcaption></figure></div></article></div></main><p id="status" class="sr-only" role="status" aria-live="polite">Looking for Zen...</p><p id="version" hidden></p></body></html>
+<div class="actions"><button id="finish" class="primary" type="button">Open Zen</button><button id="manage" type="button">Manage installation</button></div>
+</section></div><footer><p class="status-copy">Looking for Zen...</p><details class="version-copy"><summary></summary><p class="version-list"></p></details></footer></div><figure class="product-column"><figcaption><span class="showcase-text">The gift button opens Zen’s library over the sidebar, with downloads, history and archived tabs in one place.</span></figcaption><div class="product-image"><img class="inset-panel" src="showcase-library.png" alt="Zen’s library open over the sidebar on its Downloads section"></div></figure></div></article></div></main><p id="status" class="sr-only" role="status" aria-live="polite">Looking for Zen...</p><p id="version" hidden></p></body></html>

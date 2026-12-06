@@ -4,11 +4,13 @@ const api = window.zenInstaller;
 const steps=['welcome','setup','profile-step','review','complete'];
 let busy=false,currentStep='welcome',focusPending=false,pageTransition;
 let errorSelection=null;
+let zenUpdateCheck=0;
 let discoveredInstances=[];
 let installedFont, installedFontChoice='default', fontChoice, pickedFont, previewFace, platform;
 // Whether the selected profile shows tooltips now, and the change chosen here, if any.
 let installedTooltips=true, tooltipsChoice;
 const reviewTabs=[$('installation-tab'),$('appearance-tab')];
+const zenUpdateNotices=[...document.querySelectorAll('.zen-update')];
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const track=$('page-track');
 const screens=[...document.querySelectorAll('.screen')];
@@ -32,6 +34,7 @@ function showStep(step){
   $('review-profile').textContent=selection().profile;
   void refreshVersions();
  }
+ if(step==='setup'||step==='review')void refreshZenUpdate();
  const destination='translate3d('+(-index*100)+'%,0,0)';
  track.style.transform=destination;
  if(reducedMotion.matches){finishPageMotion();return;}
@@ -39,6 +42,26 @@ function showStep(step){
  pageTransition=animation;
  animation.finished.then(()=>{if(pageTransition===animation)finishPageMotion();}).catch(()=>{});
 }
+async function refreshZenUpdate() {
+ const check=++zenUpdateCheck;
+ const {installation}=selection();
+ const info=installation?await api.zenUpdateAvailable(installation).then(unwrap).catch(()=>null):null;
+ if(check!==zenUpdateCheck)return;
+ for(const notice of zenUpdateNotices){
+  notice.hidden=!info;
+  if(!info)continue;
+  notice.querySelector('p').textContent=`Zen ${info.latest} is available. You have ${info.version}.`;
+  notice.querySelector('button').textContent='Update Zen';
+ }
+}
+for(const notice of zenUpdateNotices){
+ notice.querySelector('button').addEventListener('click',()=>void execute(async()=>{
+  status('Downloading the Zen update...');
+  status(unwrap(await api.downloadZenUpdate(selection().installation)));
+  await refreshZenUpdate();
+ }));
+}
+window.addEventListener('focus',()=>{if(!busy&&(currentStep==='setup'||currentStep==='review'))void refreshZenUpdate();});
 async function refreshVersions(){
  const choice=selection();
  $('review-versions').textContent='Reading installed Zennia version...';
@@ -73,7 +96,11 @@ function selectionChanged(key){
  installedTooltips=true;
  renderTooltips();
  const value=selection();
- if(key==='installation')$('applications').value=value.installation;
+ if(key==='installation'){
+  $('applications').value=value.installation;
+  for(const notice of zenUpdateNotices)notice.hidden=true;
+  if(currentStep==='setup'||currentStep==='review')void refreshZenUpdate();
+ }
  if(errorSelection&&(value.installation!==errorSelection.installation||value.profile!==errorSelection.profile))status('Review the selected folders before installing.');
 }
 function validFolder(key){
@@ -240,8 +267,12 @@ async function searchForZen(){
  await Promise.all([imagesReady,document.fonts.ready]);
  platform=info.platform;
  renderFont();
+ const supported=info.supportedZen.split(', ');
  $('version').textContent=`Installer ${info.version} / Zen ${info.supportedZen} / ${info.platform}`;
- for(const copy of document.querySelectorAll('.version-copy'))copy.textContent=$('version').textContent;
+ for(const copy of document.querySelectorAll('.version-copy')){
+  copy.querySelector('summary').textContent=`Installer ${info.version} · Zen ${supported[0]} to ${supported.at(-1)} · ${info.platform}`;
+  copy.querySelector('.version-list').textContent=`Supported Zen versions: ${supported.join(', ')}`;
+ }
  discoveredInstances=info.instances||[];
  const previous=selection();
  $('applications').replaceChildren(new Option(info.apps.length?'Select a Zen installation...':'No Zen installations found',''));
@@ -255,6 +286,7 @@ async function searchForZen(){
   !previous.installation?(running.length===1?running[0].app:discoveredInstances.length===1?discoveredInstances[0].app:info.apps.length===1?info.apps[0]:null):null;
  if(preferred){$('applications').value=preferred;selectDetectedApplication();}
  $('manual-installation').open=!info.apps.length;
+ if(!preferred&&(currentStep==='setup'||currentStep==='review'))void refreshZenUpdate();
  status(info.apps.length?'Zen found. Review the detected browser and profile during setup.':'No Zen found. Open Zen and search again, or choose its folder manually.');
 }
 void execute(async () => {

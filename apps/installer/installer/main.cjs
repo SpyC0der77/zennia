@@ -3,6 +3,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { launch } = require('./launch.cjs');
 const engine = require('./engine.cjs');
+const zenUpdate = require('./zen-update.cjs');
 const { readFont, readFamily, previewFace } = require('./custom-font.cjs');
 const sfProRepository = 'https://github.com/sahibjotsaggu/San-Francisco-Pro-Fonts';
 const sfProFile = 'SF-Pro.ttf';
@@ -33,6 +34,13 @@ async function boot() {
   });
   handle('zennia:discover',()=>engine.discover());
   handle('zennia:inspect',value=>{const choice=selected(value);return engine.inspect(choice.installation,choice.profile);});
+  handle('zennia:zen-update-available',installation=>zenUpdate.recommendation(installation));
+  handle('zennia:download-zen-update',async installation=>{
+    if(busy)throw new Error('An installation operation is already running.');
+    busy=true;
+    try{return await zenUpdate.downloadUpdate(installation);}
+    finally{busy=false;if(pendingArgs){const args=pendingArgs;pendingArgs=null;acceptUpdate(args);}}
+  });
   handle('zennia:folder',async()=>{const result=await dialog.showOpenDialog(window,{properties:['openDirectory'],title:'Choose folder'});return result.canceled?null:result.filePaths[0];});
   handle('zennia:font-source',preset=>shell.openExternal(preset==='sf-pro-family'?sfProRepository:sfProSource));
   handle('zennia:font',async(preset)=>{

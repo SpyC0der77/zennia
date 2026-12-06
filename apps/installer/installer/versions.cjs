@@ -38,9 +38,16 @@ function resolve(version, payload = DEFAULT_PAYLOAD) {
   return data.resolve(base(payload), entry, version);
 }
 const platformKey = platform => platform === 'win32' ? 'windows' : platform === 'darwin' ? 'macos' : 'linux';
+const UPDATE_ASSETS = Object.freeze({
+  'windows-x64': 'zen.installer.exe',
+  'windows-arm64': 'zen.installer-arm64.exe',
+  'macos-universal': 'zen.macos-universal.dmg',
+  'linux-x64': 'zen.linux-x86_64.tar.xz',
+  'linux-arm64': 'zen.linux-aarch64.tar.xz',
+});
 function settings(version, platform = process.platform, payload = DEFAULT_PAYLOAD) {
   return data.prefsFor(resolve(version, payload), platformKey(platform));
 }
 
 const SUPPORTED_VERSIONS = Object.freeze(list());
-module.exports = { SUPPORTED_VERSIONS, VERSION_PATTERN: data.VERSION_PATTERN, base, list, resolve, settings, compare, platformKey };
+module.exports = { SUPPORTED_VERSIONS, UPDATE_ASSETS, VERSION_PATTERN: data.VERSION_PATTERN, base, list, resolve, settings, compare, platformKey };

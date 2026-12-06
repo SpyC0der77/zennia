@@ -11,8 +11,9 @@ const versions = require('../installer/versions.cjs');
 const { VERSION_PATTERN } = require('../payload/content/shared/zen-data.js');
 
 const ZEN = 'zen-browser/desktop';
-const INSTALLER = 'zen.installer.exe';
+const INSTALLER = versions.UPDATE_ASSETS['windows-x64'];
 const title = version => `Support Zen ${version}`;
+const assetHash = asset => /^sha256:([a-f0-9]{64})$/.exec(asset?.digest || '')?.[1] || '';
 
 // Published, stable Zen releases newer than the newest supported version.
 function newReleases(releases, supported = versions.SUPPORTED_VERSIONS) {
@@ -22,8 +23,14 @@ function newReleases(releases, supported = versions.SUPPORTED_VERSIONS) {
     .filter(release => versions.compare(release.tag_name, newest) > 0)
     .map(release => {
       const asset = release.assets?.find(item => item.name === INSTALLER);
-      const sha256 = /^sha256:([a-f0-9]{64})$/.exec(asset?.digest || '')?.[1] || '';
-      return { version: release.tag_name, page: release.html_url, published: release.published_at, url: asset?.browser_download_url || '', sha256 };
+      const packages = {};
+      for (const [key, filename] of Object.entries(versions.UPDATE_ASSETS)) {
+        if (key === 'windows-x64') continue;
+        const sha256 = assetHash(release.assets?.find(item => item.name === filename));
+        if (sha256) packages[key] = { sha256 };
+      }
+      return { version: release.tag_name, page: release.html_url, published: release.published_at,
+        url: asset?.browser_download_url || '', sha256: assetHash(asset), packages };
     })
     .sort((a, b) => versions.compare(a.version, b.version));
 }
@@ -38,7 +45,7 @@ function draft(release, payload = path.join(__dirname, '..', 'payload')) {
     version: release.version,
     notes: `Draft based on ${newest}. Replace with what is different about ${release.version}.`,
     ...rest,
-    runtime: { 'windows-x64': { url: release.url, sha256: release.sha256 } },
+    runtime: { 'windows-x64': { url: release.url, sha256: release.sha256 }, ...release.packages },
   };
 }
 

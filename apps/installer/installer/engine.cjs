@@ -75,13 +75,20 @@ async function validate(installation,profile,{platform=process.platform,checkClo
   if(!await exists(path.join(selected,'prefs.js')))throw new Error('Choose a Zen profile containing prefs.js. Finish Zen onboarding first.');
   const within=path.relative(target.app,selected);
   if(within===''||(!within.startsWith('..'+path.sep)&&within!=='..'&&!path.isAbsolute(within)))throw new Error('The Zen application and profile must be separate folders.');
-  let ini;
-  for(const file of [path.join(target.resources,'application.ini'),path.join(target.resources,'browser','application.ini')])if(await exists(file)){ini=parseIni(await fs.readFile(file,'utf8'));break;}
-  const version=ini?.App?.Version;
-  if(!version)throw new Error('Could not read the Zen version from application.ini.');
+  const version=await readZenVersion(target);
   if(requireVersion&&!SUPPORTED_VERSIONS.includes(version))throw new Error(`This patch supports Zen ${SUPPORTED}; found ${version}. No files were changed.`);
   await checkClosed(target.exe,platform);
   return {...target,profile:selected,version};
+}
+async function readZenVersion(target) {
+  for(const dir of [target.resources,path.join(target.resources,'browser')]){
+    const file=path.join(dir,'application.ini');
+    if(!await exists(file))continue;
+    const version=parseIni(await fs.readFile(file,'utf8')).App?.Version;
+    if(version)return version;
+    break;
+  }
+  throw new Error('Could not read the Zen version from application.ini.');
 }
 async function walk(folder,prefix='') {
   const out=[];
@@ -420,4 +427,4 @@ async function discover(options={}) {
   }
   return {platform,version:VERSION,supportedZen:SUPPORTED,apps,profiles,instances};
 }
-module.exports={inspect,VERSION,SUPPORTED,SUPPORTED_VERSIONS,BEGIN,END,NAMES,LEGACY,parseIni,layout,candidates,discover,install,remove,validate,receiptFile,digest,assertRealPath};
+module.exports={inspect,VERSION,SUPPORTED,SUPPORTED_VERSIONS,BEGIN,END,NAMES,LEGACY,parseIni,layout,candidates,discover,install,remove,validate,receiptFile,digest,assertRealPath,readZenVersion,assertClosed};
