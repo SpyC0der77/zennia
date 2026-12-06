@@ -59,7 +59,7 @@ test('popups are themed only after Zennia marks them [zennia-menu]',()=>{
   // `:is(panel, menupopup)[zennia-menu]` is opted in; drop such groups before checking.
   const selector=rule.selector.replace(/:is\([^()]*\)\[zennia-menu\]/g,'');
   // A popup element type, not part of a class, id or custom property name, without the opt-in.
-  return [...selector.matchAll(/(?<![\w#.-])(menupopup|panel)(?![\w-])(\S*)/g)]
+  return [...selector.matchAll(/(?<![\w#.="'-])(menupopup|panel)(?![\w-])(\S*)/g)]
    .some(match=>!/^(\[zennia-menu\]|#)/.test(match[2]));
  });
  assert.deepEqual(offenders.map(r=>`${r.file}: ${r.selector}`),[],

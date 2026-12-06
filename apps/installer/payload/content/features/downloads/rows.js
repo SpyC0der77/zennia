@@ -36,6 +36,9 @@ var ZenniaDownloadRows = {
           download: { value: download },
         });
         const [title] = shell.rawBlockedTitleAndDetails;
+        // Some verdicts (spam) give a Fluent descriptor instead of text.
+        if (title?.l10n?.id)
+          return window.document.l10n?.formatValue(title.l10n.id, title.l10n.args) ?? null;
         return typeof title === "string" ? title : null;
       } catch {
         return null;
@@ -165,7 +168,9 @@ var ZenniaDownloadRows = {
             detail.title = size(download.target.size);
         }
         const reason = blockedReason(download);
-        if (reason) detail.title = reason;
+        Promise.resolve(reason).then((text) => {
+          if (text) detail.title = text;
+        }, () => {});
         label.append(detail);
         if (!download.stopped && download.hasProgress)
           label.append(
