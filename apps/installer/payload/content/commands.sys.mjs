@@ -118,7 +118,7 @@ export function install(win) {
               icon:action.icon==="archive"?zen.url("chrome://browser/content/zen-images/downloads/archive.svg"):
                 action.icon==="download"?"chrome://browser/skin/downloads/downloads.svg":
                   action.icon==="debug"?"chrome://zennia/content/spaces.svg":
-                  action.icon==="easel"?"chrome://zennia/content/lucide/presentation.svg":
+                  action.icon==="easel"?"chrome://zennia/content/menu-icons/new-easel.svg":
                   action.id==="sidebar"?zen.url("chrome://browser/skin/zen-icons/sidebar.svg"):zen.url("chrome://browser/skin/zen-icons/split.svg")}}));
         }
       }

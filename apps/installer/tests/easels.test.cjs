@@ -158,6 +158,25 @@ test("updateItem and removeItem change only their item; removeItem deletes its P
   assert.equal(await store.removeItem(easel.id, "missing"), null);
 });
 
+test("drawn items keep their colour, font size and stroke points; captures default to none", async () => {
+  const { store } = await harness();
+  const easel = await store.create("Draw");
+  const shot = await store.addItem(easel.id, { kind: "snapshot" }, PNG);
+  assert.equal(shot.color, "");
+  assert.equal(shot.fontSize, 0);
+  assert.equal(shot.points, null);
+  const stroke = await store.addItem(easel.id, {
+    kind: "draw", x: 10, y: 20, w: 100, h: 50, color: "red", points: [[0, 0], [0.5, 1], [1, 0.25]],
+  });
+  const text = await store.addItem(easel.id, { kind: "text", text: "Title", color: "ink", fontSize: 20 });
+  await store.updateItem(easel.id, stroke.id, { color: "blue" });
+  const loaded = await store.get(easel.id);
+  const savedStroke = loaded.items.find((item) => item.id === stroke.id);
+  assert.equal(savedStroke.color, "blue");
+  assert.deepEqual(savedStroke.points, [[0, 0], [0.5, 1], [1, 0.25]]);
+  assert.equal(loaded.items.find((item) => item.id === text.id).fontSize, 20);
+});
+
 test("removing an easel deletes its item images and its folder contents", async () => {
   const { store, io } = await harness();
   const easel = await store.create("Doomed");

@@ -101,3 +101,28 @@ test('the stylesheet names no catch-all selector or browser surface', () => {
     assert.doesNotMatch(selector, /\b(browser|menupopup|panel)\b/, selector);
   }
 });
+
+test('the board follows Arc: no header bar, tools in Arc order at the bottom left, share at the bottom right', () => {
+  assert.doesNotMatch(markup, /<header class="bar"/);
+  const tools = [...markup.matchAll(/data-tool="([a-z]+)"/g)].map(match => match[1]);
+  assert.deepEqual(tools, ['select', 'image', 'text', 'ellipse', 'rect', 'arrow', 'pen']);
+  for (const id of ['title', 'tools', 'color', 'palette', 'share', 'share-pop', 'gallery-button']) {
+    assert.match(markup, new RegExp(`id="${id}"`), id);
+  }
+  assert.match(css, /#tools \{[^}]*left: 12px; bottom: 12px/);
+  assert.match(css, /#corner \{[^}]*right: 12px; bottom: 12px/);
+});
+
+test('every icon and favicon the easel page and capture overlay name exists', () => {
+  const overlayCss = fs.readFileSync(path.join(PAYLOAD, 'content', 'features', 'easels', 'easels.css'), 'utf8');
+  const urls = [...(css + overlayCss + markup).matchAll(/chrome:\/\/zennia\/content\/([\w/.-]+\.svg)/g)].map(match => match[1]);
+  assert.ok(urls.length >= 20);
+  for (const file of new Set(urls)) assert.ok(fs.existsSync(path.join(PAYLOAD, 'content', file)), file);
+  const classes = [...script.matchAll(/icon\("([a-z]+)"\)/g)].map(match => match[1]);
+  for (const name of new Set(classes)) assert.match(css, new RegExp(`\\.icon-${name} \\{`), name);
+});
+
+test('drawn items use palette names, so ink follows the light or dark text colour', () => {
+  assert.match(script, /\["ink", "Ink", "var\(--text\)"\]/);
+  assert.equal([...script.matchAll(/^  \["[a-z]+", "[A-Za-z]+", "[^"]+"\],$/gm)].length, 12);
+});

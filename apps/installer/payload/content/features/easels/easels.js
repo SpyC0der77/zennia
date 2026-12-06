@@ -1,5 +1,8 @@
 /* Easels in the browser window: drag-select a region of the selected page, add it to an
-   easel, and keep live captures current. The boards themselves run in easel.xhtml. */
+   easel, and keep live captures current. The boards themselves run in easel.xhtml.
+   The capture flow follows Arc's: the page washes out to grey, a hint pill asks for a drag,
+   the selection stays in colour inside a white frame, and a menu beside it lists the easels
+   to add to (dev/references/arc/easels/NOTES.md, section 5). */
 var ZenniaEasels = {
   install(window, { Services, PrivateBrowsingUtils, createMotion }) {
     const { document, gBrowser } = window;
@@ -11,19 +14,24 @@ var ZenniaEasels = {
     const TOAST_MS = 6000;
     const MIN_SELECTION = 16;
     const MAX_ITEM_WIDTH = 480;
-    // The board shows a 30px caption under each capture, so item heights include it.
-    const CAPTION_H = 30;
+    const MENU_EASELS = 5;
+    const SELECTION_RADIUS = 6;
+    // Captions float inside the card on the board, so an item is exactly the image's height.
+    const CAPTION_H = 0;
+    // New captures land below the easel title, cascading so a run of them does not stack exactly.
+    const FIRST_ITEM = { x: 80, y: 120 };
     const isPrivate = PrivateBrowsingUtils.isWindowPrivate(window);
     // The store module loads on first use, so a window without captures never reads the index.
     const store = () => ChromeUtils.importESModule("chrome://zennia/content/easels/store.sys.mjs").EaselStore;
 
     let overlay = null;
+    let veil = null;
+    let hint = null;
     let bar = null;
     let box = null;
-    let addButton = null;
-    let popup = null;
     let toast = null;
     let toastTimer = 0;
+    let toastUrl = "";
     let target = null;
     let mode = "snapshot";
     let busy = false;
@@ -36,6 +44,11 @@ var ZenniaEasels = {
       const node = document.createElementNS(HTML, tag);
       if (className) node.className = className;
       if (text !== undefined) node.textContent = text;
+      return node;
+    };
+    const icon = (name) => {
+      const node = element("span", `zennia-easel-icon zennia-easel-icon-${name}`);
+      node.setAttribute("aria-hidden", "true");
       return node;
     };
     const clamp = (value, max) => Math.min(Math.max(value, 0), Math.max(max, 0));
@@ -51,13 +64,23 @@ var ZenniaEasels = {
       return !!uri && ["http", "https", "file"].includes(uri.scheme);
     }
 
-    function showToast(message, easelId = null) {
+    // A pill centred at the bottom of the page: what was captured, where it went, and Open.
+    function showToast(message, easelId = null, png = null) {
       if (window.closed) return;
       hideToast();
-      toast = element("div", "", null);
+      toast = element("div");
       toast.id = "zennia-easel-toast";
       toast.setAttribute("role", "status");
-      toast.append(element("span", "", message));
+      if (png) {
+        toastUrl = URL.createObjectURL(new window.Blob([png], { type: "image/png" }));
+        const thumb = element("img", "zennia-easel-toast-thumb");
+        thumb.alt = "";
+        thumb.src = toastUrl;
+        toast.append(thumb);
+      } else {
+        toast.append(icon("easel"));
+      }
+      toast.append(element("span", "zennia-easel-toast-text", message));
       if (easelId) {
         const open = element("button", "zennia-easel-toast-open", "Open");
         open.type = "button";
@@ -67,6 +90,11 @@ var ZenniaEasels = {
         });
         toast.append(open);
       }
+      const frame = gBrowser.selectedBrowser.getBoundingClientRect();
+      Object.assign(toast.style, {
+        left: `${frame.left + frame.width / 2}px`,
+        bottom: `${Math.max(16, window.innerHeight - frame.bottom + 20)}px`,
+      });
       // The toast stays while the pointer is on it, so Open is still there when the pointer arrives.
       const hold = () => {
         motion.clear(toastTimer);
@@ -87,6 +115,8 @@ var ZenniaEasels = {
       toastTimer = 0;
       toast?.remove();
       toast = null;
+      if (toastUrl) URL.revokeObjectURL(toastUrl);
+      toastUrl = "";
     }
 
     // Tabs in this window showing an easel board, with the easel id from the URL.
@@ -101,7 +131,7 @@ var ZenniaEasels = {
       return ids;
     }
 
-    async function openEasel(easelId = null) {
+    async function openEasel(easelId = null, { fresh = false } = {}) {
       const url = easelId ? `${EASEL_PAGE}?id=${encodeURIComponent(easelId)}` : EASEL_PAGE;
       // The capture toast would otherwise sit over the board it offers to open.
       hideToast();
@@ -110,13 +140,14 @@ var ZenniaEasels = {
         gBrowser.selectedTab = existing;
         return existing;
       }
-      window.openTrustedLinkIn(url, "tab");
+      // A new easel opens with its title selected for naming; the page drops the flag at once.
+      window.openTrustedLinkIn(fresh ? `${url}&new=1` : url, "tab");
       return null;
     }
 
     async function newEasel() {
       const easel = await store().create();
-      await openEasel(easel.id);
+      await openEasel(easel.id, { fresh: true });
       return easel;
     }
 
@@ -159,10 +190,24 @@ var ZenniaEasels = {
       return (await store().create("My Easel")).id;
     }
 
+    // The veil covers the page except a rounded hole over the selection, which stays in colour.
+    function holePath(width, height, rect) {
+      const outer = `M0 0H${width}V${height}H0Z`;
+      if (!rect) return `path(evenodd, "${outer}")`;
+      const r = Math.min(SELECTION_RADIUS, rect.w / 2, rect.h / 2);
+      const { x, y, w, h } = rect;
+      const inner = `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}`
+        + `A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}`
+        + `V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
+      return `path(evenodd, "${outer} ${inner}")`;
+    }
+
     function drawSelection() {
       if (!overlay) return;
       overlay.toggleAttribute("data-selected", !!selection);
       box.hidden = !selection;
+      hint.hidden = !!selection;
+      veil.style.clipPath = holePath(overlay.clientWidth, overlay.clientHeight, selection);
       if (!selection) return;
       Object.assign(box.style, {
         left: `${selection.x}px`,
@@ -183,7 +228,11 @@ var ZenniaEasels = {
     function onPointerDown(event) {
       if (event.button !== 0 || bar.contains(event.target)) return;
       start = pointInOverlay(event);
-      overlay.setPointerCapture(event.pointerId);
+      try {
+        overlay.setPointerCapture(event.pointerId);
+      } catch {
+        // A synthetic pointer cannot be captured; the drag still works inside the overlay.
+      }
       selection = { x: start.x, y: start.y, w: 0, h: 0 };
       bar.hidden = true;
       drawSelection();
@@ -211,40 +260,59 @@ var ZenniaEasels = {
         drawSelection();
         return;
       }
-      showToolbar().catch(logError("Could not open the capture toolbar"));
+      showMenu().catch(logError("Could not open the capture menu"));
     }
 
-    // Escape cancels, but first it closes an open easel picker.
+    // Escape cancels; Enter adds to the first easel in the menu.
     function onKey(event) {
-      if (event.key !== "Escape" || !overlay) return;
-      if (popup?.state === "open") return;
-      event.preventDefault();
-      event.stopPropagation();
-      closeCapture();
+      if (!overlay) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        closeCapture();
+      } else if (event.key === "Enter" && selection && !bar.hidden && target) {
+        event.preventDefault();
+        event.stopPropagation();
+        addSelection(target).catch(logError("Could not add the capture"));
+      }
     }
 
     const onWindowChange = () => closeCapture();
 
-    async function showToolbar() {
+    async function showMenu() {
       const session = overlay;
       if (!target) target = await defaultEasel();
       if (!session || overlay !== session) return;
-      await renderToolbar();
+      await renderMenu();
     }
 
-    async function renderToolbar() {
+    function menuRow(className, iconName, label, onClick, shortcut = "") {
+      const row = element("button", `zennia-easel-row ${className}`.trim());
+      row.type = "button";
+      row.append(icon(iconName), element("span", "zennia-easel-row-label", label));
+      if (shortcut) row.append(element("span", "zennia-easel-row-key", shortcut));
+      row.addEventListener("click", onClick);
+      return row;
+    }
+
+    // The most recent easel comes first, so a capture lands where the last one went.
+    async function menuEasels() {
+      const all = await store().list();
+      const first = all.find((easel) => easel.id === target);
+      const rest = all.filter((easel) => easel.id !== target);
+      return (first ? [first, ...rest] : rest).slice(0, MENU_EASELS);
+    }
+
+    async function renderMenu() {
       if (!overlay) return;
       const session = overlay;
-      let easel = target ? await store().get(target) : null;
-      if (!easel) {
-        target = await defaultEasel();
-        easel = await store().get(target);
-      }
+      if (!target || !(await store().get(target))) target = await defaultEasel();
+      const easels = await menuEasels();
       if (overlay !== session) return;
-      bar.replaceChildren();
 
       const modes = element("div", "zennia-easel-modes");
       modes.setAttribute("role", "radiogroup");
+      modes.setAttribute("aria-label", "Capture type");
       for (const [value, label] of [["snapshot", "Snapshot"], ["live", "Live"]]) {
         const option = element("button", "zennia-easel-mode", label);
         option.type = "button";
@@ -252,88 +320,70 @@ var ZenniaEasels = {
         option.setAttribute("aria-checked", String(mode === value));
         option.addEventListener("click", () => {
           mode = value;
-          renderToolbar().catch(logError("Could not update the capture toolbar"));
+          renderMenu().catch(logError("Could not update the capture menu"));
         });
         modes.append(option);
       }
 
-      const picker = element("button", "zennia-easel-target", easel?.title ?? "Easel");
-      picker.type = "button";
-      picker.setAttribute("aria-haspopup", "menu");
-      picker.addEventListener("click", () => {
-        openPicker(picker).catch(logError("Could not open the easel list"));
-      });
-
-      addButton = element("button", "zennia-easel-add", "Add to Easel");
-      addButton.type = "button";
-      addButton.disabled = busy;
-      addButton.addEventListener("click", () => {
-        addSelection().catch(logError("Could not add the capture"));
-      });
-
-      const cancel = element("button", "zennia-easel-cancel", "Cancel");
-      cancel.type = "button";
-      cancel.addEventListener("click", closeCapture);
-
-      bar.replaceChildren(modes, picker, addButton, cancel);
-      bar.hidden = false;
-      placeToolbar();
-    }
-
-    // Below the selection when there is room, otherwise above it, and kept inside the page.
-    function placeToolbar() {
-      const width = overlay.clientWidth;
-      const height = overlay.clientHeight;
-      const left = clamp(selection.x, width - bar.offsetWidth - 8);
-      const below = selection.y + selection.h + 8;
-      const top = below + bar.offsetHeight + 8 <= height
-        ? below
-        : Math.max(8, selection.y - bar.offsetHeight - 8);
-      Object.assign(bar.style, { left: `${Math.max(8, left)}px`, top: `${top}px` });
-    }
-
-    async function openPicker(anchor) {
-      const session = overlay;
-      const easels = await store().list();
-      if (!session || overlay !== session) return;
-      popup?.remove();
-      const menu = document.createXULElement("menupopup");
-      menu.id = "zennia-easel-picker";
-      menu.setAttribute("zennia-menu", "");
-      for (const easel of easels) {
-        const option = document.createXULElement("menuitem");
-        option.setAttribute("type", "radio");
-        option.setAttribute("name", "zennia-easel-target");
-        option.setAttribute("label", easel.title);
-        if (easel.id === target) option.setAttribute("checked", "true");
-        option.addEventListener("command", () => {
-          target = easel.id;
-          renderToolbar().catch(logError("Could not update the capture toolbar"));
-        });
-        menu.append(option);
+      const list = element("div", "zennia-easel-list");
+      list.setAttribute("role", "group");
+      list.setAttribute("aria-label", "Add to Easel");
+      list.append(element("div", "zennia-easel-heading", mode === "live" ? "Add live capture to" : "Add to"));
+      for (const [index, easel] of easels.entries()) {
+        const row = menuRow(index === 0 ? "zennia-easel-add" : "", "easel", easel.title,
+          () => addSelection(easel.id).catch(logError("Could not add the capture")), index === 0 ? "↩" : "");
+        row.dataset.easelId = easel.id;
+        row.disabled = busy;
+        list.append(row);
       }
-      menu.append(document.createXULElement("menuseparator"));
-      const created = document.createXULElement("menuitem");
-      created.setAttribute("label", "New Easel");
-      created.addEventListener("command", async () => {
+      list.append(menuRow("zennia-easel-new", "plus", "New Easel", async () => {
         try {
-          target = (await store().create()).id;
-          await renderToolbar();
+          const created = await store().create();
+          await addSelection(created.id);
         } catch (error) {
           console.error("[Zennia] Could not create an easel", error);
         }
-      });
-      menu.append(created);
-      popup = menu;
-      menu.addEventListener("popuphidden", () => menu.remove(), { once: true });
-      (document.getElementById("mainPopupSet") ?? host()).append(menu);
-      menu.openPopup(anchor, "after_start", 0, 0, false, false);
+      }));
+
+      const footer = element("div", "zennia-easel-footer");
+      footer.append(
+        menuRow("zennia-easel-retake", "retake", "Retake", () => {
+          selection = null;
+          bar.hidden = true;
+          drawSelection();
+        }),
+        menuRow("zennia-easel-cancel", "close", "Cancel", closeCapture, "esc"),
+      );
+
+      bar.replaceChildren(modes, list, footer);
+      bar.hidden = false;
+      placeMenu();
     }
 
-    async function addSelection() {
-      if (busy || !selection || !target) return;
+    // Beside the selection, top-aligned, on whichever side has room; below or inside otherwise.
+    function placeMenu() {
+      const width = overlay.clientWidth;
+      const height = overlay.clientHeight;
+      const menuW = bar.offsetWidth;
+      const menuH = bar.offsetHeight;
+      const gap = 10;
+      let left;
+      let top = clamp(selection.y, height - menuH - 8);
+      if (selection.x + selection.w + gap + menuW <= width - 8) left = selection.x + selection.w + gap;
+      else if (selection.x - gap - menuW >= 8) left = selection.x - gap - menuW;
+      else {
+        left = clamp(selection.x + selection.w - menuW, width - menuW - 8);
+        const below = selection.y + selection.h + gap;
+        top = below + menuH <= height - 8 ? below : Math.max(8, selection.y + 8);
+      }
+      bar.style.transformOrigin = left > selection.x ? "left top" : "right top";
+      Object.assign(bar.style, { left: `${Math.max(8, left)}px`, top: `${Math.max(8, top)}px` });
+    }
+
+    async function addSelection(easelId) {
+      if (busy || !selection || !easelId) return;
       busy = true;
-      if (addButton) addButton.disabled = true;
+      for (const row of bar?.querySelectorAll(".zennia-easel-row") ?? []) row.disabled = true;
       const session = overlay;
       try {
         const browser = gBrowser.selectedBrowser;
@@ -342,31 +392,31 @@ var ZenniaEasels = {
           x: selection.x, y: selection.y, w: selection.w, h: selection.h,
           viewportW: view.w, viewportH: view.h,
         };
+        // Choosing an easel ends capture mode at once, as in Arc; the snapshot reads the page itself.
+        if (overlay === session) closeCapture();
         const png = await capturePng(browser, region);
-        const easel = await store().get(target);
-        // Items cascade so a run of captures does not stack exactly on top of each other.
-        const offset = 40 + 24 * ((easel?.items.length ?? 0) % 10);
+        const easel = await store().get(easelId);
+        const step = 24 * ((easel?.items.length ?? 0) % 10);
         const width = Math.min(MAX_ITEM_WIDTH, region.w);
         const uri = browser.currentURI.spec;
-        await store().addItem(target, {
+        await store().addItem(easelId, {
           kind: mode,
-          x: offset,
-          y: offset,
+          x: FIRST_ITEM.x + step,
+          y: FIRST_ITEM.y + step,
           w: width,
           h: Math.round((width * region.h) / region.w) + CAPTION_H,
           sourceUrl: uri,
           sourceTitle: browser.contentTitle || uri,
           region,
         }, png);
-        await store().setLastUsed(target);
-        if (overlay === session) closeCapture();
-        showToast(`Added to ${easel?.title ?? "Easel"}`, target);
+        await store().setLastUsed(easelId);
+        target = easelId;
+        showToast(`Added to ${easel?.title ?? "Easel"}`, easelId, png);
       } catch (error) {
         console.error("[Zennia] Could not add the capture to the easel", error);
         showToast("Could not add the capture. Try again.");
       } finally {
         busy = false;
-        if (addButton) addButton.disabled = false;
       }
     }
 
@@ -376,6 +426,7 @@ var ZenniaEasels = {
         showToast(isPrivate ? "Captures are not saved from private windows" : "Open a web page to capture it");
         return;
       }
+      hideToast();
       // Every capture starts as a snapshot. Live is a per-capture choice, so a live capture
       // earlier in this window must not silently make the next one live too.
       mode = "snapshot";
@@ -388,18 +439,23 @@ var ZenniaEasels = {
         width: `${frame.width}px`,
         height: `${frame.height}px`,
       });
-      // Zen rounds the page's corners; the dimming follows them instead of darkening the gaps.
+      // Zen rounds the page's corners; the veil follows them instead of washing out the gaps.
       const panel = gBrowser.selectedBrowser.closest(".browserSidebarContainer");
       if (panel) overlay.style.borderRadius = window.getComputedStyle(panel).borderRadius;
+      veil = element("div", "zennia-easel-veil");
       box = element("div", "zennia-easel-selection");
       box.hidden = true;
-      bar = element("div", "zennia-easel-toolbar");
+      hint = element("div", "zennia-easel-hint", "Drag to capture a portion of this page");
+      bar = element("div", "zennia-easel-toolbar zennia-easel-menu");
+      bar.setAttribute("role", "dialog");
+      bar.setAttribute("aria-label", "Add capture to an easel");
       bar.hidden = true;
-      overlay.append(box, bar);
+      overlay.append(veil, box, hint, bar);
       overlay.addEventListener("pointerdown", onPointerDown);
       overlay.addEventListener("pointermove", onPointerMove);
       overlay.addEventListener("pointerup", onPointerUp);
       host().append(overlay);
+      drawSelection();
       window.addEventListener("keydown", onKey, true);
       window.addEventListener("resize", onWindowChange);
       gBrowser.tabContainer.addEventListener("TabSelect", onWindowChange);
@@ -409,13 +465,12 @@ var ZenniaEasels = {
       if (!overlay) return;
       overlay.remove();
       overlay = null;
+      veil = null;
+      hint = null;
       bar = null;
       box = null;
-      addButton = null;
       start = null;
       selection = null;
-      popup?.remove();
-      popup = null;
       window.removeEventListener("keydown", onKey, true);
       window.removeEventListener("resize", onWindowChange);
       gBrowser.tabContainer.removeEventListener("TabSelect", onWindowChange);

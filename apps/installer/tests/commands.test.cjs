@@ -39,6 +39,6 @@ test('easel commands match their aliases and keep ordinary easel searches native
     assert.deepEqual(matchActions(query),[],query);
   }
   for(const action of ACTIONS.filter(action=>action.icon==='easel')){
-    assert.ok(fs.existsSync(require('node:path').join(__dirname,'../payload/content/lucide/presentation.svg')),action.id);
+    assert.ok(fs.existsSync(require('node:path').join(__dirname,'../payload/content/menu-icons/new-easel.svg')),action.id);
   }
 });

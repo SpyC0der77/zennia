@@ -3,34 +3,58 @@
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head>
   <meta charset="utf-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src chrome:; script-src chrome:; font-src chrome:; img-src chrome: file: data: blob:;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src chrome:; script-src chrome:; font-src chrome:; img-src chrome: file: data: blob: page-icon:;" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Easels</title>
-  <link rel="icon" href="chrome://zennia/content/lucide/presentation.svg" />
+  <link rel="icon" href="chrome://zennia/content/easels/easel-icon.svg" />
   <link rel="stylesheet" href="chrome://zennia/content/easels/easel.css" />
   <script src="chrome://zennia/content/easels/easel.js" defer="defer"></script>
 </head>
 <body>
   <div id="app">
     <section id="gallery" aria-label="Easels" hidden="hidden">
-      <header class="bar gallery-bar">
+      <header class="gallery-bar">
         <h1>Easels</h1>
-        <button id="new-easel" type="button" class="primary">New Easel</button>
+        <button id="new-easel" type="button" class="primary"><span class="icon icon-plus" aria-hidden="true"></span>New Easel</button>
       </header>
       <div id="cards" class="cards"></div>
-      <p id="empty" class="empty" hidden="hidden">Capture part of any page with Capture to Easel in the command bar.</p>
+      <p id="empty" class="empty" hidden="hidden">No easels yet. Capture part of any page with Capture to Easel in the command bar, or start a blank one.</p>
     </section>
     <section id="board" aria-label="Easel board" hidden="hidden">
-      <header class="bar">
-        <a class="back" href="easel.xhtml">Easels</a>
-        <input id="title" type="text" maxlength="200" aria-label="Easel title" />
-        <button id="refresh" type="button" hidden="hidden">Refresh live</button>
-        <button id="add-note" type="button">Add note</button>
-        <p class="hint">Capture to Easel from the command bar adds page regions here.</p>
-      </header>
       <div id="scroll">
-        <div id="surface"></div>
+        <div id="surface">
+          <div id="title-wrap">
+            <input id="title" type="text" maxlength="200" aria-label="Easel title" spellcheck="false" />
+          </div>
+          <p id="board-empty" hidden="hidden">Capture part of a page with Capture to Easel, paste an image or link, or draw with the tools below.</p>
+        </div>
       </div>
+      <div id="tools" class="floating" role="toolbar" aria-label="Easel tools">
+        <button type="button" class="tool" data-tool="select" aria-label="Select" title="Select (V)"><span class="icon icon-select" aria-hidden="true"></span></button>
+        <button type="button" class="tool" data-tool="image" aria-label="Add image" title="Image (I)"><span class="icon icon-image" aria-hidden="true"></span></button>
+        <button type="button" class="tool" data-tool="text" aria-label="Text" title="Text (T)"><span class="icon icon-text" aria-hidden="true"></span></button>
+        <button type="button" class="tool" data-tool="ellipse" aria-label="Ellipse" title="Ellipse (O)"><span class="icon icon-ellipse" aria-hidden="true"></span></button>
+        <button type="button" class="tool" data-tool="rect" aria-label="Rectangle" title="Rectangle (R)"><span class="icon icon-rect" aria-hidden="true"></span></button>
+        <button type="button" class="tool" data-tool="arrow" aria-label="Arrow" title="Arrow (A)"><span class="icon icon-arrow" aria-hidden="true"></span></button>
+        <button type="button" class="tool" data-tool="pen" aria-label="Pen" title="Pen (P)"><span class="icon icon-pen" aria-hidden="true"></span></button>
+        <span class="tool-divider" aria-hidden="true"></span>
+        <button id="color" type="button" class="tool" aria-label="Colour" aria-haspopup="true" aria-expanded="false" title="Colour"><span class="swatch-dot" aria-hidden="true"></span></button>
+      </div>
+      <div id="palette" class="popover" role="group" aria-label="Colours" hidden="hidden"></div>
+      <div id="corner">
+        <button id="gallery-button" type="button" class="floating square" aria-label="All easels" title="All Easels"><span class="icon icon-gallery" aria-hidden="true"></span></button>
+        <button id="refresh" type="button" class="floating square" aria-label="Refresh live captures" title="Refresh live captures" hidden="hidden"><span class="icon icon-refresh" aria-hidden="true"></span></button>
+        <button id="share" type="button" class="floating square" aria-label="Share easel" aria-haspopup="dialog" aria-expanded="false" title="Share"><span class="icon icon-share" aria-hidden="true"></span></button>
+      </div>
+      <div id="share-pop" class="popover" role="dialog" aria-labelledby="share-heading" hidden="hidden">
+        <h2 id="share-heading">Share Easel</h2>
+        <p>Easels stay on this device. Copy or save a picture of what is on screen to share it.</p>
+        <div class="share-actions">
+          <button id="save-png" type="button">Save PNG…</button>
+          <button id="copy-png" type="button" class="primary">Copy Image</button>
+        </div>
+      </div>
+      <input id="image-input" type="file" accept="image/png, image/jpeg, image/gif, image/webp" hidden="hidden" />
     </section>
     <section id="missing" aria-live="polite" hidden="hidden">
       <p id="missing-text"></p>

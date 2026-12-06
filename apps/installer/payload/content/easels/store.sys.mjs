@@ -6,10 +6,15 @@ const VERSION = 1;
 const TOPIC = "zennia-easels-changed";
 const DEFAULT_TITLE = "Untitled Easel";
 // Fields a caller may set. Ids, versions and capture times are owned by the store.
-const EDITABLE = ["kind", "x", "y", "w", "h", "z", "sourceUrl", "sourceTitle", "region", "text", "stale"];
+// Drawn items (text, ellipse, rect, arrow, draw) add a palette colour name, a font size for
+// text, and stroke points as fractions of the item's box, so resizing scales the drawing.
+const EDITABLE = [
+  "kind", "x", "y", "w", "h", "z", "sourceUrl", "sourceTitle", "region", "text", "stale",
+  "color", "fontSize", "points",
+];
 const ITEM_DEFAULTS = {
   kind: "snapshot", x: 0, y: 0, w: 320, h: 240, z: 0, sourceUrl: "", sourceTitle: "",
-  region: null, text: "", stale: false,
+  region: null, text: "", stale: false, color: "", fontSize: 0, points: null,
 };
 
 export function createEaselStore({
