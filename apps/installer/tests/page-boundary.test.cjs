@@ -41,27 +41,34 @@ const all=cssFiles(PAYLOAD).flatMap(rules);
 const browserWindowRules=all.filter(rule=>!rule.file.endsWith('menu-popup.css'));
 const ownDeclarations=body=>body.replace(/\{[^{}]*\}/g,'');
 
-// Split a selector list at its own commas, and keep only the text outside (...) and [...].
-const topLevelParts=selector=>{const parts=[];let depth=0,start=0;
+// Walk a selector, calling visit(char, index) for each character outside (...), [...] and quoted strings.
+const atTopLevel=(selector,visit)=>{let depth=0,quote=null;
  for(let i=0;i<selector.length;i++){const c=selector[i];
-  if(c==='('||c==='[')depth++;else if(c===')'||c===']')depth--;
-  else if(c===','&&!depth){parts.push(selector.slice(start,i));start=i+1;}}
+  if(quote){if(c==='\\')i++;else if(c===quote)quote=null;}
+  else if(c==='"'||c==="'")quote=c;
+  else if(c==='('||c==='[')depth++;
+  else if(c===')'||c===']')depth--;
+  else if(!depth)visit(c,i);}};
+// Split a selector list at its own commas, and keep only the text outside brackets and strings.
+const topLevelParts=selector=>{const parts=[];let start=0;
+ atTopLevel(selector,(c,i)=>{if(c===','){parts.push(selector.slice(start,i));start=i+1;}});
  return [...parts,selector.slice(start)];};
-const outsideBrackets=text=>{let depth=0,out='';
- for(const c of text){if(c==='('||c==='[')depth++;else if(c===')'||c===']')depth--;else if(!depth)out+=c;}
- return out;};
+const outsideBrackets=text=>{let out='';atTopLevel(text,c=>{out+=c;});return out;};
 // A `*` is a catch-all unless an id or class before it, in the selector itself rather than inside
 // :not(), :is() or an attribute value, confines it to one element's children
 // (`#zen-site-data-addons > *`). The browser window's root is no confinement: a class or id on it
 // still reaches every element.
 const catchAll=part=>{const star=part.search(/(^|[\s(>+~])\*(?![\w-])/);
- const scope=outsideBrackets(part.slice(0,star)).replace(/^\s*(?::root|#main-window|html)[^\s>+~]*/,'');
- return star>=0&&!/[#.][\w-]/.test(scope);};
+ if(star<0)return false;
+ const scope=outsideBrackets(part.slice(0,star)).split(/[\s>+~]+/)
+  .filter(compound=>!/:root|#main-window(?![\w-])|^html(?![\w-])/.test(compound)).join(' ');
+ return !/[#.][\w-]/.test(scope);};
 
 test('the catch-all check sees through pseudo-classes and attribute values',()=>{
  for(const selector of [':root[data-zennia] *',':root[data-zennia]:not(.exempt) *',':root[data-zennia]:not(#x) *',
   ':root[data-zennia]:not(:is(.exempt)) *',':root[data-zennia]:is(.a, :root) *',':root[data-x=".a"] *',
-  ':root[data-zennia].exempt *','#main-window *',':root#main-window.a > *'])
+  ':root[data-zennia].exempt *','#main-window *',':root#main-window.a > *','.exempt:root[data-zennia] *',
+  '[data-x="]"], :root *',':root[data-x="a,b"].c, :root *'])
   assert.equal(topLevelParts(selector).some(catchAll),true,selector);
  for(const selector of [':root[data-zennia] #zen-site-data-addons :is(#a, .b) > *','.zennia-row > *',':root[data-zennia] tab'])
   assert.equal(topLevelParts(selector).some(catchAll),false,selector);
