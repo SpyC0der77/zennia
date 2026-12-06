@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src chrome:; script-src chrome:; font-src chrome:; img-src chrome: file: data: blob:;" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Easels</title>
+  <link rel="stylesheet" href="chrome://zennia/content/easels/easel.css" />
+  <script src="chrome://zennia/content/easels/easel.js" defer="defer"></script>
+</head>
+<body>
+  <div id="app">
+    <section id="gallery" aria-label="Easels" hidden="hidden">
+      <header class="bar gallery-bar">
+        <h1>Easels</h1>
+        <button id="new-easel" type="button" class="primary">New Easel</button>
+      </header>
+      <div id="cards" class="cards"></div>
+      <p id="empty" class="empty" hidden="hidden">Capture part of any page with Capture to Easel in the command bar.</p>
+    </section>
+    <section id="board" aria-label="Easel board" hidden="hidden">
+      <header class="bar">
+        <a class="back" href="easel.xhtml">Easels</a>
+        <input id="title" type="text" maxlength="200" aria-label="Easel title" />
+        <button id="refresh" type="button" hidden="hidden">Refresh live</button>
+        <button id="add-note" type="button">Add note</button>
+        <p class="hint">Capture to Easel from the command bar adds page regions here.</p>
+      </header>
+      <div id="scroll">
+        <div id="surface"></div>
+      </div>
+    </section>
+    <section id="missing" aria-live="polite" hidden="hidden">
+      <p id="missing-text"></p>
+      <a class="back" href="easel.xhtml">Back to Easels</a>
+    </section>
+  </div>
+  <p id="error" role="alert" hidden="hidden"></p>
+</body>
+</html>

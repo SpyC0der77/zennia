@@ -130,12 +130,30 @@ var ZenniaMenus = {
         boost.remove();
       });
       if (split) createMenu.insertBefore(boost, split);
+      // Easels exist only when the Easels feature loaded, which can happen after this menu
+      // is built, so the item's visibility is also refreshed each time the menu opens.
+      const easel = document.createXULElement("menuitem");
+      easel.id = "zennia-new-easel";
+      easel.classList.add("menuitem-iconic");
+      easel.setAttribute("label", "New Easel");
+      easel.setAttribute(
+        "image",
+        "chrome://zennia/content/menu-icons/new-easel.svg",
+      );
+      const createEasel = () => window.Zennia?.easels?.newEasel();
+      easel.addEventListener("command", createEasel);
+      createMenu.insertBefore(easel, split ? split.nextSibling : tab);
+      cleanups.push(() => {
+        easel.removeEventListener("command", createEasel);
+        easel.remove();
+      });
       if (tab) {
         const separator = document.createXULElement("menuseparator");
         createMenu.insertBefore(separator, tab);
         cleanups.push(() => separator.remove());
       }
       function updateCreateAvailability() {
+        easel.hidden = !window.Zennia?.easels;
         const uri = gBrowser.currentURI;
         const hasPage = !!gBrowser.selectedTab && !!uri &&
           !["about:blank", "about:newtab", "about:home"].includes(uri.spec) &&

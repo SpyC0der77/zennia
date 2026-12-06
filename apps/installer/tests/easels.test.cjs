@@ -1,0 +1,264 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
+const storeModule = import(pathToFileURL(path.join(__dirname, "../payload/content/easels/store.sys.mjs")).href);
+
+const DIR = "/store";
+const INDEX = `${DIR}/index.json`;
+const PNG = new Uint8Array([137, 80, 78, 71]);
+
+// An in-memory stand-in for the IOUtils calls the store makes. Writes can be slowed
+// down and counted, so the serialization test can see whether two writes overlap.
+function fakeIO({ delay = 0 } = {}) {
+  const files = new Map();
+  const folders = new Set();
+  const tracker = { active: 0, maxActive: 0 };
+  const pause = () => new Promise((resolve) => setTimeout(resolve, delay));
+  async function busy(work) {
+    tracker.active++;
+    tracker.maxActive = Math.max(tracker.maxActive, tracker.active);
+    try {
+      await pause();
+      return work();
+    } finally {
+      tracker.active--;
+    }
+  }
+  const io = {
+    files,
+    folders,
+    tracker,
+    async exists(file) {
+      return files.has(file);
+    },
+    async readJSON(file) {
+      if (!files.has(file)) throw new Error(`NotFound ${file}`);
+      return JSON.parse(files.get(file));
+    },
+    writeJSON(file, value) {
+      return busy(() => files.set(file, JSON.stringify(value)));
+    },
+    write(file, bytes) {
+      return busy(() => files.set(file, bytes));
+    },
+    async makeDirectory(folder) {
+      folders.add(folder);
+    },
+    async remove(target, { recursive = false, ignoreAbsent = false } = {}) {
+      const matches = [...files.keys()].filter((key) => key === target || (recursive && key.startsWith(`${target}/`)));
+      if (!matches.length && !ignoreAbsent) throw new Error(`NotFound ${target}`);
+      for (const key of matches) files.delete(key);
+    },
+  };
+  return io;
+}
+
+async function harness(options = {}) {
+  const io = options.io ?? fakeIO();
+  let clock = 1000;
+  let ids = 0;
+  const notices = [];
+  const logs = [];
+  const { createEaselStore } = await storeModule;
+  const store = createEaselStore({
+    io,
+    dir: DIR,
+    now: () => ++clock,
+    uuid: () => `id${++ids}`,
+    notify: (topic, data) => notices.push([topic, data]),
+    log: (...args) => logs.push(args),
+  });
+  return { io, store, notices, logs };
+}
+
+
+test("create and list show the most recently updated easel first", async () => {
+  const { store } = await harness();
+  const a = await store.create("Alpha");
+  const b = await store.create("Beta");
+  assert.deepEqual((await store.list()).map((easel) => easel.title), ["Beta", "Alpha"]);
+  await store.rename(a.id, "Alpha renamed");
+  const listed = await store.list();
+  assert.deepEqual(listed.map((easel) => easel.id), [a.id, b.id]);
+  assert.equal(listed[0].itemCount, 0);
+  assert.equal(await store.lastUsedId(), null);
+});
+
+test("blank titles fall back to the default name", async () => {
+  const { store } = await harness();
+  assert.equal((await store.create()).title, "Untitled Easel");
+  assert.equal((await store.create("   ")).title, "Untitled Easel");
+});
+
+test("get returns a copy that callers cannot use to change the stored easel", async () => {
+  const { store } = await harness();
+  const easel = await store.create("Copy");
+  const copy = await store.get(easel.id);
+  copy.title = "Changed outside";
+  copy.items.push({ id: "fake" });
+  const stored = await store.get(easel.id);
+  assert.equal(stored.title, "Copy");
+  assert.equal(stored.items.length, 0);
+  assert.equal(await store.get("missing"), null);
+});
+
+test("items get ids, cascading z order and defaults; PNG bytes set image versioning", async () => {
+  const { store, io } = await harness();
+  const easel = await store.create("Board");
+  const plain = await store.addItem(easel.id, { kind: "note", text: "hello", x: 5 });
+  assert.equal(plain.id, "id2");
+  assert.equal(plain.z, 1);
+  assert.equal(plain.imageVersion, 0);
+  assert.equal(plain.capturedAt, null);
+  assert.equal(plain.kind, "note");
+  assert.equal(plain.w, 320);
+  assert.equal(plain.stale, false);
+
+  const shot = await store.addItem(easel.id, { kind: "snapshot", sourceUrl: "https://a.test/", region: { x: 1, y: 2, w: 3, h: 4, viewportW: 100, viewportH: 80 } }, PNG);
+  assert.equal(shot.z, 2);
+  assert.equal(shot.imageVersion, 1);
+  assert.notEqual(shot.capturedAt, null);
+  assert.equal(io.files.get(`${DIR}/${easel.id}/${shot.id}.png`), PNG);
+  assert.equal(store.imagePath(easel.id, shot.id), `${DIR}/${easel.id}/${shot.id}.png`);
+
+  const again = await store.setImage(easel.id, shot.id, new Uint8Array([9]));
+  assert.equal(again.imageVersion, 2);
+  assert.ok(again.capturedAt >= shot.capturedAt);
+  assert.equal(io.files.get(`${DIR}/${easel.id}/${shot.id}.png`)[0], 9);
+});
+
+test("setImage clears a stale flag and an item cannot overwrite store-owned fields", async () => {
+  const { store } = await harness();
+  const easel = await store.create("Live");
+  const item = await store.addItem(easel.id, { kind: "live" }, PNG);
+  const stale = await store.updateItem(easel.id, item.id, { stale: true, imageVersion: 99, capturedAt: 1, id: "other" });
+  assert.equal(stale.stale, true);
+  assert.equal(stale.imageVersion, 1);
+  assert.equal(stale.id, item.id);
+  assert.notEqual(stale.capturedAt, 1);
+  const refreshed = await store.setImage(easel.id, item.id, PNG);
+  assert.equal(refreshed.stale, false);
+  assert.equal(refreshed.imageVersion, 2);
+});
+
+test("updateItem and removeItem change only their item; removeItem deletes its PNG", async () => {
+  const { store, io } = await harness();
+  const easel = await store.create("Edit");
+  const first = await store.addItem(easel.id, { x: 1 }, PNG);
+  const second = await store.addItem(easel.id, { x: 2 });
+  await store.updateItem(easel.id, second.id, { x: 50, y: 60, text: "moved" });
+  const loaded = await store.get(easel.id);
+  assert.equal(loaded.items.find((item) => item.id === second.id).x, 50);
+  assert.equal(loaded.items.find((item) => item.id === first.id).x, 1);
+  await store.removeItem(easel.id, first.id);
+  assert.equal((await store.get(easel.id)).items.length, 1);
+  assert.equal(io.files.has(`${DIR}/${easel.id}/${first.id}.png`), false);
+  assert.equal(await store.updateItem(easel.id, "missing", { x: 1 }), null);
+  assert.equal(await store.removeItem(easel.id, "missing"), null);
+});
+
+test("removing an easel deletes its item images and its folder contents", async () => {
+  const { store, io } = await harness();
+  const easel = await store.create("Doomed");
+  await store.addItem(easel.id, {}, PNG);
+  await store.addItem(easel.id, {}, PNG);
+  await store.remove(easel.id);
+  assert.equal(await store.get(easel.id), null);
+  assert.deepEqual([...io.files.keys()].filter((key) => key.startsWith(`${DIR}/${easel.id}/`)), []);
+  assert.deepEqual((await store.list()), []);
+});
+
+test("lastUsed points at an existing easel and forgets an easel that was removed", async () => {
+  const { store } = await harness();
+  const easel = await store.create("Recent");
+  await store.setLastUsed(easel.id);
+  assert.equal(await store.lastUsedId(), easel.id);
+  await store.remove(easel.id);
+  assert.equal(await store.lastUsedId(), null);
+  await store.setLastUsed("missing");
+  assert.equal(await store.lastUsedId(), null);
+});
+
+test("concurrent writes are serialized and all land in the saved index", async () => {
+  const io = fakeIO({ delay: 2 });
+  const { store } = await harness({ io });
+  const easel = await store.create("Busy");
+  const results = await Promise.all(Array.from({ length: 6 }, (_, index) =>
+    store.addItem(easel.id, { x: index }, PNG)));
+  assert.equal(io.tracker.maxActive, 1);
+  assert.equal(new Set(results.map((item) => item.id)).size, 6);
+  const saved = JSON.parse(io.files.get(INDEX));
+  assert.equal(saved.easels[0].items.length, 6);
+  assert.equal((await store.get(easel.id)).items.length, 6);
+});
+
+test("a failed write does not stop later queued writes", async () => {
+  const { store } = await harness();
+  const easel = await store.create("Recover");
+  await assert.rejects(store.addItem("missing", {}), /No easel/);
+  const item = await store.addItem(easel.id, { kind: "note" });
+  assert.equal((await store.get(easel.id)).items[0].id, item.id);
+});
+
+test("a missing index starts empty and the first write creates it", async () => {
+  const { store, io } = await harness();
+  assert.deepEqual(await store.list(), []);
+  assert.equal(io.files.has(INDEX), false);
+  await store.create("First");
+  const saved = JSON.parse(io.files.get(INDEX));
+  assert.equal(saved.version, 1);
+  assert.equal(saved.easels[0].title, "First");
+});
+
+test("a corrupt index is logged and treated as empty, then replaced by the next write", async () => {
+  const io = fakeIO();
+  io.files.set(INDEX, "{not json");
+  const { store, logs } = await harness({ io });
+  assert.deepEqual(await store.list(), []);
+  assert.equal(logs.length, 1);
+  await store.create("Recovered");
+  assert.equal(JSON.parse(io.files.get(INDEX)).easels[0].title, "Recovered");
+});
+
+test("an index without an easels list counts as corrupt", async () => {
+  const io = fakeIO();
+  io.files.set(INDEX, JSON.stringify({ version: 1 }));
+  const { store, logs } = await harness({ io });
+  assert.deepEqual(await store.list(), []);
+  assert.equal(logs.length, 1);
+});
+
+test("every easel mutation notifies once with the easel id, and reads do not", async () => {
+  const { store, notices } = await harness();
+  const easel = await store.create("Notify");
+  await store.rename(easel.id, "Renamed");
+  const item = await store.addItem(easel.id, {}, PNG);
+  await store.updateItem(easel.id, item.id, { x: 3 });
+  await store.setImage(easel.id, item.id, PNG);
+  await store.removeItem(easel.id, item.id);
+  await store.remove(easel.id);
+  assert.deepEqual(notices.map(([topic, id]) => [topic, id]), Array(7).fill(["zennia-easels-changed", easel.id]));
+  const before = notices.length;
+  await store.list();
+  await store.get(easel.id);
+  await store.setLastUsed(easel.id);
+  await store.updateItem("missing", "missing", {});
+  assert.equal(notices.length, before);
+});
+
+test("easel mutations bump the updated time from the injected clock", async () => {
+  const { store } = await harness();
+  const easel = await store.create("Clock");
+  const renamed = await store.rename(easel.id, "Clock 2");
+  assert.ok(renamed.updated > easel.updated);
+  const added = await store.addItem(easel.id, {});
+  assert.ok((await store.get(easel.id)).updated > renamed.updated);
+  assert.ok(added.id);
+});
+
+test("the module imports without touching IOUtils, PathUtils or Services", async () => {
+  const mod = await storeModule;
+  assert.equal(typeof mod.EaselStore.list, "function");
+  assert.equal(typeof mod.EaselStore.imagePath, "function");
+});

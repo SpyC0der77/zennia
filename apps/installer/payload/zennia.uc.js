@@ -252,6 +252,16 @@
     PrivateBrowsingUtils,
     createMotion,
   });
+  const easels = install("features/easels/easels", "ZenniaEasels", {
+    Services,
+    PrivateBrowsingUtils,
+    createMotion,
+  });
+  if (easels) window.Zennia.easels = easels;
+  install("features/previews/previews", "ZenniaPreviews", {
+    Services,
+    createMotion,
+  });
   install("features/onboarding/demo", "ZenniaDemo", {
     Services,
     PrivateBrowsingUtils,
