@@ -4,20 +4,25 @@
 @-moz-document url("chrome://browser/content/browser.xhtml") {
   :root[data-zennia] { --zennia-user-font: "Zennia Custom", var(--zennia-default-font); }
 }
-@-moz-document regexp("^chrome://(?!(?:extensions/content/dummy\\.xhtml(?:[?#]|$)|devtools/))(?![^?#]*\\.svg(?:[?#]|$)).*"),
+@-moz-document regexp("^chrome://(?!(?:extensions/content/dummy\\.xhtml(?:[?#]|$)|global/content/datetimepicker\\.xhtml(?:[?#]|$)|devtools/))(?![^?#]*\\.svg(?:[?#]|$)).*"),
   regexp("^resource://pdf\\.js/(?![^?#]*\\.svg(?:[?#]|$)).*"),
-  regexp("^about:(?!(?:blank|srcdoc|devtools|devtools-toolbox|aichatcontent|asrouter|blocked|certerror|certificate|crashcontent|credits|deleteprofile|editprofile|fingerprintingprotection|home|httpsonlyerror|keyboard|logins|loginsimportreport|messagepreview|neterror|newprofile|newtab|pdf|privatebrowsing|protections|reader|referrals|rights|smartformfillreview|smartpage|smartwindowtasks|studies|translations|welcome)(?:[?#]|$)).+") {
+  regexp("^about:(?!(?:blank|cache|cache-entry|srcdoc|devtools|devtools-toolbox|aichatcontent|asrouter|blocked|certerror|certificate|crashcontent|credits|deleteprofile|editprofile|fingerprintingprotection|home|httpsonlyerror|keyboard|logins|loginsimportreport|messagepreview|neterror|newprofile|newtab|pdf|privatebrowsing|protections|reader|referrals|rights|smartformfillreview|smartpage|smartwindowtasks|studies|translations|webrtc|welcome)(?:[?#]|$)).+") {
   /* zennia:faces */
-  /* Important declarations in this layer win over the browser's other user rules. */
+  /* Important declarations in this layer win over the browser's other user rules.
+     The scope stops at code and at text a page sets in monospace (the selectors after "to"),
+     and at the dropdown of a select on a web page, which keeps the page's own font. */
   @layer zennia-custom-font {
-    @scope (:root:not([zen-little-window])) {
-      :not(.titlebar-button, .titlebar-button *, code, code *, pre, pre *, kbd, kbd *, samp, samp *, tt, tt *, .CodeMirror, .CodeMirror *, .cm-editor, .cm-editor *, .monospace, .monospace *),
-      :not(.titlebar-button, .titlebar-button *, code, code *, pre, pre *, kbd, kbd *, samp, samp *, tt, tt *, .CodeMirror, .CodeMirror *, .cm-editor, .cm-editor *, .monospace, .monospace *)::before,
-      :not(.titlebar-button, .titlebar-button *, code, code *, pre, pre *, kbd, kbd *, samp, samp *, tt, tt *, .CodeMirror, .CodeMirror *, .cm-editor, .cm-editor *, .monospace, .monospace *)::after,
-      ::placeholder {
+    @scope (:root:not([zen-little-window])) to (
+      .titlebar-button, code, pre, kbd, samp, tt, .CodeMirror, .cm-editor, .monospace,
+      #ContentSelectDropdown,
+      .ccgcLogEntryPath, .pathInspector .edgeLabel, .progressError, .nodesResultsEntry, .histogram .bar,
+      #current-log-modules, #no-log-modules, #current-log-file, #no-log-file, #log-modules, #log-file,
+      td.integer, .schema, .log-contents
+    ) {
+      *, *::before, *::after, ::placeholder {
         font-family: "Zennia Custom", var(--set-font, var(--zennia-default-font, system-ui)) !important;
       }
-      :is(h1, h2):not(.titlebar-button) {
+      :is(h1, h2) {
         font-family: "Zennia Custom Display", "Zennia Custom", var(--set-font, var(--zennia-default-font, system-ui)) !important;
       }
     }

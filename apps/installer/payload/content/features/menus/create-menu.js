@@ -1,11 +1,22 @@
 /* Create-menu labels and commands, plus styles inside native popup shadow roots. */
 var ZenniaMenus = {
+  // Popups the browser draws for a web page: a select's dropdown, form autocomplete, the date
+  // picker and form-validation bubbles. They take the page's font and color scheme, so Zennia
+  // never themes them. Firefox copies a page's color scheme onto such a popup inline, which
+  // also catches page popups this list does not name yet.
+  PAGE_POPUPS: ["ContentSelectDropdownPopup", "PopupAutoComplete", "DateTimePickerPanel", "invalid-form-popup"],
+  belongsToPage(popup) {
+    return ZenniaMenus.PAGE_POPUPS.includes(popup.id) ||
+      !!popup.closest?.("#ContentSelectDropdown") ||
+      !!popup.style?.colorScheme;
+  },
   install(window, dependencies = {}) {
     const { document, gBrowser } = window;
     const { zen } = dependencies;
     const HTML = "http://www.w3.org/1999/xhtml";
     const cleanups = [];
     const styledPopups = new Set();
+    const markedPopups = new Set();
     const appMenu = document.getElementById("appMenu-popup");
     const insetAppMenu = () => {
       const rect = appMenu.getBoundingClientRect();
@@ -129,16 +140,17 @@ var ZenniaMenus = {
         createMenu.removeEventListener("popupshowing", updateCreateAvailability),
       );
     }
-    // Native menu internals have their own stylesheet and override ::part rules.
-    // Keep native popup behavior, while theming that internal surface explicitly.
+    // Zennia themes a popup only after marking it [zennia-menu] here. It marks the browser's
+    // own menus and panels as they open, and never a popup the browser draws for a web page.
     function styleNativePopup(event) {
       const popup = event.target;
-      if (
-        !popup.matches?.("panel, menupopup") ||
-        !popup.shadowRoot ||
-        popup.shadowRoot.querySelector("[data-zennia-menu-style]")
-      )
-        return;
+      if (!popup.matches?.("panel, menupopup") || ZenniaMenus.belongsToPage(popup)) return;
+      if (!popup.hasAttribute("zennia-menu")) {
+        popup.setAttribute("zennia-menu", "");
+        markedPopups.add(popup);
+      }
+      // Native menu internals have their own stylesheet and override ::part rules.
+      if (!popup.shadowRoot || popup.shadowRoot.querySelector("[data-zennia-menu-style]")) return;
       const link = document.createElementNS(HTML, "link");
       link.rel = "stylesheet";
       link.href = "chrome://zennia/content/menu-popup.css";
@@ -146,11 +158,13 @@ var ZenniaMenus = {
       popup.shadowRoot.append(link);
       styledPopups.add(link);
     }
-    document.addEventListener("popupshowing", styleNativePopup);
+    document.addEventListener("popupshowing", styleNativePopup, true);
 
     return {
       destroy() {
-        document.removeEventListener("popupshowing", styleNativePopup);
+        document.removeEventListener("popupshowing", styleNativePopup, true);
+        for (const popup of markedPopups) popup.removeAttribute("zennia-menu");
+        markedPopups.clear();
         for (const cleanup of cleanups.reverse()) cleanup();
         for (const link of styledPopups) link.remove();
         styledPopups.clear();

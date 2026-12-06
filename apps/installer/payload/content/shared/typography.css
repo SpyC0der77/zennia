@@ -9,13 +9,13 @@
       .toolbarbutton-text,
       .menu-text,
       .panel-subview-body,
-      menupopup,
+      menupopup[zennia-menu],
       tooltip,
       input:not(#urlbar-input, #searchbar input),
       textarea,
       select,
       button
-    ) {
+    ):not(#ContentSelectDropdown *) {
     font-family: var(--zennia-font) !important;
   }
   :root[data-zennia] .tab-label {

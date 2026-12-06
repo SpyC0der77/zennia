@@ -119,7 +119,6 @@
     fill: white !important;
     -moz-context-properties: fill;
   }
-  :root[data-zennia] * { color-scheme: inherit !important; }
   :root[data-zennia] #zen-main-app-wrapper,
   :root[data-zennia] body,
   :root[data-zennia] #browser,
@@ -133,6 +132,9 @@
   :root[data-zennia] #zen-appcontent-navbar-wrapper {
     background: var(--zennia-surface) !important;
     color: var(--zennia-text) !important;
+    /* Zen gives these surfaces its own theme's scheme; they follow Zennia's mode instead.
+       The web pages inside keep Firefox's browser[type="content"] rule (Website appearance). */
+    color-scheme: inherit !important;
   }
   :root[data-zennia] .zen-browser-grain,
   :root[data-zennia] #zen-browser-background::before,

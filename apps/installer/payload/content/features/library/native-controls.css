@@ -3,12 +3,11 @@
   :root[data-zennia] #zen-sidebar-foot-buttons {
     min-height: 40px !important;
   }
-  /* Retain native download services, expose only the gift entry point. */
+  /* Retain native download services, expose only the gift entry point.
+     Customize Toolbar still shows the native buttons so they can be moved. */
+  :root[data-zennia]:not([customizing]) :is(#zen-library-button, #library-button, #downloads-button),
   :root[data-zennia]
     :is(
-      #zen-library-button,
-      #library-button,
-      #downloads-button,
       #zen-library-download-list,
       .zen-library-sprite
     ) {

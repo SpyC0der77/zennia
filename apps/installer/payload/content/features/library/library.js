@@ -663,6 +663,7 @@ var ZenniaLibrary = {
     const hexLabel = html("label", "Hex");
     const hex = html("input", "");
     hex.type = "text";
+    hex.className = "monospace";
     hex.maxLength = 7;
     hex.spellcheck = false;
     hex.setAttribute("aria-label", "Hex color");

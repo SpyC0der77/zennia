@@ -1,0 +1,78 @@
+// Zennia themes the browser, never web pages. Some things that look like part of a page are
+// elements in the browser window: the <browser> that shows the page (whose color-scheme decides
+// a site's prefers-color-scheme), and popups the browser draws for a page (select dropdowns,
+// form autocomplete, the date picker, form-validation bubbles). A catch-all selector over the
+// browser window (`*`, every `menupopup`, every `panel`, every `browser`) reaches them and
+// restyles the page. These tests keep every such selector out of the payload.
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+
+const PAYLOAD=path.join(__dirname,'..','payload');
+const cssFiles=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(entry=>{
+ const full=path.join(dir,entry.name);
+ return entry.isDirectory()?cssFiles(full):entry.name.endsWith('.css')?[full]:[];
+});
+
+// Every style rule as {file, selector, body}, nesting resolved only as far as the tests need:
+// a nested rule's selector is checked on its own, and its parent's selector is checked separately.
+function rules(file){
+ const text=fs.readFileSync(file,'utf8').replace(/\/\*[\s\S]*?\*\//g,'');
+ const out=[];const stack=[];let start=0;
+ for(let i=0;i<text.length;i++){
+  const ch=text[i];
+  if(ch==='"'||ch==="'"){i=text.indexOf(ch,i+1);continue;}
+  if(ch==='{'){stack.push({prelude:text.slice(start,i).trim(),open:i});start=i+1;}
+  else if(ch===';'){start=i+1;}
+  else if(ch==='}'){
+   const block=stack.pop();start=i+1;
+   if(block&&!block.prelude.startsWith('@'))out.push({file:path.relative(PAYLOAD,file),selector:block.prelude,body:text.slice(block.open+1,i)});
+  }
+ }
+ return out;
+}
+const all=cssFiles(PAYLOAD).flatMap(rules);
+// The shadow-root sheet is only ever attached to popups Zennia marked itself (create-menu.js).
+const browserWindowRules=all.filter(rule=>!rule.file.endsWith('menu-popup.css'));
+const ownDeclarations=body=>body.replace(/\{[^{}]*\}/g,'');
+
+test('no rule sets color-scheme on every element',()=>{
+ const offenders=browserWindowRules.filter(rule=>
+  /(^|[\s,(>+~])\*(?![\w-])/.test(rule.selector)&&/(^|[;\s])color-scheme\s*:/.test(ownDeclarations(rule.body)));
+ assert.deepEqual(offenders.map(r=>`${r.file}: ${r.selector}`),[],
+  'A `*` color-scheme rule overrides the <browser> element, so Zennia dark mode would force every website dark.');
+});
+
+test('no rule restyles the <browser> elements that show web pages',()=>{
+ const offenders=browserWindowRules.filter(rule=>/(^|[\s,(>+~])browser(?![\w-])/.test(rule.selector));
+ assert.deepEqual(offenders.map(r=>`${r.file}: ${r.selector}`),[],
+  "The page's color scheme and layout come from this element. Style Zennia's own containers instead.");
+});
+
+test('popups are themed only after Zennia marks them [zennia-menu]',()=>{
+ const offenders=browserWindowRules.filter(rule=>{
+  // `:is(panel, menupopup)[zennia-menu]` is opted in; drop such groups before checking.
+  const selector=rule.selector.replace(/:is\([^()]*\)\[zennia-menu\]/g,'');
+  // A popup element type, not part of a class, id or custom property name, without the opt-in.
+  return [...selector.matchAll(/(?<![\w#.-])(menupopup|panel)(?![\w-])(\S*)/g)]
+   .some(match=>!/^(\[zennia-menu\]|#)/.test(match[2]));
+ });
+ assert.deepEqual(offenders.map(r=>`${r.file}: ${r.selector}`),[],
+  'Generic menupopup/panel selectors also match popups the browser draws for web pages. Use [zennia-menu] or a specific browser popup id.');
+});
+
+test('the popup marker never marks a popup the browser draws for a web page',()=>{
+ const context={};
+ vm.runInNewContext(fs.readFileSync(path.join(PAYLOAD,'content/features/menus/create-menu.js'),'utf8')+';this.ZenniaMenus=ZenniaMenus;',context);
+ const {ZenniaMenus}=context;
+ const popup=(id,{colorScheme='',inSelect=false}={})=>({id,style:{colorScheme},closest:sel=>inSelect&&sel==='#ContentSelectDropdown'?{}:null});
+ for(const id of ['ContentSelectDropdownPopup','PopupAutoComplete','DateTimePickerPanel','invalid-form-popup'])
+  assert.equal(ZenniaMenus.belongsToPage(popup(id)),true,id);
+ assert.equal(ZenniaMenus.belongsToPage(popup('',{inSelect:true})),true,'anything inside a page select');
+ assert.equal(ZenniaMenus.belongsToPage(popup('some-future-page-popup',{colorScheme:'dark'})),true,
+  'Firefox copies the page color scheme onto page popups inline');
+ for(const id of ['tabContextMenu','toolbar-context-menu','contentAreaContextMenu','appMenu-popup'])
+  assert.equal(ZenniaMenus.belongsToPage(popup(id)),false,id);
+});
