@@ -4,6 +4,8 @@ Zennia is an Arc-inspired interface for Zen **1.22b to 1.25b** (every release in
 
 On 1.22.x and 1.23b, which predate Zen's startup-loaded native library, the gift button opens a native menu with Downloads, Bookmarks, History and restorable recently closed tabs. Downloads uses the browser's native downloads view, including its private-window behavior. Auto-archive and Debug Mode require the newer native library and are unavailable on those versions. Idle tabs stay open there, and sidebar transitions use the older browser's native behavior. Later versions have every feature. Each version's differences are listed in `apps/installer/payload/zen-versions/<version>.json`. These versions have Windows runtime coverage; macOS/Linux runtime validation remains pending.
 
+[THESIS.md](THESIS.md) sets out the principles every change to Zennia is judged against.
+
 ## Repository layout
 
 This is a pnpm workspace with two packages:
