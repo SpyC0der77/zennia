@@ -129,8 +129,10 @@
     #zen-toolbar-background {
     box-shadow: none !important;
   }
-  :root[data-zennia] #navigator-toolbox[zen-has-hover] {
-    transition: translate 120ms ease !important;
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-zennia] #navigator-toolbox[zen-has-hover] {
+      transition: translate 120ms ease !important;
+    }
   }
   :root[data-zennia] #navigator-toolbox:not([zen-has-hover]) {
     transition-timing-function: ease !important;

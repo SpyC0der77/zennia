@@ -17,7 +17,7 @@
     height: auto !important;
     min-height: 0 !important;
   }
-  :root[data-zennia]
+  :root[data-zennia]:not([customizing])
     :is(
       #back-button,
       #forward-button,

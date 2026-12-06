@@ -1,8 +1,10 @@
 @-moz-document url("chrome://browser/content/browser.xhtml")
 {
-  /* One popup language for every chrome menu: a soft floating card with
-     rounded rows, quiet separators and muted shortcuts, like Arc's menus. */
-  :root[data-zennia] :is(panel, menupopup) {
+  /* One popup language for every browser menu: a soft floating card with
+     rounded rows, quiet separators and muted shortcuts, like Arc's menus.
+     Only popups marked [zennia-menu] are themed. create-menu.js marks the browser's
+     own popups as they open and never marks a popup the browser draws for a web page. */
+  :root[data-zennia] :is(panel, menupopup)[zennia-menu] {
     --zennia-menu-surface: var(--zennia-popup-surface);
     --zennia-menu-border: light-dark(#2b20361a, #ffffff17);
     --zennia-menu-separator: light-dark(#2b203617, #ffffff14);
@@ -51,7 +53,7 @@
   }
   /* No shadow margin: on Windows 11 it hands the popup to DWM, which squares
      the corners off to its own small radius and drops the CSS rounding. */
-  :root[data-zennia] menupopup {
+  :root[data-zennia] menupopup[zennia-menu] {
     appearance: none !important;
     background: transparent !important;
     color: var(--zennia-text) !important;
@@ -60,7 +62,7 @@
   }
 
   /* Rows */
-  :root[data-zennia] menupopup :is(menu, menuitem) {
+  :root[data-zennia] menupopup[zennia-menu] :is(menu, menuitem) {
     appearance: none !important;
     min-height: 30px !important;
     margin: 0 !important;
@@ -80,49 +82,49 @@
       opacity: 0.55;
     }
   }
-  :root[data-zennia] menupopup .menu-accel {
+  :root[data-zennia] menupopup[zennia-menu] .menu-accel {
     color: var(--zennia-menu-shortcut) !important;
     font-size: 12px !important;
     margin-inline: 24px 0 !important;
   }
-  :root[data-zennia] menupopup :not(#context-navigation) > :is(menu, menuitem) > .menu-icon {
+  :root[data-zennia] menupopup[zennia-menu] :not(#context-navigation) > :is(menu, menuitem) > .menu-icon {
     -moz-context-properties: fill, fill-opacity, stroke;
     fill: currentColor !important;
     width: 16px !important;
     height: 16px !important;
     margin-inline-end: 10px !important;
   }
-  :root[data-zennia] menupopup > menu::after {
+  :root[data-zennia] menupopup[zennia-menu] > menu::after {
     --menu-arrow-opacity: 0.55;
     margin-inline: 16px -2px !important;
   }
-  :root[data-zennia] menupopup menuseparator {
+  :root[data-zennia] menupopup[zennia-menu] menuseparator {
     appearance: none !important;
     margin: 5px 10px !important;
     padding: 0 !important;
     border: 0 !important;
     border-top: 1px solid var(--zennia-menu-separator) !important;
   }
-  :root[data-zennia] menupopup menucaption {
+  :root[data-zennia] menupopup[zennia-menu] menucaption {
     color: var(--zennia-menu-shortcut) !important;
     font: 400 11px var(--zennia-font) !important;
     padding: 6px 10px 2px !important;
   }
   /* Back / forward / reload / bookmark strip on the page menu keeps its
      native icon-button layout; only the shape follows the menu rows. */
-  :root[data-zennia] menupopup #context-navigation > menuitem {
+  :root[data-zennia] menupopup[zennia-menu] #context-navigation > menuitem {
     padding: 0 !important;
     justify-content: center !important;
   }
 
   /* Panels share the same card and rows. */
   :root[data-zennia]
-    panel
+    panel[zennia-menu]
     :is(panelview, .panel-viewstack, .panel-subview-body) {
     background-color: var(--arrowpanel-background) !important;
     color: var(--zennia-text) !important;
   }
-  :root[data-zennia] panel .subviewbutton:not([disabled="true"]) {
+  :root[data-zennia] panel[zennia-menu] .subviewbutton:not([disabled="true"]) {
     border-radius: var(--zennia-menu-item-radius) !important;
     corner-shape: round !important;
     &:is(:hover, :focus-visible) {
@@ -132,7 +134,7 @@
       background-color: var(--zennia-popup-active) !important;
     }
   }
-  :root[data-zennia] panel toolbarseparator {
+  :root[data-zennia] panel[zennia-menu] toolbarseparator {
     appearance: none !important;
     margin: 5px 10px !important;
     padding: 0 !important;
