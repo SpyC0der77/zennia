@@ -57,15 +57,16 @@ async function boot() {
     fontFile=file;
     return {name,bytes};
   });
-  handle('zennia:apply',async(action,value,fontChoice)=>{
+  handle('zennia:apply',async(action,value,fontChoice,tooltips)=>{
     if(busy)throw new Error('An installation operation is already running.');
     if(!['install','remove'].includes(action))throw new Error('Unknown operation.');
     const needsFile=['selected','sf-pro','sf-pro-family'].includes(fontChoice);
     if(![undefined,null,'geist','selected','sf-pro','sf-pro-family'].includes(fontChoice)||needsFile&&!fontFile)throw new Error('Choose a browser font first.');
+    if(tooltips!==undefined&&typeof tooltips!=='boolean')throw new Error('Choose whether Zen shows tooltips.');
     const choice=selected(value);busy=true;
     const customFont=needsFile?fontFile:fontChoice;
     const fontPreset=['sf-pro','sf-pro-family'].includes(fontChoice)?fontChoice:undefined;
-    try{return await require('./elevation.cjs').apply(action,choice.installation,choice.profile,{engine,customFont,fontPreset,appPath:app.getAppPath(),packaged:app.isPackaged});}
+    try{return await require('./elevation.cjs').apply(action,choice.installation,choice.profile,{engine,customFont,fontPreset,tooltips,appPath:app.getAppPath(),packaged:app.isPackaged});}
     finally{busy=false;if(pendingArgs){const args=pendingArgs;pendingArgs=null;acceptUpdate(args);}}
   });
   handle('zennia:launch',async value=>{

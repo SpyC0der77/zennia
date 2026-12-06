@@ -1,0 +1,544 @@
+{
+ "capture": "Real-time 60 fps window recordings (ScreenCaptureKit)",
+ "shots": [
+  {
+   "id": "work-space-essentials-and-real-documentation",
+   "title": "Work space, Essentials and real documentation",
+   "synced_on": [
+    "move0",
+    "collapse",
+    "expand"
+   ],
+   "panels": {
+    "arc": {
+     "source": "../recordings/live/cfr/arc-folders-60.mp4",
+     "start": 0.6716,
+     "end": 4.937,
+     "ready": 3.977,
+     "camera": [
+      {
+       "time": 0,
+       "rect": [
+        0,
+        0,
+        720,
+        1080
+       ]
+      }
+     ],
+     "availability": "native",
+     "cursor_track": "../recordings/live/cursor/arc-work-space-essentials-and-real-documentation.json",
+     "holds": [
+      [
+       1.4291,
+       0.0386
+      ]
+     ]
+    },
+    "themed": {
+     "source": "../recordings/live/cfr/themed-60.mp4",
+     "start": 0.6165,
+     "end": 4.1209,
+     "ready": 3.22,
+     "camera": [
+      {
+       "time": 0,
+       "rect": [
+        0,
+        0,
+        720.0,
+        1080
+       ]
+      }
+     ],
+     "availability": "native",
+     "cursor_track": "../recordings/live/cursor/themed-work-space-essentials-and-real-documentation.json",
+     "holds": [
+      [
+       0.3196,
+       0.2415
+      ],
+      [
+       1.2185,
+       0.0244
+      ],
+      [
+       2.263,
+       0.2087
+      ]
+     ]
+    },
+    "zen": {
+     "source": "../recordings/live/cfr/vanilla-60.mp4",
+     "start": 0.6167,
+     "end": 4.1406,
+     "ready": 3.2394,
+     "camera": [
+      {
+       "time": 0,
+       "rect": [
+        0,
+        0,
+        720,
+        1080
+       ]
+      }
+     ],
+     "availability": "native",
+     "cursor_track": "../recordings/live/cursor/zen-work-space-essentials-and-real-documentation.json",
+     "holds": [
+      [
+       0.3246,
+       0.2365
+      ],
+      [
+       2.2803,
+       0.2041
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "id": "personal-space",
+   "title": "Personal Space",
+   "synced_on": [
+    "move0",
+    "switch"
+   ],
+   "panels": {
+    "arc": {
+     "source": "../recordings/live/cfr/arc-switch-spaces-60.mp4",
+     "start": 0.6811,
+     "end": 6.1506,
+     "ready": 5.1811,
+     "camera": [
+      {
+       "time": 0,
+       "rect": [
+        0,
+        0,
+        720,
+        1080
+       ]
+      }
+     ],
+     "availability": "native",
+     "cursor_track": "../recordings/live/cursor/arc-personal-space.json"
+    },
+    "themed": {
+     "source": "../recordings/live/cfr/themed-60.mp4",
+     "start": 4.4983,
+     "end": 7.3934,
+     "ready": 2.6115,
+     "camera": [
+      {
+       "time": 0,
+       "rect": [
+        0,
+        0,
+        720.0,
+        1080
+       ]
+      }
+     ],
+     "availability": "native",
+     "cursor_track": "../recordings/live/cursor/themed-personal-space.json",
+     "holds": [
+      [
+       0.2654,
+       0.2375
+      ],
+      [
+       1.1142,
+       1.7057
+      ]
+     ]
+    },
+    "zen": {
+     "source": "../recordings/live/cfr/vanilla-60.mp4",
+     "start": 4.5189,
+     "end": 7.4224,
+     "ready": 2.6101,
+     "camera": [
+      {
+       "time": 0,
+       "rect": [
+        0,
+        0,
+        720,
+        1080
+       ]
+      }
+     ],
+     "availability": "native",
+     "cursor_track": "../recordings/live/cursor/zen-personal-space.json",
+     "holds": [
+      [
+       0.2748,
+       0.2281
+      ],
+      [
+       1.125,
+       1.7209
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "id": "hover-peek",
+   "title": "Hover peek",
+   "synced_on": [
+    "move0",
+    "move1",
+    "move2",
+    "move3"
+   ],
+   "panels": {
+    "arc": {
+     "source": "../recordings/live/cfr/arc-hover-peek-60.mp4",
+     "start": 0.7113,
+     "end": 7.6111,
+     "ready": 6.6114,
+     "camera": [
+      {
+       "time": 0,
+       "rect": [
+        0,
+        0,
+        720,
+        1080
+       ]
+      }
+     ],
+     "availability": "native",
+     "cursor_track": "../recordings/live/cursor/arc-hover-peek.json",
+     "holds": [
+      [
+       2.0005,
+       1.683
+      ],
+      [
+       3.9349,
+       1.8662
+      ]
+     ]
+    },
+    "themed": {
+     "source": "../recordings/live/cfr/themed-60.mp4",
+     "start": 9.0044,
+     "end": 15.6953,
+     "ready": 6.3976,
+     "camera": [
+      {
+       "time": 0,
+       "rect": [
+        0,
+        0,
+        720.0,
+        1080
+       ]
+      }
+     ],
+     "availability": "native",
+     "cursor_track": "../recordings/live/cursor/themed-hover-peek.json",
+     "holds": [
+      [
+       0.2744,
+       1.5788
+      ],
+      [
+       2.8274,
+       1.0611
+      ]
+     ]
+    },
+    "zen": {
+     "source": "../recordings/live/cfr/vanilla-60.mp4",
+     "start": 9.0402,
+     "end": 15.7199,
+     "ready": 6.3863,
+     "camera": [
+      {
+       "time": 0,
+       "rect": [
+        0,
+        0,
+        720,
+        1080
+       ]
+      }
+     ],
+     "availability": "native",
+     "cursor_track": "../recordings/live/cursor/zen-hover-peek.json",
+     "holds": [
+      [
+       0.2751,
+       1.5781
+      ],
+      [
+       2.0876,
+       0.0178
+      ],
+      [
+       2.815,
+       1.0564
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "id": "centered-command-bar",
+   "title": "Centered command bar",
+   "synced_on": [
+    "open",
+    "typed"
+   ],
+   "panels": {
+    "arc": {
+     "source": "../recordings/live/cfr/arc-centered-command-bar-60.mp4",
+     "start": 0.6742,
+     "end": 3.9598,
+     "ready": 2.9973,
+     "camera": [
+      {
+       "time": 0,
+       "rect": [
+        480.0,
+        0,
+        720,
+        1080
+       ]
+      }
+     ],
+     "availability": "native",
+     "cursor_track": "../recordings/live/cursor/arc-centered-command-bar.json",
+     "holds": [
+      [
+       0.3993,
+       0.6198
+      ],
+      [
+       1.0213,
+       0.8687
+      ]
+     ]
+    },
+    "themed": {
+     "source": "../recordings/live/cfr/themed-60.mp4",
+     "start": 17.3235,
+     "end": 19.8288,
+     "ready": 2.2119,
+     "camera": [
+      {
+       "time": 0,
+       "rect": [
+        480.0,
+        0,
+        720.0,
+        1080
+       ]
+      }
+     ],
+     "availability": "native",
+     "cursor_track": "../recordings/live/cursor/themed-centered-command-bar.json",
+     "holds": [
+      [
+       1.2713,
+       0.0718
+      ]
+     ]
+    },
+    "zen": {
+     "source": "../recordings/live/cfr/vanilla-60.mp4",
+     "start": 17.3374,
+     "end": 19.8281,
+     "ready": 2.1973,
+     "camera": [
+      {
+       "time": 0,
+       "rect": [
+        480.0,
+        0,
+        720,
+        1080
+       ]
+      }
+     ],
+     "availability": "native",
+     "cursor_track": "../recordings/live/cursor/zen-centered-command-bar.json",
+     "holds": [
+      [
+       0.3607,
+       0.0584
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "id": "side-by-side-split-view",
+   "title": "Side by side split view",
+   "synced_on": [
+    "split"
+   ],
+   "panels": {
+    "arc": {
+     "source": "../recordings/live/cfr/arc-split-view-60.mp4",
+     "start": 0.7858,
+     "end": 4.2164,
+     "ready": 3.1432,
+     "camera": [
+      {
+       "time": 0,
+       "rect": [
+        740,
+        0,
+        720,
+        1080
+       ]
+      }
+     ],
+     "availability": "native",
+     "cursor_track": "../recordings/live/cursor/arc-side-by-side-split-view.json",
+     "holds": [
+      [
+       0.7745,
+       1.0306
+      ]
+     ],
+     "zoom_out": 1.5
+    },
+    "themed": {
+     "source": "../recordings/live/cfr/themed-60.mp4",
+     "start": 20.2305,
+     "end": 24.441,
+     "ready": 3.9199,
+     "camera": [
+      {
+       "time": 0,
+       "rect": [
+        740,
+        0,
+        720,
+        1080
+       ]
+      }
+     ],
+     "availability": "native",
+     "cursor_track": "../recordings/live/cursor/themed-side-by-side-split-view.json",
+     "zoom_out": 1.5
+    },
+    "zen": {
+     "source": "../recordings/live/cfr/vanilla-60.mp4",
+     "start": 20.2271,
+     "end": 24.4462,
+     "ready": 3.9257,
+     "camera": [
+      {
+       "time": 0,
+       "rect": [
+        740,
+        0,
+        720,
+        1080
+       ]
+      }
+     ],
+     "availability": "native",
+     "cursor_track": "../recordings/live/cursor/zen-side-by-side-split-view.json",
+     "zoom_out": 1.5
+    }
+   }
+  },
+  {
+   "id": "library-spaces",
+   "title": "Library Spaces",
+   "synced_on": [
+    "move0",
+    "library"
+   ],
+   "panels": {
+    "arc": {
+     "source": "../recordings/live/cfr/arc-spaces-overview-60.mp4",
+     "start": 0.0,
+     "end": 3.5874,
+     "ready": 3.2991,
+     "camera": [
+      {
+       "time": 0,
+       "rect": [
+        0,
+        0,
+        720,
+        1080
+       ]
+      }
+     ],
+     "availability": "native",
+     "cursor_track": "../recordings/live/cursor/arc-library-spaces.json"
+    },
+    "themed": {
+     "source": "../recordings/live/cfr/themed-60.mp4",
+     "start": 28.0643,
+     "end": 32.359,
+     "ready": 4.0013,
+     "camera": [
+      {
+       "time": 0,
+       "rect": [
+        0,
+        0,
+        720.0,
+        1080
+       ]
+      }
+     ],
+     "availability": "native",
+     "cursor_track": "../recordings/live/cursor/themed-library-spaces.json",
+     "holds": [
+      [
+       0.274,
+       0.1598
+      ],
+      [
+       1.0836,
+       0.2596
+      ]
+     ]
+    },
+    "zen": {
+     "source": "../recordings/live/cfr/vanilla-60.mp4",
+     "start": 28.0789,
+     "end": 32.3968,
+     "ready": 4.0254,
+     "camera": [
+      {
+       "time": 0,
+       "rect": [
+        0,
+        0,
+        720,
+        1080
+       ]
+      }
+     ],
+     "availability": "native",
+     "cursor_track": "../recordings/live/cursor/zen-library-spaces.json",
+     "holds": [
+      [
+       0.2739,
+       0.1599
+      ],
+      [
+       1.108,
+       0.1684
+      ]
+     ]
+    }
+   }
+  }
+ ]
+}

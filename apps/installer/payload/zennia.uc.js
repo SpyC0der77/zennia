@@ -55,6 +55,9 @@
         const uri = Services.io.newURI("data:text/css;charset=utf-8," + encodeURIComponent(text));
         const sheets = Cc["@mozilla.org/content/style-sheet-service;1"].getService(Ci.nsIStyleSheetService);
         if (!sheets.sheetRegistered(uri, sheets.USER_SHEET)) sheets.loadAndRegisterSheet(uri, sheets.USER_SHEET);
+        // Startup already uses 400-600. Zen's own bold text would otherwise load its
+        // multi-megabyte face, and relayout, the first time some appears.
+        window.requestIdleCallback(() => void document.fonts.load('700 1em "Zennia Custom"').catch(() => {}));
       }
     }
   } catch (error) {
@@ -104,6 +107,7 @@
     status.textContent = error.message || String(error);
   }
 
+  install("features/tooltips/tooltips", "ZenniaTooltips");
   install("features/menus/create-menu", "ZenniaMenus");
   install("features/tabs/hover-sync", "ZenniaTabHoverSync");
   install("features/sidebar/width", "ZenniaSidebarWidth", { Services });

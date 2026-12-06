@@ -9,14 +9,22 @@
       .toolbarbutton-text,
       .menu-text,
       .panel-subview-body,
-      menupopup,
-      tooltip,
+      menupopup[zennia-menu],
+      tooltip:not([zennia-page-popup]),
       input:not(#urlbar-input, #searchbar input),
       textarea,
       select,
       button
-    ) {
+    ):not([zennia-page-popup] *) {
     font-family: var(--zennia-font) !important;
+  }
+  /* Popups the browser draws for a web page would otherwise inherit the window's font. They get
+     the system font Firefox gives them; a page select's inline font still wins over this
+     normal-priority rule. */
+  :root[data-zennia] [zennia-page-popup] {
+    font: message-box;
+    font-size: inherit;
+    font-synthesis: initial;
   }
   :root[data-zennia] .tab-label {
     font-weight: 400 !important;

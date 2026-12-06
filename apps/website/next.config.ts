@@ -7,6 +7,8 @@ const root = path.join(__dirname, '..', '..');
 const config: NextConfig = {
   outputFileTracingRoot: root,
   turbopack: { root },
+  // Lets the dev server serve its scripts and HMR through a Cloudflare quick tunnel.
+  allowedDevOrigins: ['*.trycloudflare.com'],
 };
 
 export default config;

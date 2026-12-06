@@ -81,6 +81,9 @@
   }
 
   #zen-little-window-container {
+    /* Sit 4px inside the 10px address field on every side, with a concentric 6px radius. */
+    margin-inline-start: 0 !important;
+    border-radius: 6px !important;
     background: transparent;
     color: var(--zennia-little-muted);
 

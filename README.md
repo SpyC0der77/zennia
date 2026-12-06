@@ -1,6 +1,6 @@
 # Zennia
 
-Zennia (formerly Arc UI for Zen) is an Arc-inspired interface for Zen **1.22b to 1.25b** (every release in that range), with a lavender sidebar, centered address bar, library, auto-archive and animated downloads. It brings Arc's visual design to Zen's native tabs and browser features through local CSS and JavaScript patches, installed with an Electron app. It does not replace the browser engine or fork Zen.
+Zennia is an Arc-inspired interface for Zen **1.22b to 1.25b** (every release in that range), with a lavender sidebar, centered address bar, library, auto-archive and animated downloads. It brings Arc's visual design to Zen's native tabs and browser features through local CSS and JavaScript patches, installed with an Electron app. It does not replace the browser engine or fork Zen.
 
 On 1.22.x and 1.23b, which predate Zen's startup-loaded native library, the gift button opens a native menu with Downloads, Bookmarks, History and restorable recently closed tabs. Downloads uses the browser's native downloads view, including its private-window behavior. Auto-archive and Debug Mode require the newer native library and are unavailable on those versions. Idle tabs stay open there, and sidebar transitions use the older browser's native behavior. Later versions have every feature. Each version's differences are listed in `apps/installer/payload/zen-versions/<version>.json`. These versions have Windows runtime coverage; macOS/Linux runtime validation remains pending.
 
@@ -21,14 +21,14 @@ Run `pnpm install` once at the root. `pnpm test`, `pnpm start`, `pnpm cli`, `pnp
 
 ## Demo videos
 
-Arc, Arc UI for Zen and vanilla Zen side by side, feature by feature, in real 60 fps recordings of the actual browsers. Click a thumbnail to watch.
+Arc, Zennia and vanilla Zen side by side, feature by feature, in real 60 fps recordings of the actual browsers. Click a thumbnail to watch.
 
 | Windows 11 | macOS |
 | --- | --- |
-| [![Arc UI for Zen comparison on Windows 11](public/arc-ui-for-zen-comparison-windows.jpg)](public/arc-ui-for-zen-comparison-windows.mp4) | [![Arc UI for Zen comparison on macOS](public/arc-ui-for-zen-comparison-macos.jpg)](public/arc-ui-for-zen-comparison-macos.mp4) |
-| [arc-ui-for-zen-comparison-windows.mp4](public/arc-ui-for-zen-comparison-windows.mp4) | [arc-ui-for-zen-comparison-macos.mp4](public/arc-ui-for-zen-comparison-macos.mp4) |
+| [![Zennia comparison on Windows 11](demo-video/browser-comparison/exports/zennia-comparison-windows.jpg)](demo-video/browser-comparison/exports/zennia-comparison-windows.mp4) | [![Zennia comparison on macOS](demo-video/browser-comparison/exports/zennia-comparison-macos.jpg)](demo-video/browser-comparison/exports/zennia-comparison-macos.mp4) |
+| [Windows MP4](demo-video/browser-comparison/exports/zennia-comparison-windows.mp4) | [macOS MP4](demo-video/browser-comparison/exports/zennia-comparison-macos.mp4) |
 
-The Windows video's Zen lanes were recorded on Windows 11. Its Arc lane reuses the macOS Arc recording, because Arc for Windows was not available on the recording PC. [public/README.md](public/README.md) explains how both videos were made and links the code.
+The Windows video's Zen lanes were recorded on Windows 11. Its Arc lane reuses the macOS Arc recording, because Arc for Windows was not available on the recording PC. [The comparison exports README](demo-video/browser-comparison/exports/README.md) explains how both videos were made and links the code.
 
 ## Install
 
@@ -36,9 +36,9 @@ Open the installer, select your Zen application and profile, close Zen, then cli
 
 On the installer's **Appearance** tab, choose a **Browser font**: **Default**, **Geist** (bundled), **SF Pro**, **SF Pro family (all weights)**, or **Custom file…** (OTF, TTF, or WOFF2). On macOS, Default already is SF Pro, so the SF Pro choices stay hidden unless one is already installed. Elsewhere, SF Pro uses **Open SF-Pro.ttf on GitHub** and the downloaded file, and the family uses the unzipped GitHub folder that holds the Text and Display weights. Zennia applies the chosen font across Zen's interface and built-in pages and keeps it through theme updates. Choose **Default** and reinstall to restore the default font.
 
-### Upgrading from Arc UI for Zen
+### Upgrading an installation from before the rename
 
-This project was renamed from Arc UI for Zen. Versions released under the old name cannot update themselves to Zennia, so run the Zennia installer once and click **Install** for the same Zen installation and profile. It recognizes the earlier installation, removes it with its original receipt and edited-file checks, and installs Zennia in its place. Appearance settings, presets and other saved `arc-ui.*` preferences move to `zennia.*` the first time Zennia starts. Preset files exported before the rename can still be imported.
+To update a version released before the rename, run the Zennia installer once and click **Install** for the same Zen installation and profile. It recognizes the earlier installation, removes it with its original receipt and edited-file checks, and installs Zennia in its place. Appearance settings, presets and other saved `arc-ui.*` preferences move to `zennia.*` the first time Zennia starts. Preset files exported before the rename can still be imported.
 
 ## Publishing a release
 

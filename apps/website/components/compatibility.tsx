@@ -1,28 +1,184 @@
 import { GITHUB, type ZenVersion } from '@/lib/content';
+import { ArrowRight, Check } from './icons';
+
+function Card({ title, badge, children, className = '' }: { title: string; badge?: string; children: React.ReactNode; className?: string }) {
+  return (
+    <article className={`flex flex-col gap-[14px] rounded-[12px] border border-black/25 bg-paper p-[18px] shadow-[0_1px_0_rgb(0_0_0/0.08)] md:p-[20px] ${className}`}>
+      <header className="flex items-start justify-between gap-[12px]">
+        <h3 className="max-w-[22ch] text-[13px] leading-[1.2] font-bold tracking-[-0.01em] text-ink uppercase">{title}</h3>
+        {badge ? (
+          <span className="shrink-0 rounded-[4px] border border-black/25 px-[6px] py-[2px] font-mono text-[10px] tracking-[0.08em] text-black/55 uppercase">{badge}</span>
+        ) : (
+          <Check size={18} className="shrink-0 text-ink" />
+        )}
+      </header>
+      {children}
+    </article>
+  );
+}
+
+function Headline({ value, label, sub, kicker }: { value: string; label: string; sub?: string; kicker?: string }) {
+  return (
+    <div className="flex flex-col">
+      {kicker && <p className="mb-[4px] font-mono text-[11px] tracking-[0.08em] text-black/50 uppercase">{kicker}</p>}
+      <p className="font-display text-[68px] leading-[0.92] text-ink">{value}</p>
+      <p className="mt-[6px] text-[16px] leading-[1.25] text-ink">{label}</p>
+      {sub && <p className="mt-[2px] text-[13px] text-black/55">{sub}</p>}
+    </div>
+  );
+}
+
+function Bar({ label, value, share, lead = false }: { label: string; value: string; share: number; lead?: boolean }) {
+  return (
+    <li className="flex flex-col gap-[4px]">
+      <div className="flex items-baseline justify-between">
+        <span className={`font-mono text-[11px] font-semibold tracking-[0.08em] uppercase ${lead ? 'text-hero' : 'text-black/55'}`}>{label}</span>
+        <span className={`font-mono text-[12.5px] ${lead ? 'font-semibold text-ink' : 'text-black/60'}`}>{value}</span>
+      </div>
+      <span className="block h-[7px] overflow-hidden rounded-full">
+        <span className={`hatch block h-full rounded-full ${lead ? 'text-hero' : 'text-[#9b8f7d]'}`} style={{ width: `${Math.max(6, share * 100)}%` }} />
+      </span>
+    </li>
+  );
+}
+
+function Note({ children }: { children: React.ReactNode }) {
+  return <p className="mt-auto border-l-2 border-hero pl-[10px] text-[12.5px] text-black/70">{children}</p>;
+}
 
 export function Compatibility({ versions }: { versions: ZenVersion[] }) {
-  const older = versions.filter(version => version.library === 'menu');
-  const native = versions.filter(version => version.library === 'native');
+  const series = Object.entries(
+    versions.reduce<Record<string, ZenVersion[]>>((acc, v) => {
+      const key = v.version.split('.').slice(0, 2).join('.').replace(/b$/, '');
+      (acc[key] ??= []).push(v);
+      return acc;
+    }, {}),
+  );
+  const complete = versions.filter(v => v.library === 'native' && v.archive && v.debugMode);
+  const first = versions[0];
+  const last = versions[versions.length - 1];
+  const sample = JSON.stringify({ version: first.version, features: { library: first.library, archive: first.archive, debugMode: first.debugMode } }, null, 2);
 
   return (
-    <section className="section container section-split" id="versions">
-      <div>
-        <h2>Zen compatibility</h2>
-        <p className="section-summary">Browser tests run on Windows for each version below. On macOS and Linux, automated tests cover installation and removal.</p>
-        <a className="text-link" href={`${GITHUB}/tree/main/apps/installer/payload/zen-versions`}>Inspect the version files <span aria-hidden="true">↗</span></a>
+    <section id="versions" className="mx-auto my-[56px] w-full max-w-[1440px] scroll-mt-24 px-[16px] md:my-[120px] md:px-[10px]">
+      <div className="mx-auto w-full max-w-[1200px]">
+        <div className="flex flex-col items-center text-center">
+          <p className="caption text-black/50">Zen versions</p>
+          <h2 className="h2-display mt-[16px] max-w-[14ch]">Tested on every Zen it supports</h2>
+          <p className="mt-[20px] max-w-[760px] text-[17px] leading-[1.65] text-black/65 md:text-[20px]">
+            Each Zen release from {first.version} to {last.version} has its own version file, and CI runs the full browser test suite against a pinned
+            build of every one.
+          </p>
+        </div>
+
+        <div className="mt-[40px] grid gap-[12px] md:mt-[56px] md:grid-cols-2 lg:grid-cols-4">
+          <Card title="Supported releases" className="lg:col-span-2">
+            <div className="flex flex-col gap-[24px] sm:flex-row">
+              <div className="sm:w-[40%]">
+                <Headline kicker="Zen" value={String(versions.length)} label="releases, all tested" sub={`${first.version} → ${last.version}`} />
+              </div>
+              <table className="flex-1 text-left text-[14px]">
+                <thead>
+                  <tr className="border-b border-black/15 font-mono text-[11px] tracking-[0.08em] text-black/55 uppercase">
+                    <th className="py-[10px] font-normal">Series</th>
+                    <th className="py-[10px] text-right font-normal">Releases</th>
+                    <th className="py-[10px] text-right font-normal">Library</th>
+                    <th className="py-[10px] text-right font-normal">Archive</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {series.map(([name, list]) => {
+                    const natives = list.filter(v => v.library === 'native').length;
+                    const archive = list.filter(v => v.archive).length;
+                    return (
+                      <tr key={name} className="border-b border-black/10 last:border-0">
+                        <td className="py-[11px] text-black/80">{name}</td>
+                        <td className="py-[11px] text-right font-mono text-[12.5px] font-semibold text-ink">{list.length}</td>
+                        <td className="py-[11px] text-right font-mono text-[12.5px] text-black/60">{natives === list.length ? 'Native' : natives ? `${natives} native` : 'Menu'}</td>
+                        <td className="py-[11px] text-right font-mono text-[12.5px] text-black/60">{archive === list.length ? 'Yes' : archive ? `${archive} of ${list.length}` : '—'}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <Note>Releases before Zen&apos;s native library get a menu with Downloads, Bookmarks, History and recently closed tabs instead.</Note>
+          </Card>
+
+          <Card title="Every feature">
+            <Headline value={String(complete.length)} label={`of ${versions.length} releases have it all`} sub="Auto-Archive needs Zen's native library" />
+            <ul className="mt-auto flex flex-col gap-[8px]">
+              {series
+                .slice()
+                .reverse()
+                .map(([name, list], i) => {
+                  const full = list.filter(v => complete.includes(v)).length;
+                  return <Bar key={name} label={`Zen ${name}`} value={`${full} / ${list.length}`} share={full / list.length} lead={i === 0} />;
+                })}
+            </ul>
+          </Card>
+
+          <Card title="Checked daily">
+            <Headline value="Daily" label="check for new Zen releases" sub="Each one gets an issue saying whether it works" />
+            <ul className="mt-auto flex flex-col gap-[9px] text-[13.5px] text-black/75">
+              {['Draft a version file', 'Check Zen names it uses', 'Run the browser test suite', 'Test pointer interactions'].map(item => (
+                <li key={item} className="flex items-center gap-[8px] border-b border-black/10 pb-[8px] last:border-0">
+                  <span className="flex size-[16px] items-center justify-center rounded-full bg-ink text-paper">
+                    <Check size={10} strokeWidth={3} />
+                  </span>
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </Card>
+
+          <Card title="One file per release" badge="Data" className="lg:col-span-2">
+            <div className="flex flex-col gap-[24px] sm:flex-row">
+              <div className="sm:w-[40%]">
+                <Headline value="JSON" label="describes each Zen release" sub="Names, preferences and feature switches" />
+              </div>
+              <pre className="flex-1 overflow-x-auto rounded-[8px] bg-ink p-[14px] font-mono text-[12px] leading-[1.6] text-[#dfe7ff]">
+                <span className="text-white/45">{`// zen-versions/${first.version}.json\n`}</span>
+                {sample}
+              </pre>
+            </div>
+            <Note>Feature code never compares version numbers; it reads the switches for the Zen it is running in.</Note>
+          </Card>
+
+          <Card title="Platforms" badge="3 builds">
+            <Headline value="3" label="installer platforms" sub="One installer per operating system" />
+            <ul className="mt-auto flex flex-col gap-[8px]">
+              <Bar label="Windows" value="Runtime tested" share={1} lead />
+              <Bar label="macOS" value="Filesystem tests" share={0.55} />
+              <Bar label="Linux" value="Filesystem tests" share={0.55} />
+            </ul>
+          </Card>
+
+          <Card title="Release files">
+            <Headline value="4" label="files in every release" sub="Each with a SHA-256 checksum" />
+            <ul className="mt-auto flex flex-col gap-[6px] font-mono text-[12px] text-black/65">
+              {['Windows portable .exe', 'macOS .dmg', 'macOS .zip', 'Linux .AppImage'].map(file => (
+                <li key={file} className="flex items-center justify-between border-b border-black/10 pb-[6px] last:border-0">
+                  {file}
+                  <Check size={13} className="text-ink" />
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </div>
+
+        <div className="mx-auto mt-[28px] max-w-[900px] text-center">
+          <p className="caption text-black/45">The small print</p>
+          <p className="mt-[10px] text-[13px] leading-[1.6] text-black/55">
+            Browser runtime tests run on Windows against each pinned Zen build. macOS and Linux installation paths are covered by automated filesystem
+            tests; their browser runtime has not been validated yet. macOS builds are ad-hoc signed, not notarized; Windows and Linux builds are unsigned.
+          </p>
+          <a href={`${GITHUB}/tree/main/apps/installer/payload/zen-versions`} className="group mt-[18px] inline-flex items-center gap-2 text-[15px] text-black/70 hover:text-black">
+            Browse the version files
+            <ArrowRight size={15} className="transition-transform duration-300 group-hover:translate-x-[6px]" />
+          </a>
+        </div>
       </div>
-      <dl className="compatibility-list">
-        <div>
-          <dt>Native Library</dt>
-          <dd>Includes Auto-Archive and Debug Mode.</dd>
-          <dd className="version-list">{native.map(version => version.version).join(', ')}</dd>
-        </div>
-        <div>
-          <dt>Library menu</dt>
-          <dd>Downloads, bookmarks, history and recently closed tabs.</dd>
-          <dd className="version-list">{older.map(version => version.version).join(', ')}</dd>
-        </div>
-      </dl>
     </section>
   );
 }

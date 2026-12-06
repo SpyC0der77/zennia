@@ -8,6 +8,8 @@ Usage: node installer/cli.cjs <discover|install|remove|open> [options]
   --installation <folder>  Zen application folder
   --profile <folder>       Zen profile containing prefs.js
   --open                   Open Zen after a successful install
+  --hide-tooltips          Install with Zen's tab and button tooltips turned off
+  --show-tooltips          Install with tooltips turned back on
   --help                   Show this help
 
 Close Zen before install or remove. Install upgrades an existing installation
@@ -19,6 +21,10 @@ function parse(args){
   const arg=args[i];
   if(['--help','-h'].includes(arg))options.help=true;
   else if(arg==='--open')options.open=true;
+  else if(['--hide-tooltips','--show-tooltips'].includes(arg)){
+   if(options.tooltips!==undefined)throw new Error('Choose only one of --hide-tooltips and --show-tooltips.');
+   options.tooltips=arg==='--show-tooltips';
+  }
   else if(['--installation','--profile'].includes(arg)){
    if(!args[i+1]||args[i+1].startsWith('--'))throw new Error('Missing value for '+arg);
    const key=arg.slice(2);if(options[key])throw new Error('Repeated option '+arg);
@@ -30,6 +36,7 @@ function parse(args){
  if(options.help||!command)return {help:true};
  if(!['discover','install','remove','open'].includes(command))throw new Error('Unknown command '+command);
  if(options.open&&command!=='install')throw new Error('--open is only supported with install.');
+ if(options.tooltips!==undefined&&command!=='install')throw new Error('Tooltip options are only supported with install.');
  return {command,...options};
 }
 async function main(args,api={...engine,launch},write=console.log){
@@ -41,7 +48,8 @@ async function main(args,api={...engine,launch},write=console.log){
  const profile=options.profile||(info.profiles.length===1?info.profiles[0].path:null);
  if(!installation||!profile)throw new Error('Specify --installation and --profile where discovery has zero or multiple matches. Run discover to list folders.');
  if(options.command==='open'){await api.launch(installation,profile);write('Zen opened.');return;}
- write((await api[options.command](installation,profile)).message);
+ const settings=options.tooltips===undefined?[]:[{tooltips:options.tooltips}];
+ write((await api[options.command](installation,profile,...settings)).message);
  if(options.open){await api.launch(installation,profile);write('Zen opened.');}
 }
 if(require.main===module)main(process.argv.slice(2)).catch(error=>{console.error(error.message);process.exitCode=1;});

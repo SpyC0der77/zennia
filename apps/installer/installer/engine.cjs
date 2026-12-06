@@ -94,6 +94,15 @@ async function walk(folder,prefix='') {
   return out;
 }
 function prefLine(text,key) {return text.match(new RegExp('^user_pref\\("'+escape(key)+'",.*\\);\\r?$','m'))?.[0].replace(/\r$/,'')||'';}
+// Zennia's own browser preference for showing tooltips. The installer only sets its
+// starting value; Zennia settings change it later, so it is not a managed setting.
+const TOOLTIPS_PREF='zennia.tooltips';
+function readTooltips(prefs) {return !/^user_pref\("zennia\.tooltips",\s*false\);$/.test(prefLine(prefs,TOOLTIPS_PREF));}
+function writePref(prefs,key,value) {
+  const line=`user_pref(${JSON.stringify(key)}, ${JSON.stringify(value)});`,previous=prefLine(prefs,key);
+  if(previous)return prefs.replace(previous,()=>line);
+  return prefs+(prefs&&!prefs.endsWith('\n')?'\n':'')+line+'\n';
+}
 function writeError(error,file) {
   if(!['EACCES','EPERM'].includes(error.code))return error;
   const result=new Error(`Permission denied while writing to ${path.dirname(file)}. Zennia must write startup files into the Zen application folder. On Windows, close this installer and use Run as administrator, then select the same Zen installation and your original profile, or use a user-writable Zen installation. If access is still denied, check folder permissions and security software.`,{cause:error});
@@ -118,7 +127,8 @@ async function inspect(installation,profile) {
   const found=await findReceipt(target.profile);
   const receipt=found?JSON.parse(await fs.readFile(found.file,'utf8')):null;
   if(receipt&&(!eq(receipt.profile,target.profile)||!eq(receipt.resources,target.resources)))throw new Error('The receipt belongs to a different installation or profile.');
-  return {installedVersion:receipt?receipt.version||'Unknown':null,targetVersion:VERSION,
+  const prefs=await fs.readFile(path.join(target.profile,'prefs.js'),'utf8');
+  return {installedVersion:receipt?receipt.version||'Unknown':null,targetVersion:VERSION,tooltips:readTooltips(prefs),
     zenVersion:target.version,installerSupportsZen:SUPPORTED_VERSIONS.includes(target.version),
     ...(receipt&&found.names===NAMES?await pausedReason(target):{}),
     ...(receipt?.customFont?{customFont:receipt.customFont}:{}),
@@ -188,7 +198,8 @@ async function recoverInterruptedUpdate({profile, resources}) {
     },
   });
 }
-async function install(installation,profile,{payload=path.join(__dirname,'..','payload'),customFont,fontPreset,...options}={}) {
+async function install(installation,profile,{payload=path.join(__dirname,'..','payload'),customFont,fontPreset,tooltips,...options}={}) {
+  if(tooltips!==undefined&&typeof tooltips!=='boolean')throw new Error('Choose whether Zen shows tooltips.');
   const target=await validate(installation,profile,options);
   const root=path.join(target.profile,'chrome','zennia');
   let picked;
@@ -279,6 +290,9 @@ async function install(installation,profile,{payload=path.join(__dirname,'..','p
       if(await exists(file)&&file!==userPath)throw new Error('An existing file would be overwritten: '+file);
       receipt.files.push({path:file,before:file===userPath&&userBytes?userBytes.toString('base64'):null,installedHash:digest(bytes)});
     }
+    // The tooltip choice is written first: if it fails, nothing else has changed. It stays
+    // in prefs.js after removal like Zennia's other settings, so a reinstall keeps it.
+    if(tooltips!==undefined&&readTooltips(prefs)!==tooltips)await atomicWrite(path.join(target.profile,'prefs.js'),Buffer.from(writePref(prefs,TOOLTIPS_PREF,tooltips)));
     await atomicWrite(manifest,Buffer.from(JSON.stringify(receipt,null,2)));
     const changed=[];
     try {for(const [file,bytes] of writes){await atomicWrite(file,bytes);changed.push(file);}}
