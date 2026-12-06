@@ -176,6 +176,30 @@ test("setImage clears a stale flag and an item cannot overwrite store-owned fiel
   assert.equal(refreshed.imageVersion, 2);
 });
 
+test("queued live refreshes do not change an item converted to a snapshot", async () => {
+  const { store, io, notices } = await harness();
+  const easel = await store.create("Live");
+  const item = await store.addItem(easel.id, { kind: "live" }, PNG);
+  const conversion = store.updateItem(easel.id, item.id, { kind: "snapshot", stale: false });
+  const refresh = store.setImage(easel.id, item.id, new Uint8Array([9]), { requireLive: true });
+  const stale = store.updateItem(easel.id, item.id, { stale: true }, { requireLive: true });
+  await conversion;
+  notices.length = 0;
+  assert.equal(await refresh, null);
+  assert.equal(await stale, null);
+  const saved = (await store.get(easel.id)).items[0];
+  assert.equal(saved.kind, "snapshot");
+  assert.equal(saved.stale, false);
+  assert.equal(saved.imageVersion, item.imageVersion);
+  assert.deepEqual(io.files.get(store.imagePath(easel.id, item.id)), PNG);
+  assert.equal(io.files.has(store.imagePath(easel.id, item.id, 2)), false);
+  assert.deepEqual(notices, []);
+
+  await store.updateItem(easel.id, item.id, { kind: "live" });
+  assert.equal((await store.updateItem(easel.id, item.id, { stale: true }, { requireLive: true })).stale, true);
+  assert.equal((await store.setImage(easel.id, item.id, PNG, { requireLive: true })).stale, false);
+});
+
 test("updateItem and removeItem change only their item; removeItem deletes its PNG", async () => {
   const { store, io } = await harness();
   const easel = await store.create("Edit");

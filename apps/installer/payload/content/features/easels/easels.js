@@ -151,18 +151,16 @@ var ZenniaEasels = {
       return easel;
     }
 
-    // Snapshots the viewport as PNG bytes and crops the rectangle (CSS px, relative to the
-    // browser element). drawSnapshot takes a rect in viewport CSS px and a device scale, as
-    // ScreenshotsUtils and PageThumbs call it in Zen's omni.ja.
+    // Ask Gecko for the visible viewport, then map the browser-chrome selection into
+    // bitmap pixels. Page zoom is part of the bitmap's pixel density.
     async function capturePng(browser, rect) {
-      const context = browser.browsingContext?.currentWindowGlobal;
+      const browsingContext = browser.browsingContext;
+      const context = browsingContext?.currentWindowGlobal;
       if (!context) throw new Error("The page is not loaded");
       const view = viewportOf(browser);
-      const bitmap = await context.drawSnapshot(
-        new window.DOMRect(0, 0, view.w, view.h),
-        window.devicePixelRatio,
-        "white",
-      );
+      const sourceUrl = browser.currentURI.spec;
+      const sourceTitle = browser.contentTitle || sourceUrl;
+      const bitmap = await context.drawSnapshot(null, window.devicePixelRatio * browser.fullZoom, "white");
       try {
         const scaleX = bitmap.width / view.w;
         const scaleY = bitmap.height / view.h;
@@ -176,7 +174,11 @@ var ZenniaEasels = {
         canvas.getContext("2d").drawImage(bitmap, sx, sy, sw, sh, 0, 0, sw, sh);
         const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
         if (!blob) throw new Error("The capture could not be encoded as PNG");
-        return new Uint8Array(await blob.arrayBuffer());
+        const png = new Uint8Array(await blob.arrayBuffer());
+        if (browsingContext.currentWindowGlobal !== context) {
+          throw new Error("The tab navigated during capture");
+        }
+        return { png, sourceUrl, sourceTitle };
       } finally {
         bitmap.close?.();
       }
@@ -397,19 +399,18 @@ var ZenniaEasels = {
         };
         // Choosing an easel ends capture mode at once, as in Arc; the snapshot reads the page itself.
         if (overlay === session) closeCapture();
-        const png = await capturePng(browser, region);
+        const { png, sourceUrl, sourceTitle } = await capturePng(browser, region);
         const easel = await store().get(easelId);
         const step = 24 * ((easel?.items.length ?? 0) % 10);
         const width = Math.min(MAX_ITEM_WIDTH, region.w);
-        const uri = browser.currentURI.spec;
         await store().addItem(easelId, {
           kind,
           x: FIRST_ITEM.x + step,
           y: FIRST_ITEM.y + step,
           w: width,
           h: Math.round((width * region.h) / region.w) + CAPTION_H,
-          sourceUrl: uri,
-          sourceTitle: browser.contentTitle || uri,
+          sourceUrl,
+          sourceTitle,
           region,
         }, png);
         await store().setLastUsed(easelId);
@@ -495,7 +496,7 @@ var ZenniaEasels = {
         try {
           const tab = tabFor(item.sourceUrl);
           if (!tab) {
-            if (!item.stale) await store().updateItem(easelId, item.id, { stale: true });
+            if (!item.stale) await store().updateItem(easelId, item.id, { stale: true }, { requireLive: true });
             continue;
           }
           if (tab.hasAttribute("pending") || !tab.linkedPanel) continue;
@@ -508,7 +509,8 @@ var ZenniaEasels = {
             w: (r.w * view.w) / r.viewportW,
             h: (r.h * view.h) / r.viewportH,
           };
-          await store().setImage(easelId, item.id, await capturePng(browser, crop));
+          const capture = await capturePng(browser, crop);
+          await store().setImage(easelId, item.id, capture.png, { requireLive: true });
         } catch (error) {
           console.error("[Zennia] Could not refresh a live capture", error);
         }

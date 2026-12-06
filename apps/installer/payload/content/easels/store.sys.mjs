@@ -178,10 +178,10 @@ export function createEaselStore({
       });
     },
 
-    updateItem(easelId, itemId, patch = {}) {
+    updateItem(easelId, itemId, patch = {}, { requireLive = false } = {}) {
       return mutate((data) => {
         const found = findItem(data, easelId, itemId);
-        if (!found) return null;
+        if (!found || (requireLive && found.item.kind !== "live")) return null;
         Object.assign(found.item, pick(patch));
         touch(found.easel);
         return { result: clone(found.item), easelId };
@@ -202,10 +202,10 @@ export function createEaselStore({
       });
     },
 
-    setImage(easelId, itemId, png) {
+    setImage(easelId, itemId, png, { requireLive = false } = {}) {
       return mutate(async (data) => {
         const found = findItem(data, easelId, itemId);
-        if (!found) return null;
+        if (!found || (requireLive && found.item.kind !== "live")) return null;
         const previousPath = imagePath(easelId, itemId, found.item.imageFileVersion);
         const version = (found.item.imageVersion ?? 0) + 1;
         // Keep the current image intact until the index points to the replacement.
