@@ -23,3 +23,11 @@ DevTools exists to inspect and debug web pages, so Zennia treats it as part of t
 ## 4. Anything outside the browser stays scoped to the browser
 
 Some features need to reach past the browser window: fonts, window behavior, installed files, startup flags, update settings. Those changes apply to the selected Zen installation and profile and nothing else. Zennia does not install fonts system-wide, change operating system settings, touch other browsers or profiles, or change the default browser. Removing Zennia through the installer returns that Zen installation and profile to how they were.
+
+## 5. Build on Zen, don't replace it
+
+Zennia is a layer of CSS and JavaScript on top of Zen. It does not fork Zen or replace the browser engine. When Zen already has a feature, Zennia restyles Zen's version instead of writing its own. The tabs are Zen's tabs and the downloads view is the browser's downloads view. A new feature that would reimplement something Zen already does needs a strong reason, and "it's easier to style" is not one.
+
+## 6. Installing and removing must be safe
+
+Users trust Zennia with the browser they use every day. The installer never deletes or changes history, cookies, saved tabs or other browsing data. It records what it installed, refuses to overwrite files the user has edited, and never closes Zen by itself. Removal always works through the same checks. No change to Zennia may weaken or bypass those checks.
