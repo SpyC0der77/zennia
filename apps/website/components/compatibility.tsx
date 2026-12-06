@@ -46,33 +46,76 @@ function Note({ children }: { children: React.ReactNode }) {
   return <p className="mt-auto border-l-2 border-hero pl-[10px] text-[12.5px] text-black/70">{children}</p>;
 }
 
-const has = (category: string) => (v: ZenVersion) => !v.unavailable.includes(category);
+type Support = 'yes' | 'zen' | 'zennia';
 
-/** One row per feature that differs between Zen releases, read from the version files. */
-const FEATURES: [label: string, supported: (v: ZenVersion) => boolean][] = [
-  ['Library panel', v => v.library === 'native'],
-  ['Library menu (Downloads, Bookmarks, History)', v => v.library === 'menu'],
-  ['Auto-Archive', v => v.archive],
-  ['Debug Mode', v => v.debugMode],
-  ['Library space backgrounds', v => v.library === 'native' && has('library space background')(v)],
-  ['Sidebar gutter resizing', has('sidebar resize state')],
-  ['Accent button colors', has('accent button colors')],
-  ['Color editor window', has('color editor window')],
-  ['Scroll-to-tab button', has('scroll-to-selected-tab control')],
-  ['Split view spacing', has('Split view spacing')],
-  ['Little Zen', has('Little Zen')],
+/**
+ * One row per feature that differs between Zen releases, read from the version files.
+ * `zen` lists the version file's "unavailable" areas (Zen internals a release lacks)
+ * that the feature needs. A missing feature is Zen's gap when that release lacks one
+ * of them, and Zennia's otherwise.
+ */
+const FEATURES: { label: string; supported: (v: ZenVersion) => boolean; zen: string[] }[] = [
+  { label: 'Library panel', supported: v => v.library === 'native', zen: ['native library'] },
+  { label: 'Auto-Archive', supported: v => v.archive, zen: ['native library', 'archive'] },
+  { label: 'Debug Mode', supported: v => v.debugMode, zen: ['native library', 'debug mode fixtures'] },
+  { label: 'Library space backgrounds', supported: v => v.library === 'native', zen: ['native library', 'library space background'] },
+  { label: 'Sidebar gutter resizing', supported: () => true, zen: ['sidebar resize state'] },
+  { label: 'Accent button colors', supported: () => true, zen: ['accent button colors'] },
+  { label: 'Color editor window', supported: () => true, zen: ['color editor window'] },
+  { label: 'Scroll-to-tab button', supported: () => true, zen: ['scroll-to-selected-tab control'] },
+  { label: 'Split view spacing', supported: () => true, zen: ['Split view spacing'] },
+  { label: 'Little Zen', supported: () => true, zen: ['Little Zen'] },
 ];
 
-/** Consecutive releases that support exactly the same features share a column. */
+function support(feature: (typeof FEATURES)[number], v: ZenVersion): Support {
+  if (feature.zen.some(area => v.unavailable.includes(area))) return 'zen';
+  return feature.supported(v) ? 'yes' : 'zennia';
+}
+
+/** Consecutive releases with the same support for every feature share a column. */
 function featureGroups(versions: ZenVersion[]) {
-  const groups: { versions: ZenVersion[]; supported: boolean[] }[] = [];
+  const groups: { versions: ZenVersion[]; support: Support[] }[] = [];
   for (const v of versions) {
-    const supported = FEATURES.map(([, test]) => test(v));
+    const cells = FEATURES.map(feature => support(feature, v));
     const last = groups[groups.length - 1];
-    if (last && last.supported.every((value, i) => value === supported[i])) last.versions.push(v);
-    else groups.push({ versions: [v], supported });
+    if (last && last.support.every((value, i) => value === cells[i])) last.versions.push(v);
+    else groups.push({ versions: [v], support: cells });
   }
   return groups;
+}
+
+/** Marks a feature the Zen release itself does not have. */
+function ZenGap() {
+  return (
+    <span className="inline-block rounded-[4px] border border-black/25 px-[5px] py-[1px] font-mono text-[10px] leading-[1.3] tracking-[0.06em] text-black/55 uppercase">
+      Zen
+    </span>
+  );
+}
+
+function Cell({ value }: { value: Support }) {
+  if (value === 'yes')
+    return (
+      <>
+        <Check size={16} strokeWidth={2.5} className="inline-block text-ink" />
+        <span className="sr-only">Supported</span>
+      </>
+    );
+  if (value === 'zen')
+    return (
+      <span title="This Zen release does not have it">
+        <ZenGap />
+        <span className="sr-only">Not in this Zen release</span>
+      </span>
+    );
+  return (
+    <span title="Zennia does not support it on this release">
+      <span className="font-mono text-[12.5px] text-black/35" aria-hidden>
+        —
+      </span>
+      <span className="sr-only">Not supported by Zennia</span>
+    </span>
+  );
 }
 
 function FeatureTable({ versions }: { versions: ZenVersion[] }) {
@@ -98,24 +141,12 @@ function FeatureTable({ versions }: { versions: ZenVersion[] }) {
           </tr>
         </thead>
         <tbody>
-          {FEATURES.map(([label], row) => (
+          {FEATURES.map(({ label }, row) => (
             <tr key={label} className="border-b border-black/10 last:border-0">
               <td className="py-[10px] pr-[12px] text-black/80">{label}</td>
               {groups.map(group => (
                 <td key={group.versions[0].version} className="px-[8px] py-[10px] text-center">
-                  {group.supported[row] ? (
-                    <>
-                      <Check size={16} strokeWidth={2.5} className="inline-block text-ink" />
-                      <span className="sr-only">Supported</span>
-                    </>
-                  ) : (
-                    <>
-                      <span className="font-mono text-[12.5px] text-black/25" aria-hidden>
-                        —
-                      </span>
-                      <span className="sr-only">Not supported</span>
-                    </>
-                  )}
+                  <Cell value={group.support[row]} />
                 </td>
               ))}
             </tr>
@@ -248,7 +279,23 @@ export function Compatibility({ versions }: { versions: ZenVersion[] }) {
 
           <Card title="Features by release" badge="From version files" className="md:col-span-2 lg:col-span-4">
             <FeatureTable versions={versions} />
-            <Note>Each column groups the releases that support exactly the same features. The table is built from the version files, so it changes when they do.</Note>
+            <ul className="flex flex-wrap gap-x-[22px] gap-y-[8px] text-[12.5px] text-black/70">
+              <li className="flex items-center gap-[8px]">
+                <Check size={14} strokeWidth={2.5} className="text-ink" />
+                Supported
+              </li>
+              <li className="flex items-center gap-[8px]">
+                <ZenGap />
+                This Zen release does not have it
+              </li>
+              <li className="flex items-center gap-[8px]">
+                <span className="font-mono text-black/35" aria-hidden>
+                  —
+                </span>
+                Zennia does not support it here yet
+              </li>
+            </ul>
+            <Note>Each column groups the releases with the same support for every feature. The table is built from the version files, so it changes when they do.</Note>
           </Card>
         </div>
 
