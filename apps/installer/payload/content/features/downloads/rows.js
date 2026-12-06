@@ -53,7 +53,7 @@ var ZenniaDownloadRows = {
         const state = JSON.stringify([
           download.target.path, download.succeeded, download.stopped,
           download.hasPartialData, !!download.error, download.hasProgress,
-          download.hasBlockedData, !!download.error?.becauseBlocked,
+          download.hasBlockedData, !!download.error?.becauseBlocked, download.blockedDownloadsCount,
         ]);
         const cached = previous.get(download);
         if (cached?.state === state) {
