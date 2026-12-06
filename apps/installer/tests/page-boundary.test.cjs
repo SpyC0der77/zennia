@@ -52,13 +52,16 @@ const outsideBrackets=text=>{let depth=0,out='';
  return out;};
 // A `*` is a catch-all unless an id or class before it, in the selector itself rather than inside
 // :not(), :is() or an attribute value, confines it to one element's children
-// (`#zen-site-data-addons > *`).
+// (`#zen-site-data-addons > *`). The browser window's root is no confinement: a class or id on it
+// still reaches every element.
 const catchAll=part=>{const star=part.search(/(^|[\s(>+~])\*(?![\w-])/);
- return star>=0&&!/[#.][\w-]/.test(outsideBrackets(part.slice(0,star)));};
+ const scope=outsideBrackets(part.slice(0,star)).replace(/^\s*(?::root|#main-window|html)[^\s>+~]*/,'');
+ return star>=0&&!/[#.][\w-]/.test(scope);};
 
 test('the catch-all check sees through pseudo-classes and attribute values',()=>{
  for(const selector of [':root[data-zennia] *',':root[data-zennia]:not(.exempt) *',':root[data-zennia]:not(#x) *',
-  ':root[data-zennia]:not(:is(.exempt)) *',':root[data-zennia]:is(.a, :root) *',':root[data-x=".a"] *'])
+  ':root[data-zennia]:not(:is(.exempt)) *',':root[data-zennia]:is(.a, :root) *',':root[data-x=".a"] *',
+  ':root[data-zennia].exempt *','#main-window *',':root#main-window.a > *'])
   assert.equal(topLevelParts(selector).some(catchAll),true,selector);
  for(const selector of [':root[data-zennia] #zen-site-data-addons :is(#a, .b) > *','.zennia-row > *',':root[data-zennia] tab'])
   assert.equal(topLevelParts(selector).some(catchAll),false,selector);
