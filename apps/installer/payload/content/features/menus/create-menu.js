@@ -1,12 +1,18 @@
 /* Create-menu labels and commands, plus styles inside native popup shadow roots. */
 var ZenniaMenus = {
   // Popups the browser draws for a web page: a select's dropdown, form autocomplete, the date
-  // picker and form-validation bubbles. They take the page's font and color scheme, so Zennia
-  // never themes them. Firefox copies a page's color scheme onto such a popup inline, which
-  // also catches page popups this list does not name yet.
-  PAGE_POPUPS: ["ContentSelectDropdownPopup", "PopupAutoComplete", "DateTimePickerPanel", "invalid-form-popup"],
+  // picker, form-validation bubbles, the paste prompt for a site's clipboard read and the
+  // tooltip for a page's title text. Zennia never themes them: they get [zennia-page-popup]
+  // instead, which keeps Zennia's font out too. Firefox copies a page's color scheme onto such
+  // a popup inline, which also catches page popups this list does not name yet.
+  PAGE_POPUPS: [
+    "ContentSelectDropdownPopup", "PopupAutoComplete", "DateTimePickerPanel",
+    "invalid-form-popup", "clipboardReadPasteMenuPopup", "remoteBrowserTooltip",
+  ],
   belongsToPage(popup) {
     return ZenniaMenus.PAGE_POPUPS.includes(popup.id) ||
+      // The shared HTML tooltip shows a page's title text when it carries contenttooltip.
+      (popup.id === "aHTMLTooltip" && !!popup.hasAttribute?.("contenttooltip")) ||
       !!popup.closest?.("#ContentSelectDropdown") ||
       !!popup.style?.colorScheme;
   },
@@ -17,6 +23,11 @@ var ZenniaMenus = {
     const cleanups = [];
     const styledPopups = new Set();
     const markedPopups = new Set();
+    const mark = (popup, name, on) => {
+      if (popup.hasAttribute(name) === on) return;
+      popup.toggleAttribute(name, on);
+      if (on) markedPopups.add(popup);
+    };
     const appMenu = document.getElementById("appMenu-popup");
     const insetAppMenu = () => {
       const rect = appMenu.getBoundingClientRect();
@@ -141,14 +152,18 @@ var ZenniaMenus = {
       );
     }
     // Zennia themes a popup only after marking it [zennia-menu] here. It marks the browser's
-    // own menus and panels as they open, and never a popup the browser draws for a web page.
+    // own menus and panels as they open. A popup the browser draws for a web page gets
+    // [zennia-page-popup] instead, checked on every opening because a tooltip can serve both.
+    // It runs again after the popup's own handlers: the shared tooltip learns it shows page text
+    // (contenttooltip) only there.
     function styleNativePopup(event) {
       const popup = event.target;
-      if (!popup.matches?.("panel, menupopup") || ZenniaMenus.belongsToPage(popup)) return;
-      if (!popup.hasAttribute("zennia-menu")) {
-        popup.setAttribute("zennia-menu", "");
-        markedPopups.add(popup);
-      }
+      if (!popup.matches?.("panel, menupopup, tooltip")) return;
+      const page = ZenniaMenus.belongsToPage(popup);
+      mark(popup, "zennia-page-popup", page);
+      const menu = !page && popup.matches("panel, menupopup");
+      mark(popup, "zennia-menu", menu);
+      if (!menu) return;
       // Native menu internals have their own stylesheet and override ::part rules.
       if (!popup.shadowRoot || popup.shadowRoot.querySelector("[data-zennia-menu-style]")) return;
       const link = document.createElementNS(HTML, "link");
@@ -159,11 +174,16 @@ var ZenniaMenus = {
       styledPopups.add(link);
     }
     document.addEventListener("popupshowing", styleNativePopup, true);
+    document.addEventListener("popupshowing", styleNativePopup);
 
     return {
       destroy() {
         document.removeEventListener("popupshowing", styleNativePopup, true);
-        for (const popup of markedPopups) popup.removeAttribute("zennia-menu");
+        document.removeEventListener("popupshowing", styleNativePopup);
+        for (const popup of markedPopups) {
+          popup.removeAttribute("zennia-menu");
+          popup.removeAttribute("zennia-page-popup");
+        }
         markedPopups.clear();
         for (const cleanup of cleanups.reverse()) cleanup();
         for (const link of styledPopups) link.remove();

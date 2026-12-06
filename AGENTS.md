@@ -66,12 +66,12 @@ An installer failure does not require stopping the whole task. Continue safe rea
 Zennia themes the browser. It must never change how a website, or anything the browser shows on a website's behalf, looks. Several of those things are elements in the browser window, so a broad selector reaches them even though no stylesheet targets a website:
 
 - The `<browser>` element that displays the page. Firefox sets its `color-scheme` from the Website appearance setting, and every site reads `prefers-color-scheme` from it. Overriding it forces sites into Zennia's light or dark mode.
-- Popups the browser draws for a page: a `<select>` dropdown (`#ContentSelectDropdown`), form autocomplete (`#PopupAutoComplete`), the date picker (`#DateTimePickerPanel`, document `datetimepicker.xhtml`) and form-validation bubbles (`#invalid-form-popup`). Firefox copies the page's font or color scheme onto them.
+- Popups the browser draws for a page: a `<select>` dropdown (`#ContentSelectDropdown`), form autocomplete (`#PopupAutoComplete`), the date picker (`#DateTimePickerPanel`, document `datetimepicker.xhtml`), form-validation bubbles (`#invalid-form-popup`), the paste prompt for a site's clipboard read (`#clipboardReadPasteMenuPopup`) and the tooltip for a page's title text (`#remoteBrowserTooltip`, `#aHTMLTooltip[contenttooltip]`). Firefox gives them the page's font or color scheme.
 
 Rules:
 
 - No catch-all selectors in the browser window: no `*` rule for `color-scheme` or colors, and no bare `menupopup`, `panel` or `browser` selector. Set Zennia's color mode on `:root`, and name each browser surface that needs it explicitly (see the surface list in `shared/palette.css`).
-- Theme popups only through the `[zennia-menu]` attribute. `features/menus/create-menu.js` adds it to the browser's own menus and panels as they open, and `ZenniaMenus.belongsToPage()` keeps it off page popups. Add a newly found page popup there, not as a `:not(...)` exception in CSS.
+- Theme popups only through the `[zennia-menu]` attribute. `features/menus/create-menu.js` adds it to the browser's own menus and panels as they open. Popups for which `ZenniaMenus.belongsToPage()` is true get `[zennia-page-popup]` instead, which keeps Zennia's font out of them. Add a newly found page popup to that function, never as a CSS rule or `:not(...)` exception that names its id.
 - Leave code and monospace text alone. Zennia's font applies to browser interface text and Firefox's own pages, never to DevTools code, web pages or page popups.
 - `apps/installer/tests/page-boundary.test.cjs` enforces this. Do not weaken it to make a change pass. Fix the selector instead.
 - Before shipping a style change that touches popups, color scheme or fonts, open a dark local test page on the development instance with Website appearance set to Light, then check a `<select>` dropdown, a `<datalist>` and a form-validation bubble.

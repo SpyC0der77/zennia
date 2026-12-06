@@ -34,6 +34,9 @@
     --zen-big-shadow: 0 1px 6px #44375038 !important;
     --zen-element-separation: 10px !important;
     color-scheme: light !important;
+    /* Firefox and Zen give the find bar, Customize Toolbar, Zen's library and selected tabs
+       this scheme; it follows Zennia's mode. */
+    --toolbar-color-scheme: light !important;
   }
   /* Workspace content must follow Zennia's palette in light and dark mode. */
   :root[data-zennia] zen-workspace {
@@ -87,7 +90,10 @@
   }
   /* Zen's chrome media query follows its selected theme, including system mode.
      Native surfaces must not retain an independent light color scheme. */
-  :root[data-zennia][data-zennia-color-mode="dark"] { color-scheme: dark !important; }
+  :root[data-zennia][data-zennia-color-mode="dark"] {
+    color-scheme: dark !important;
+    --toolbar-color-scheme: dark !important;
+  }
   :root[data-zennia][data-zennia-color-mode="dark"] zen-workspace {
     color: var(--zennia-text) !important;
     --toolbarbutton-icon-fill: var(--zennia-text) !important;
@@ -132,8 +138,13 @@
   :root[data-zennia] #zen-appcontent-navbar-wrapper {
     background: var(--zennia-surface) !important;
     color: var(--zennia-text) !important;
-    /* Zen gives these surfaces its own theme's scheme; they follow Zennia's mode instead.
-       The web pages inside keep Firefox's browser[type="content"] rule (Website appearance). */
+  }
+  /* Zen gives these surfaces its own theme's scheme; they follow Zennia's mode instead.
+     The web pages inside keep Firefox's browser[type="content"] rule (Website appearance). */
+  :root[data-zennia] :is(#zen-main-app-wrapper, #browser, #zen-browser-background, #zen-toolbar-background,
+    #zen-appcontent-wrapper, #zen-tabbox-wrapper, #navigator-toolbox, #titlebar, .zen-toolbar-background,
+    #zen-appcontent-navbar-wrapper, .zen-browser-generic-background, #urlbar[breakout-extend],
+    #zen-toast-container) {
     color-scheme: inherit !important;
   }
   :root[data-zennia] .zen-browser-grain,

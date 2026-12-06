@@ -16,8 +16,9 @@ const cssFiles=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(entry=>{
  return entry.isDirectory()?cssFiles(full):entry.name.endsWith('.css')?[full]:[];
 });
 
-// Every style rule as {file, selector, body}, nesting resolved only as far as the tests need:
-// a nested rule's selector is checked on its own, and its parent's selector is checked separately.
+// Every style rule as {file, selector, body}. A nested rule's selector is checked on its own and
+// its parent's separately. Declarations inside a conditional block nested in a style rule
+// (`* { @media (...) { color-scheme: dark } }`) count as the enclosing rule's.
 function rules(file){
  const text=fs.readFileSync(file,'utf8').replace(/\/\*[\s\S]*?\*\//g,'');
  const out=[];const stack=[];let start=0;
@@ -28,7 +29,9 @@ function rules(file){
   else if(ch===';'){start=i+1;}
   else if(ch==='}'){
    const block=stack.pop();start=i+1;
-   if(block&&!block.prelude.startsWith('@'))out.push({file:path.relative(PAYLOAD,file),selector:block.prelude,body:text.slice(block.open+1,i)});
+   if(!block)continue;
+   const owner=block.prelude.startsWith('@')?[...stack].reverse().find(b=>!b.prelude.startsWith('@')):block;
+   if(owner)out.push({file:path.relative(PAYLOAD,file),selector:owner.prelude,body:text.slice(block.open+1,i)});
   }
  }
  return out;
@@ -63,13 +66,33 @@ test('popups are themed only after Zennia marks them [zennia-menu]',()=>{
   'Generic menupopup/panel selectors also match popups the browser draws for web pages. Use [zennia-menu] or a specific browser popup id.');
 });
 
-test('the popup marker never marks a popup the browser draws for a web page',()=>{
+const ZenniaMenus=(()=>{
  const context={};
  vm.runInNewContext(fs.readFileSync(path.join(PAYLOAD,'content/features/menus/create-menu.js'),'utf8')+';this.ZenniaMenus=ZenniaMenus;',context);
- const {ZenniaMenus}=context;
- const popup=(id,{colorScheme='',inSelect=false}={})=>({id,style:{colorScheme},closest:sel=>inSelect&&sel==='#ContentSelectDropdown'?{}:null});
- for(const id of ['ContentSelectDropdownPopup','PopupAutoComplete','DateTimePickerPanel','invalid-form-popup'])
+ return context.ZenniaMenus;
+})();
+
+test('no rule styles a page popup directly',()=>{
+ const offenders=browserWindowRules.filter(rule=>{
+  if(/#aHTMLTooltip\[contenttooltip\]/.test(rule.selector))return true;
+  if([...ZenniaMenus.PAGE_POPUPS,'ContentSelectDropdown'].some(id=>new RegExp(`#${id}(?![\\w-])`).test(rule.selector)))return true;
+  // [zennia-page-popup] marks page popups only so Zennia's font can stay out of them.
+  return /\[zennia-page-popup\]/.test(rule.selector.replace(/:not\([^()]*\[zennia-page-popup\][^()]*\)/g,''))&&
+   ownDeclarations(rule.body).split(';').map(d=>d.trim()).filter(Boolean).some(d=>!/^font(-size|-synthesis)?\s*:/.test(d));
+ });
+ assert.deepEqual(offenders.map(r=>`${r.file}: ${r.selector}`),[],
+  "Page popups keep the page's styling. Change ZenniaMenus.belongsToPage() instead of styling them.");
+});
+
+test('the popup marker never marks a popup the browser draws for a web page',()=>{
+ const popup=(id,{colorScheme='',inSelect=false,contenttooltip=false}={})=>({id,style:{colorScheme},
+  hasAttribute:name=>name==='contenttooltip'&&contenttooltip,
+  closest:sel=>inSelect&&sel==='#ContentSelectDropdown'?{}:null});
+ for(const id of ['ContentSelectDropdownPopup','PopupAutoComplete','DateTimePickerPanel','invalid-form-popup',
+  'clipboardReadPasteMenuPopup','remoteBrowserTooltip'])
   assert.equal(ZenniaMenus.belongsToPage(popup(id)),true,id);
+ assert.equal(ZenniaMenus.belongsToPage(popup('aHTMLTooltip',{contenttooltip:true})),true,'page title tooltip');
+ assert.equal(ZenniaMenus.belongsToPage(popup('aHTMLTooltip')),false,'browser tooltip');
  assert.equal(ZenniaMenus.belongsToPage(popup('',{inSelect:true})),true,'anything inside a page select');
  assert.equal(ZenniaMenus.belongsToPage(popup('some-future-page-popup',{colorScheme:'dark'})),true,
   'Firefox copies the page color scheme onto page popups inline');
