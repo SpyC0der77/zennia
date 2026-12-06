@@ -16,8 +16,11 @@ function load(file, name) {
 function clock() {
   let next = 0;
   const timers = new Map();
+  const attributes = new Set();
   return {
     timers,
+    document: { documentElement: { hasAttribute: (name) => attributes.has(name) } },
+    attributes,
     matchMedia: () => ({ matches: false }),
     setTimeout(fn) {
       timers.set(++next, fn);
@@ -106,6 +109,22 @@ test("reduced motion skips visual animation but leaves nonvisual feedback timers
   );
   motion.later(() => {}, 1);
   assert.equal(window.timers.size, 1);
+  motion.destroy();
+});
+test("Zennia's Reduce animations switch skips animation like the system setting", async () => {
+  const window = clock();
+  window.attributes.add("data-zennia-reduced-motion");
+  const motion = load("shared/motion.js", "ZenniaMotion").install(window);
+  assert.equal(motion.reduced(), true);
+  await motion.animate(
+    {
+      animate() {
+        throw Error("animation should be skipped");
+      },
+    },
+    [],
+    {},
+  );
   motion.destroy();
 });
 function widthFixture(prefs) {

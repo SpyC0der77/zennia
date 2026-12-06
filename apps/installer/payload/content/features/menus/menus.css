@@ -162,7 +162,8 @@
     color: var(--zennia-text) !important;
     /* It grows out of the folder, from the edge nearest the sidebar. */
     transform-origin: left center;
-    :root[zen-right-side="true"] & {
+    /* & sits under :root, so match the root as an ancestor instead of prefixing it. */
+    &:is(:root[zen-right-side="true"] *) {
       transform-origin: right center;
     }
 

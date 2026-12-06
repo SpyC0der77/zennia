@@ -12,12 +12,12 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  light-dark(white, #39333f)-space: nowrap;
+  white-space: nowrap;
 }
 :root[data-zennia] .urlbarView-dynamic-zennia-command-hint {
   font-size: 12px;
   color: light-dark(#54485e, #e4d2f5);
-  light-dark(white, #39333f)-space: nowrap;
+  white-space: nowrap;
   flex: 0 0 auto;
 }
 :root[data-zennia]

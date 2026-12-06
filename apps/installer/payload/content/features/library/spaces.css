@@ -10,7 +10,7 @@
   /* Separate the space list from the surrounding library canvas. */
   :root[data-zennia] .zen-library-space {
     background: var(--zennia-popup-group, light-dark(#ece7ef, #35303e)) !important;
-    border: 1px solid #44375038 !important;
+    border: 1px solid light-dark(#44375038, #f0edf338) !important;
   }
   :root[data-zennia] .zen-library-space-background {
     opacity: 0.25 !important;

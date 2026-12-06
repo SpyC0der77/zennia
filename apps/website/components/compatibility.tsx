@@ -213,7 +213,7 @@ export function Compatibility({ versions }: { versions: ZenVersion[] }) {
                 </tbody>
               </table>
             </div>
-            <Note>Releases before Zen&apos;s native library get a menu with Downloads, Bookmarks, History and recently closed tabs instead.</Note>
+            <Note>Releases before Zen&apos;s native library get a menu with Downloads, Bookmarks, History, Zennia Settings and recently closed tabs instead.</Note>
           </Card>
 
           <Card title="Every feature">

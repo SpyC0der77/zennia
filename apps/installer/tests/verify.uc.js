@@ -163,6 +163,7 @@
     check(Math.abs(document.getElementById('zennia-navigation-controls').getBoundingClientRect().left-navBefore.left)<1,'toggle side changes preserve navigation position');
     check(document.querySelectorAll('#zennia-sidebar-toggle').length===1&&['zen-toggle-compact-mode','zen-expand-sidebar-button'].every(id=>!document.getElementById(id)||getComputedStyle(document.getElementById(id)).display==='none'),'one visible sidebar toggle');
     check(nativeLibrary?typeof nativeLibrary.constructor.animateProgress==='function':!!document.getElementById('zennia-legacy-library'),'functional library or native fallback menu available');
+    check(!!document.getElementById('zennia-settings-dialog'),'Zennia settings are built on every Zen version');
     check(['zen-library-button','library-button','downloads-button'].every(id=>!document.getElementById(id)||getComputedStyle(document.getElementById(id)).display==='none'),'duplicate native library and downloads buttons hidden');
     const translucentFrame=matchMedia('(-moz-platform: macos), (-moz-platform: windows)').matches;
     const expectedFrameColor=id=>translucentFrame?(id==='zen-browser-background'?'color(srgb 0.807843 0.780392 0.831373 / 0.7)':'rgba(0, 0, 0, 0)'):'rgb(206, 199, 212)';
@@ -196,6 +197,7 @@
     gift.doCommand();
     if(nativeLibrary)check(nativeLibrary.style.transform==='translateX(-100%)','library is positioned offscreen before its first visible frame');
     await until(()=>libraryAt(true));
+    if(!nativeLibrary)check([...document.getElementById('zennia-legacy-library').querySelectorAll('menuitem')].some(item=>item.getAttribute('label')==='Zennia Settings'),'legacy library menu opens Zennia Settings');
     check(Zennia.diagnostics().rail&&!Zennia.diagnostics().popup,'gift click opens native library and hides hover menu');
     gift.doCommand();await until(()=>libraryAt(false));check(!Zennia.diagnostics().rail,'gift click closes native library');
     await DownloadsPanel.showPanel();check(Zennia.diagnostics().popup,'native download panel requests use the Zennia download menu');Zennia.hideDownloads();

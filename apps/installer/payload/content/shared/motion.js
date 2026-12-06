@@ -1,10 +1,12 @@
-/* Timers and animations owned by one feature. Reduced motion skips animation, not the action. */
+/* Timers and animations owned by one feature. Reduced motion (the system setting or
+   Zennia's own Reduce animations switch) skips animation, not the action. */
 var ZenniaMotion = {
   install(window, dependencies = {}) {
     let destroyed = false;
     const timers = new Set(),
       animations = new Set();
     const reduced = () =>
+      window.document.documentElement.hasAttribute("data-zennia-reduced-motion") ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const later = (fn, ms) => {
       if (destroyed) return 0;

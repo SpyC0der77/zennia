@@ -24,7 +24,7 @@
   }
   .zennia button:hover,
   button.zennia:hover {
-    background: #14141418;
+    background: light-dark(#14141418, #ffffff1a);
   }
   .zennia button:disabled {
     opacity: 0.4;

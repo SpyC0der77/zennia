@@ -128,6 +128,10 @@ button {
 button:hover { background: var(--hover); }
 button:hover:active { background: var(--active); }
 button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+:root[data-zennia-reduced-motion] button { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  button { transition: none; }
+}
 button:disabled { opacity: .45; cursor: default; background: var(--control); }
 button.zennia-primary { background: var(--text); color: var(--surface); }
 button.zennia-primary:hover { background: color-mix(in srgb, var(--text), var(--surface) 15%); }

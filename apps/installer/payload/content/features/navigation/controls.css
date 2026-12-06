@@ -102,7 +102,7 @@
   }
   #zennia-navigation-controls
     > #PanelUI-menu-button:hover {
-    background: #14141418 !important;
+    background: light-dark(#14141418, #ffffff1a) !important;
   }
   #zennia-navigation-controls
     > #PanelUI-menu-button:focus-visible {

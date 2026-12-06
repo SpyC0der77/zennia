@@ -57,12 +57,6 @@
     from { opacity: 0; transform: scale(0.97); }
     to { opacity: 1; transform: none; }
   }
-  /* Exit runs while the attribute is present; the JS fallback close guards
-     against a missing animationend (for example reduced motion). */
-  #zennia-settings-dialog[data-zennia-closing] { animation: zennia-settings-close 140ms ease both; }
-  #zennia-settings-dialog[data-zennia-closing]::backdrop { animation: zennia-veil-out 140ms ease both; }
-  @keyframes zennia-settings-close { to { opacity: 0; transform: scale(0.97); } }
-  @keyframes zennia-veil-out { to { opacity: 0; } }
   /* Until the settings window is revealed (library.js), nothing transitions or
      animates: its first visible frame already has the final colours and layout. */
   #zennia-settings-dialog[data-zennia-opening],
@@ -196,7 +190,9 @@
   }
   #zennia-settings-dialog .zennia-settings-footer:not(:has(> :not([hidden]))) { display: none; }
   #zennia-settings-dialog .zennia-settings-panel[hidden] { display: none !important; }
+  /* Panels take focus so keyboard users can scroll them; show it only for the keyboard. */
   #zennia-settings-dialog .zennia-settings-panel:focus { outline: none; }
+  #zennia-settings-dialog .zennia-settings-panel:focus-visible { outline: 2px solid var(--set-focus); outline-offset: 2px; border-radius: 12px; }
 
   /* One bordered list per group, rows divided by inset hairlines. */
   #zennia-settings-dialog .zennia-settings-group {
@@ -607,6 +603,17 @@
     #zennia-settings-dialog .zennia-settings-body { padding-inline: 16px; }
     #zennia-settings-dialog .zennia-settings-tabs button { min-width: 56px; }
   }
+  /* The system setting and Zennia's Reduce animations switch both stop motion here. */
+  #zennia-settings-dialog[data-zennia-reduced-motion],
+  #zennia-settings-dialog[data-zennia-reduced-motion] * {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+  #zennia-settings-dialog[data-zennia-reduced-motion][open],
+  #zennia-settings-dialog[data-zennia-reduced-motion] .zennia-segment-thumb {
+    animation: none !important;
+    transition: none !important;
+  }
   @media (prefers-reduced-motion: reduce) {
     #zennia-settings-dialog,
     #zennia-settings-dialog * {
@@ -614,8 +621,6 @@
       transition-duration: 0.001ms !important;
     }
     #zennia-settings-dialog[open],
-    #zennia-settings-dialog[data-zennia-closing],
-    #zennia-settings-dialog[data-zennia-closing]::backdrop,
     #zennia-appearance-mode .zennia-segment-thumb {
       animation: none !important;
       transition: none !important;
@@ -653,13 +658,13 @@
       touch-action: pan-y;
     }
     #zennia-settings-dialog[data-zennia-glass] .zennia-segment-thumb { transition: none; }
-    /* Switches: recessed track, glossy thumb; the accent glows when on. */
+    /* Switches: recessed track, glossy thumb; the on track is lit from inside, never glowing outward. */
     #zennia-settings-dialog[data-zennia-glass] input[type="checkbox"] {
       background-image: radial-gradient(circle closest-side, #fff 80%, rgb(255 255 255 / 0.6) 92%, #fff0 100%);
       box-shadow: inset 0 1px 3px light-dark(rgb(30 20 45 / 0.18), rgb(0 0 0 / 0.45)), 0 0 0 0.5px var(--glass-edge);
     }
     #zennia-settings-dialog[data-zennia-glass] input[type="checkbox"]:checked {
-      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 -1px 2px rgb(0 0 0 / 0.15), 0 2px 10px -2px var(--set-accent);
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 -1px 2px rgb(0 0 0 / 0.15), 0 0 0 0.5px var(--glass-edge);
     }
 
     /* The resting pill and track are sized to fit the compact settings rows. */

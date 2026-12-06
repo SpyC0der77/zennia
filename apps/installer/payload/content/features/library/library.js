@@ -137,9 +137,9 @@ var ZenniaLibrary = {
     const { icon, nudge, hideDownloads, report, zen, liquidGlass, archiveSettings, newTabPage } = dependencies;
     const toolbox = document.getElementById("navigator-toolbox");
     const library = document.querySelector(zen.name("zen-library"));
-    // Zen versions without the native library (features.library "menu") get a menu instead.
-    if (zen.features.library !== "native" || !library)
-      return this.installLegacy(window, dependencies);
+    // Zen versions without the native library (features.library "menu") get a menu
+    // instead of the library panel. Settings and appearance work on every version.
+    const legacy = zen.features.library !== "native" || !library;
     const footerButtons = new Set();
     const { Services } = window;
     const prefBranch = "zennia.appearance.";
@@ -218,6 +218,8 @@ var ZenniaLibrary = {
       const reduceMotion = Services.prefs.getBoolPref(prefBranch + "reduce-motion", false);
       document.documentElement.toggleAttribute("data-zennia-reduced-motion", reduceMotion);
       settingsWindow?.document?.getElementById("zennia-settings-dialog")?.toggleAttribute("data-zennia-reduced-motion", reduceMotion);
+      if (editorWindow && !editorWindow.closed)
+        editorWindow.document.documentElement.toggleAttribute("data-zennia-reduced-motion", reduceMotion);
       if (motionInput) motionInput.checked = reduceMotion;
       if (elasticInput) elasticInput.checked = Services.prefs.getBoolPref(prefBranch + "elastic-scroll", true);
       const glass = Services.prefs.getBoolPref(prefBranch + "liquid-glass", true);
@@ -1415,6 +1417,35 @@ var ZenniaLibrary = {
       item.addEventListener("command", action);
       projectMenu.append(item);
     }
+    // Everything above (appearance, settings, the Zennia menu) works without the native library.
+    function destroySettings() {
+      editorWindow?.close();
+      settingsWindow?.close();
+      Services.prefs.removeObserver(prefBranch, appearanceObserver);
+      Services.prefs.removeObserver(newTabPage.pref, syncNewTab);
+      Services.prefs.removeObserver(tooltipsPref, syncTooltips);
+      if (archiveObserver) Services.prefs.removeObserver(archiveSettings.pref, archiveObserver);
+      systemScheme.removeEventListener("change", applyAppearance);
+      reducedTransparency.removeEventListener("change", onTransparencyChange);
+      closeSelectMenus(true);
+      document.documentElement.removeAttribute("data-zennia-color-mode");
+      document.documentElement.removeAttribute("data-zennia-gradient");
+      document.documentElement.style.removeProperty("--zennia-shell-gradient");
+      document.documentElement.style.removeProperty("--zennia-shell-gradient-tint");
+      document.documentElement.style.removeProperty("--zennia-window-opacity");
+      document.documentElement.style.removeProperty("--zennia-content-radius");
+      for (const [, , variable] of appearance) document.documentElement.style.removeProperty(variable);
+      document.documentElement.removeAttribute("data-zennia-reduced-motion");
+      projectMenu.remove();
+      glassKit?.destroy();
+      settings.remove();
+      updater.listeners.delete(syncTrack);
+      updater.listeners.delete(syncRemoval);
+    }
+    if (legacy) {
+      const menu = this.installLegacy(window, { ...dependencies, openSettings });
+      return { ...menu, destroy() { menu.destroy(); destroySettings(); } };
+    }
     const donateImages = new Map();
     function syncLibraryFooter() {
       const footer = library.querySelector(zen.name("#zen-library-footer"));
@@ -1598,28 +1629,7 @@ var ZenniaLibrary = {
         pendingDraws.length = 0;
         libraryObserver.disconnect();
         footerObserver.disconnect();
-        editorWindow?.close();
-        settingsWindow?.close();
-        Services.prefs.removeObserver(prefBranch, appearanceObserver);
-        Services.prefs.removeObserver(newTabPage.pref, syncNewTab);
-        Services.prefs.removeObserver(tooltipsPref, syncTooltips);
-        if (archiveObserver) Services.prefs.removeObserver(archiveSettings.pref, archiveObserver);
-        systemScheme.removeEventListener("change", applyAppearance);
-        reducedTransparency.removeEventListener("change", onTransparencyChange);
-        closeSelectMenus(true);
-        document.documentElement.removeAttribute("data-zennia-color-mode");
-        document.documentElement.removeAttribute("data-zennia-gradient");
-        document.documentElement.style.removeProperty("--zennia-shell-gradient");
-        document.documentElement.style.removeProperty("--zennia-shell-gradient-tint");
-        document.documentElement.style.removeProperty("--zennia-window-opacity");
-        document.documentElement.style.removeProperty("--zennia-content-radius");
-        for (const [, , variable] of appearance) document.documentElement.style.removeProperty(variable);
-        document.documentElement.removeAttribute("data-zennia-reduced-motion");
-        projectMenu.remove();
-        glassKit?.destroy();
-        settings.remove();
-        updater.listeners.delete(syncTrack);
-        updater.listeners.delete(syncRemoval);
+        destroySettings();
         gift.remove();
         for (const button of footerButtons) button.remove();
         for (const [donate, image] of donateImages) {
@@ -1631,7 +1641,7 @@ var ZenniaLibrary = {
       },
     };
   },
-  installLegacy(window, { icon, nudge, hideDownloads, report, zen, newTabPage }) {
+  installLegacy(window, { icon, nudge, hideDownloads, report, zen, newTabPage, openSettings }) {
     const { document } = window;
     const gift = document.createXULElement("toolbarbutton");
     gift.id = "zennia-gift-button";
@@ -1658,6 +1668,7 @@ var ZenniaLibrary = {
       const newTabItem = addItem("Enable New Tab Page", () => { newTabPage.enabled = !newTabPage.enabled; });
       newTabItem.setAttribute("type", "checkbox");
       newTabItem.setAttribute("checked", String(newTabPage.enabled));
+      if (openSettings) addItem("Zennia Settings", () => openSettings());
       popup.append(document.createXULElement("menuseparator"));
       const label = document.createXULElement("menuitem");
       label.setAttribute("label", "Recently closed tabs");

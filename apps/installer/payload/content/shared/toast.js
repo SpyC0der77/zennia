@@ -59,7 +59,8 @@ var ZenniaToast = {
       toast.remove();
       if (!container.childElementCount) { try { container.hidePopover(); } catch {} container.remove(); }
     };
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = window.document.documentElement.hasAttribute("data-zennia-reduced-motion") ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) remove(); else window.setTimeout(remove, thrown ? 500 : 220);
   },
 
