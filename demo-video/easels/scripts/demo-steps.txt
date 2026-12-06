@@ -1,0 +1,99 @@
+# --- Snapshot capture from the command bar (Monet page) ---
+at 1180 620
+sleep 1200
+move 1100 560 700
+sleep 300
+key l cmd
+sleep 700
+type capture to easel
+sleep 900
+move 762 447 800
+sleep 450
+click
+sleep 900
+move 1108 382 900
+sleep 350
+drag 1392 762 1500
+sleep 1100
+move 1392 791 700
+sleep 600
+click
+sleep 1300
+move 1628 952 900
+sleep 700
+click
+sleep 1700
+# --- Live capture of the NIST clocks ---
+move 372 484 1000
+sleep 300
+click
+sleep 1100
+key l cmd
+sleep 700
+type capture to easel
+sleep 800
+move 762 447 800
+sleep 400
+click
+sleep 900
+move 530 228 900
+sleep 300
+drag 1618 304 1500
+sleep 900
+move 635 333 700
+sleep 400
+click
+sleep 700
+move 814 333 600
+sleep 400
+click
+sleep 1300
+move 1628 952 1000
+sleep 600
+click
+sleep 1900
+# --- Board: refresh live, move, resize, note, paste ---
+move 973 128 900
+sleep 500
+click
+sleep 1600
+move 690 500 900
+sleep 300
+drag 1390 540 1300
+sleep 700
+move 1043 281 900
+sleep 400
+drag 1243 341 1100
+sleep 800
+move 640 470 900
+sleep 300
+dbl
+sleep 700
+type Monet: light & color study
+sleep 900
+move 900 800 800
+sleep 200
+click
+sleep 500
+key v cmd
+sleep 1400
+# --- Gallery ---
+move 554 128 1000
+sleep 300
+click
+sleep 1800
+# --- Essentials previews ---
+move 300 320 900
+sleep 200
+move 276 210 600
+sleep 1500
+move 340 210 500
+sleep 1100
+move 404 210 500
+sleep 1100
+move 468 210 500
+sleep 1300
+move 760 330 900
+sleep 500
+click
+sleep 2000
