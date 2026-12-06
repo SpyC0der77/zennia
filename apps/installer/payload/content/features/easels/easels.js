@@ -8,9 +8,11 @@ var ZenniaEasels = {
     const EASEL_PAGE = "chrome://zennia/content/easels/easel.xhtml";
     const REFRESH_TOPIC = "zennia-easels-refresh";
     const REFRESH_MS = 30000;
-    const TOAST_MS = 4000;
+    const TOAST_MS = 6000;
     const MIN_SELECTION = 16;
     const MAX_ITEM_WIDTH = 480;
+    // The board shows a 30px caption under each capture, so item heights include it.
+    const CAPTION_H = 30;
     const isPrivate = PrivateBrowsingUtils.isWindowPrivate(window);
     // The store module loads on first use, so a window without captures never reads the index.
     const store = () => ChromeUtils.importESModule("chrome://zennia/content/easels/store.sys.mjs").EaselStore;
@@ -46,7 +48,7 @@ var ZenniaEasels = {
     function canCapture() {
       if (isPrivate || window.closed) return false;
       const uri = gBrowser.selectedBrowser?.currentURI;
-      return !!uri && ["http:", "https:", "file:"].includes(uri.scheme);
+      return !!uri && ["http", "https", "file"].includes(uri.scheme);
     }
 
     function showToast(message, easelId = null) {
@@ -65,9 +67,19 @@ var ZenniaEasels = {
         });
         toast.append(open);
       }
+      // The toast stays while the pointer is on it, so Open is still there when the pointer arrives.
+      const hold = () => {
+        motion.clear(toastTimer);
+        toastTimer = 0;
+      };
+      const release = () => {
+        hold();
+        toastTimer = motion.later(hideToast, TOAST_MS);
+      };
+      toast.addEventListener("pointerenter", hold);
+      toast.addEventListener("pointerleave", release);
       host().append(toast);
-      motion.clear(toastTimer);
-      toastTimer = motion.later(hideToast, TOAST_MS);
+      release();
     }
 
     function hideToast() {
@@ -91,6 +103,8 @@ var ZenniaEasels = {
 
     async function openEasel(easelId = null) {
       const url = easelId ? `${EASEL_PAGE}?id=${encodeURIComponent(easelId)}` : EASEL_PAGE;
+      // The capture toast would otherwise sit over the board it offers to open.
+      hideToast();
       const existing = [...gBrowser.tabs].find((tab) => tab.linkedBrowser?.currentURI?.spec === url);
       if (existing) {
         gBrowser.selectedTab = existing;
@@ -339,7 +353,7 @@ var ZenniaEasels = {
           x: offset,
           y: offset,
           w: width,
-          h: Math.round((width * region.h) / region.w),
+          h: Math.round((width * region.h) / region.w) + CAPTION_H,
           sourceUrl: uri,
           sourceTitle: browser.contentTitle || uri,
           region,
@@ -371,6 +385,9 @@ var ZenniaEasels = {
         width: `${frame.width}px`,
         height: `${frame.height}px`,
       });
+      // Zen rounds the page's corners; the dimming follows them instead of darkening the gaps.
+      const panel = gBrowser.selectedBrowser.closest(".browserSidebarContainer");
+      if (panel) overlay.style.borderRadius = window.getComputedStyle(panel).borderRadius;
       box = element("div", "zennia-easel-selection");
       box.hidden = true;
       bar = element("div", "zennia-easel-toolbar");

@@ -238,7 +238,7 @@ test('the selected tab and ordinary tabs never show the card', () => {
   assert.equal(browser.visible(), false);
 });
 
-test('moving from one Essential to another swaps the card without a second card or delay', () => {
+test('resting on another Essential swaps the card in place after a short delay, without a second card', () => {
   const browser = fakeBrowser();
   const first = browser.makeTab('First');
   const second = browser.makeTab('(12) Second');
@@ -247,8 +247,27 @@ test('moving from one Essential to another swaps the card without a second card 
   browser.container.dispatch('pointerout', { target: first, relatedTarget: second });
   browser.container.dispatch('pointerover', { target: second });
   assert.equal(browser.visible(), true);
+  assert.equal(browser.card().children[0].children[1].children[0].textContent, 'First');
+  browser.advance(ZenniaPreviews.SWAP_DELAY);
+  assert.equal(browser.visible(), true);
   assert.equal(browser.card().children[0].children[1].children[0].textContent, '(12) Second');
   assert.equal(browser.body.children.filter((node) => node.id === 'zennia-app-preview').length, 1);
+});
+
+test('crossing another Essential on the way to the card keeps the card on the first tab', () => {
+  const browser = fakeBrowser();
+  const first = browser.makeTab('First');
+  const second = browser.makeTab('Second');
+  browser.container.dispatch('pointerover', { target: first });
+  browser.advance(450);
+  browser.container.dispatch('pointerout', { target: first, relatedTarget: second });
+  browser.container.dispatch('pointerover', { target: second });
+  browser.advance(40);
+  browser.container.dispatch('pointerout', { target: second, relatedTarget: null });
+  browser.card().dispatch('pointerenter', {});
+  browser.advance(1000);
+  assert.equal(browser.visible(), true);
+  assert.equal(browser.card().children[0].children[1].children[0].textContent, 'First');
 });
 
 test('an unloaded tab shows the placeholder and makes no capture', () => {

@@ -5,6 +5,9 @@ var ZenniaPreviews = {
   PREF: "zennia.previews",
   SHOW_DELAY: 450,
   HIDE_DELAY: 150,
+  // With a card open, another Essential takes over only after the pointer rests on it, so
+  // crossing an Essential on the way to the card does not swap the card under the pointer.
+  SWAP_DELAY: 120,
   REFRESH_DELAY: 2000,
   THUMB_WIDTH: 320,
   GAP: 10,
@@ -21,7 +24,7 @@ var ZenniaPreviews = {
   },
 
   install(window, { zen, Services, createMotion, PageThumbs }) {
-    const { SHOW_DELAY, HIDE_DELAY, REFRESH_DELAY, THUMB_WIDTH, GAP, EDGE } = ZenniaPreviews;
+    const { SHOW_DELAY, HIDE_DELAY, SWAP_DELAY, REFRESH_DELAY, THUMB_WIDTH, GAP, EDGE } = ZenniaPreviews;
     const { document } = window;
     const motion = createMotion(window);
     const listeners = [];
@@ -182,6 +185,7 @@ var ZenniaPreviews = {
       current.canvas.height = Math.round((THUMB_WIDTH / aspect) * dpr);
       parts.thumb.replaceChildren(current.canvas, parts.cold);
       parts.card.hidden = false;
+      tooltip()?.hidePopup?.();
       place(tab);
       refresh(current);
     }
@@ -203,14 +207,13 @@ var ZenniaPreviews = {
       }
       cancelShow();
       if (!candidate(tab)) return;
-      if (parts.card && !parts.card.hidden) {
-        show(tab);
-        return;
-      }
+      const open = parts.card && !parts.card.hidden;
+      // Keep the open card while the pointer rests on another Essential for SWAP_DELAY.
+      if (open) cancelHide();
       showTimer = motion.later(() => {
         showTimer = 0;
         show(tab);
-      }, SHOW_DELAY);
+      }, open ? SWAP_DELAY : SHOW_DELAY);
     };
     // The pointer may be moving to another Essential, which pointerover will handle, or to the card.
     const onOut = () => {
@@ -223,6 +226,11 @@ var ZenniaPreviews = {
     };
     const onKey = (event) => {
       if (event.key === "Escape") hide();
+    };
+    // The card already names the tab, so the tab's own tooltip would only cover it.
+    const tooltip = () => document.getElementById("tabbrowser-tab-tooltip");
+    const onTooltip = (event) => {
+      if (session || showTimer) event.preventDefault();
     };
 
     function attach() {
@@ -239,6 +247,8 @@ var ZenniaPreviews = {
       listen(window, "ZenCompactMode:Toggled", hide);
       listen(window, "scroll", onScroll, true);
       listen(window, "keydown", onKey);
+      const tip = tooltip();
+      if (tip) listen(tip, "popupshowing", onTooltip);
     }
 
     function detach() {

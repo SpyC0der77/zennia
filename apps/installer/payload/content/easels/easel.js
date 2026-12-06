@@ -16,26 +16,15 @@ const RENDER_DELAY = 100;
 const TICK_INTERVAL = 30000;
 const ERROR_VISIBLE_MS = 6000;
 const PASTE_MAX_W = 480;
+// Height of the caption under an image item; item heights include it, so the image keeps its shape.
+const CAPTION_H = 30;
 const NOTE_SIZE = { w: 240, h: 180 };
 const LINK_SIZE = { w: 280, h: 120 };
 const KIND_NAMES = { snapshot: "Snapshot", live: "Live capture", link: "Link" };
 
 const byId = id => document.getElementById(id);
-const ui = {
-  gallery: byId("gallery"),
-  newEasel: byId("new-easel"),
-  cards: byId("cards"),
-  empty: byId("empty"),
-  board: byId("board"),
-  title: byId("title"),
-  refresh: byId("refresh"),
-  addNote: byId("add-note"),
-  scroll: byId("scroll"),
-  surface: byId("surface"),
-  missing: byId("missing"),
-  missingText: byId("missing-text"),
-  error: byId("error"),
-};
+// Filled in boot(): in an XHTML page a deferred script can run before the body is parsed.
+const ui = {};
 
 let EaselStore = null;
 let errorTimer = 0;
@@ -240,6 +229,14 @@ async function showBoard(easelId) {
   setView("board");
   EaselStore.setLastUsed(easelId).catch(report);
   await refreshBoard();
+  refreshLiveIfShown();
+}
+
+// Live captures refresh every 30 seconds while a board is open. Opening a board, or coming
+// back to its tab, refreshes them at once so they never start out stale.
+function refreshLiveIfShown() {
+  if (state.view !== "board" || document.visibilityState !== "visible") return;
+  if (state.easel?.items.some(item => item.kind === "live")) requestLiveRefresh();
 }
 
 // Store changes arrive while a drag is in progress; they wait until the gesture ends.
@@ -420,7 +417,7 @@ function startGesture(event, node) {
     startX: event.clientX,
     startY: event.clientY,
     origin: { x: item.x, y: item.y, w: item.w, h: item.h },
-    ratio: mode === "resize" && isImageItem(item) ? item.w / item.h : 0,
+    ratio: mode === "resize" && isImageItem(item) ? item.w / Math.max(1, item.h - CAPTION_H) : 0,
     geometry: { x: item.x, y: item.y, w: item.w, h: item.h },
     z: item.z >= top ? item.z : top + 1,
   };
@@ -448,11 +445,12 @@ function movedGeometry(origin, dx, dy) {
   };
 }
 
-// Image items keep their aspect ratio. The minimum width grows so the height never drops below MIN_H.
+// Image items keep the image's aspect ratio above the caption. The minimum width grows so
+// the height never drops below MIN_H.
 function resizedGeometry(origin, dx, dy, ratio) {
-  const minW = ratio ? Math.max(MIN_W, MIN_H * ratio) : MIN_W;
+  const minW = ratio ? Math.max(MIN_W, Math.max(1, MIN_H - CAPTION_H) * ratio) : MIN_W;
   const w = Math.max(minW, origin.w + dx);
-  const h = ratio ? w / ratio : Math.max(MIN_H, origin.h + dy);
+  const h = ratio ? w / ratio + CAPTION_H : Math.max(MIN_H, origin.h + dy);
   return { x: origin.x, y: origin.y, w: Math.round(w), h: Math.round(h) };
 }
 
@@ -670,7 +668,7 @@ async function addPastedImage(blob) {
   const bitmap = await createImageBitmap(blob);
   try {
     const w = Math.min(bitmap.width, PASTE_MAX_W);
-    const h = Math.round(w * bitmap.height / bitmap.width);
+    const h = Math.round(w * bitmap.height / bitmap.width) + CAPTION_H;
     // PNG bytes are stored as they are; other formats are redrawn so the store only ever gets PNG.
     const png = blob.type === "image/png"
       ? new Uint8Array(await blob.arrayBuffer())
@@ -771,7 +769,32 @@ async function route() {
   return showBoard(easelId);
 }
 
+// The page runs in a tab as a chrome document, where a plain link click opens a new background
+// tab. The page's own links (back to the gallery, a gallery card) navigate in place instead.
+function onLinkClick(event) {
+  const link = event.target.closest?.("a[href]");
+  if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (!link.href.startsWith("chrome://zennia/content/easels/")) return;
+  event.preventDefault();
+  window.location.assign(link.href);
+}
+
 function boot() {
+  Object.assign(ui, {
+    gallery: byId("gallery"),
+    newEasel: byId("new-easel"),
+    cards: byId("cards"),
+    empty: byId("empty"),
+    board: byId("board"),
+    title: byId("title"),
+    refresh: byId("refresh"),
+    addNote: byId("add-note"),
+    scroll: byId("scroll"),
+    surface: byId("surface"),
+    missing: byId("missing"),
+    missingText: byId("missing-text"),
+    error: byId("error"),
+  });
   try {
     ({ EaselStore } = ChromeUtils.importESModule(STORE_URL));
   } catch (error) {
@@ -789,8 +812,11 @@ function boot() {
   ui.surface.addEventListener("dblclick", onSurfaceDoubleClick);
   document.addEventListener("keydown", onKeyDown);
   document.addEventListener("paste", onPaste);
+  document.addEventListener("click", onLinkClick);
+  document.addEventListener("visibilitychange", refreshLiveIfShown);
   state.tickTimer = setInterval(updateLiveTimes, TICK_INTERVAL);
   guard(route);
 }
 
-boot();
+if (document.readyState === "loading") window.addEventListener("DOMContentLoaded", boot, { once: true });
+else boot();
