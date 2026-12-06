@@ -2,6 +2,7 @@
   "version": "1.25b",
   "notes": "Little Zen has a dedicated stylesheet and uses native Little Zen controls.",
   "unavailable": {
+    "Split view spacing": [],
     "Little Zen": []
   },
   "runtime": {

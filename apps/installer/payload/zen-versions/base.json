@@ -50,6 +50,7 @@
     "urls": {}
   },
   "unavailable": {
+    "Split view spacing": ["--zen-space-2"],
     "Little Zen": [
       "zen-little-window",
       "zen-little-window-urlbar-only",
