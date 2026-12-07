@@ -10,7 +10,12 @@ export const ACTIONS = Object.freeze([
   {id:"debug-enable", title:"Enable Debug Mode", aliases:["enable debug"], icon:"debug"},
   {id:"debug-disable", title:"Disable Debug Mode", aliases:["disable debug"], icon:"debug"},
   {id:"debug-reset", title:"Reset Debug Data", aliases:["reset debug", "reset debug data", "reset mock", "reset mock data"], icon:"debug"},
+  {id:"easel-capture", title:"Capture to Easel", aliases:["capture to easel", "easel capture"], icon:"easel"},
+  {id:"easel-new", title:"New Easel", aliases:["new easel", "create easel"], icon:"easel"},
+  {id:"easels", title:"Open Easels", aliases:["easels", "easel", "open easels", "show easels"], icon:"easel"},
 ]);
+
+const EASEL_ACTIONS=["easel-capture","easel-new","easels"];
 
 export function matchActions(input) {
   const query=String(input).trim().toLowerCase().replace(/\s+/g," ");
@@ -18,7 +23,8 @@ export function matchActions(input) {
   // never become commands; the native search result remains available.
   if(query.length<2)return [];
   const terms=action=>[action.title.toLowerCase(),...action.aliases];
-  return ACTIONS.filter(action=>terms(action).some(alias=>alias.startsWith(query)))
+  return ACTIONS.filter(action=>!(action.id==="easel-capture"&&"capture".startsWith(query))&&
+    terms(action).some(alias=>alias.startsWith(query)))
     .sort((a,b)=>Number(terms(b).includes(query))-Number(terms(a).includes(query)));
 }
 
@@ -34,6 +40,10 @@ function available(action,win) {
   if(["debug","debug-enable","debug-disable"].includes(action.id))return !!win.Zennia.debug?.available;
   if(action.id==="debug-reset")return !!win.Zennia.debug?.enabled;
   if(action.id==="archive"||action.id==="downloads")return win.Zennia.canOpenLibrary();
+  if(EASEL_ACTIONS.includes(action.id)){
+    if(!win.Zennia.easels)return false;
+    return action.id!=="easel-capture"||win.Zennia.easels.canCapture();
+  }
   if(!action.command)return true;
   const command=win.document.getElementById(zen.name(action.command));
   if(!command||command.getAttribute("disabled")==="true")return false;
@@ -55,6 +65,9 @@ async function run(action,win) {
   if(action.id==="debug-enable"){await win.Zennia.debug.enable();return;}
   if(action.id==="debug-disable"){await win.Zennia.debug.disable();return;}
   if(action.id==="debug-reset"){await win.Zennia.debug.reset();return;}
+  if(action.id==="easel-capture"){win.Zennia.easels.startCapture();return;}
+  if(action.id==="easel-new"){await win.Zennia.easels.newEasel();return;}
+  if(action.id==="easels"){await win.Zennia.easels.openEasel();return;}
   const library=win.document.querySelector(zen.name("zen-library"));
   if(zen.features.library!=="native"||!library){
     if(action.id==="downloads"){
@@ -106,6 +119,7 @@ export function install(win) {
               icon:action.icon==="archive"?zen.url("chrome://browser/content/zen-images/downloads/archive.svg"):
                 action.icon==="download"?"chrome://browser/skin/downloads/downloads.svg":
                   action.icon==="debug"?"chrome://zennia/content/spaces.svg":
+                  action.icon==="easel"?"chrome://zennia/content/menu-icons/new-easel.svg":
                   action.id==="sidebar"?zen.url("chrome://browser/skin/zen-icons/sidebar.svg"):zen.url("chrome://browser/skin/zen-icons/split.svg")}}));
         }
       }

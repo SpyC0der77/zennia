@@ -1,11 +1,12 @@
 import { GITHUB, type ZenVersion } from '@/lib/content';
+import { BrowserFeatures } from './browser-features';
 import { ArrowRight, Check } from './icons';
 
-function Card({ title, badge, children, className = '' }: { title: string; badge?: string; children: React.ReactNode; className?: string }) {
+function Card({ title, badge, children, className = '', titleId }: { title: string; badge?: string; children: React.ReactNode; className?: string; titleId?: string }) {
   return (
     <article className={`flex flex-col gap-[14px] rounded-[12px] border border-black/25 bg-paper p-[18px] shadow-[0_1px_0_rgb(0_0_0/0.08)] md:p-[20px] ${className}`}>
       <header className="flex items-start justify-between gap-[12px]">
-        <h3 className="max-w-[22ch] text-[13px] leading-[1.2] font-bold tracking-[-0.01em] text-ink uppercase">{title}</h3>
+        <h3 id={titleId} className={titleId ? 'text-[19px] font-semibold text-ink' : 'max-w-[22ch] text-[13px] leading-[1.2] font-bold tracking-[-0.01em] text-ink uppercase'}>{title}</h3>
         {badge ? (
           <span className="shrink-0 rounded-[4px] border border-black/25 px-[6px] py-[2px] font-mono text-[10px] tracking-[0.08em] text-black/55 uppercase">{badge}</span>
         ) : (
@@ -56,7 +57,7 @@ type Support = 'yes' | 'zen' | 'zennia';
  */
 const FEATURES: { label: string; supported: (v: ZenVersion) => boolean; zen: string[] }[] = [
   { label: 'Library panel', supported: v => v.library === 'native', zen: ['native library'] },
-  { label: 'Auto-Archive', supported: v => v.archive, zen: ['native library', 'archive'] },
+  { label: 'Auto-Archive controls', supported: v => v.archive, zen: ['native library', 'archive'] },
   { label: 'Debug Mode', supported: v => v.debugMode, zen: ['native library', 'debug mode fixtures'] },
   { label: 'Library space backgrounds', supported: v => v.library === 'native', zen: ['native library', 'library space background'] },
   { label: 'Sidebar gutter resizing', supported: () => true, zen: ['sidebar resize state'] },
@@ -121,16 +122,16 @@ function Cell({ value }: { value: Support }) {
 function FeatureTable({ versions }: { versions: ZenVersion[] }) {
   const groups = featureGroups(versions);
   return (
-    <div className="-mx-[18px] overflow-x-auto px-[18px] md:-mx-[20px] md:px-[20px]">
-      <table className="w-full min-w-[720px] text-left text-[14px]">
+    <div tabIndex={0} role="region" aria-labelledby="version-support-title" className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+      <table aria-labelledby="version-support-title" aria-describedby="version-support-note" className="w-full min-w-[720px] text-left text-[14px]">
         <thead>
           <tr className="border-b border-black/15 font-mono text-[11px] tracking-[0.08em] text-black/55 uppercase">
-            <th className="py-[10px] pr-[12px] font-normal">Feature</th>
+            <th scope="col" className="sticky left-0 z-10 w-[145px] bg-paper py-[10px] pr-[12px] font-normal md:w-auto">Feature</th>
             {groups.map(({ versions: list }) => {
               const first = list[0].version;
               const last = list[list.length - 1].version;
               return (
-                <th key={first} className="px-[8px] py-[10px] text-center align-bottom font-normal">
+                <th scope="col" key={first} className="px-[8px] py-[10px] text-center align-bottom font-normal">
                   <span className="block font-semibold text-ink normal-case">{first === last ? first : `${first} – ${last}`}</span>
                   <span className="mt-[2px] block text-[10px] text-black/45">
                     {list.length} release{list.length === 1 ? '' : 's'}
@@ -143,7 +144,7 @@ function FeatureTable({ versions }: { versions: ZenVersion[] }) {
         <tbody>
           {FEATURES.map(({ label }, row) => (
             <tr key={label} className="border-b border-black/10 last:border-0">
-              <td className="py-[10px] pr-[12px] text-black/80">{label}</td>
+              <th scope="row" className="sticky left-0 z-10 bg-paper py-[10px] pr-[12px] font-medium text-ink">{label}</th>
               {groups.map(group => (
                 <td key={group.versions[0].version} className="px-[8px] py-[10px] text-center">
                   <Cell value={group.support[row]} />
@@ -165,7 +166,7 @@ export function Compatibility({ versions }: { versions: ZenVersion[] }) {
       return acc;
     }, {}),
   );
-  const complete = versions.filter(v => v.library === 'native' && v.archive && v.debugMode);
+  const archiveVersions = versions.filter(v => v.archive);
   const first = versions[0];
   const last = versions[versions.length - 1];
   const sample = JSON.stringify({ version: first.version, features: { library: first.library, archive: first.archive, debugMode: first.debugMode } }, null, 2);
@@ -216,14 +217,14 @@ export function Compatibility({ versions }: { versions: ZenVersion[] }) {
             <Note>Releases before Zen&apos;s native library get a menu with Downloads, Bookmarks, History, Zennia Settings and recently closed tabs instead.</Note>
           </Card>
 
-          <Card title="Every feature">
-            <Headline value={String(complete.length)} label={`of ${versions.length} releases have it all`} sub="Auto-Archive needs Zen's native library" />
+          <Card title="Library and Archive">
+            <Headline value={String(archiveVersions.length)} label={`of ${versions.length} releases support Auto-Archive`} sub="Requires Zen’s native Library with closed tabs" />
             <ul className="mt-auto flex flex-col gap-[8px]">
               {series
                 .slice()
                 .reverse()
                 .map(([name, list], i) => {
-                  const full = list.filter(v => complete.includes(v)).length;
+                  const full = list.filter(v => v.archive).length;
                   return <Bar key={name} label={`Zen ${name}`} value={`${full} / ${list.length}`} share={full / list.length} lead={i === 0} />;
                 })}
             </ul>
@@ -277,7 +278,16 @@ export function Compatibility({ versions }: { versions: ZenVersion[] }) {
             </ul>
           </Card>
 
-          <Card title="Features by release" badge="From version files" className="md:col-span-2 lg:col-span-4">
+          <article className="flex flex-col gap-[14px] rounded-[12px] border border-black/25 bg-paper p-[18px] md:col-span-2 md:p-[20px] lg:col-span-4">
+            <BrowserFeatures latest={last} />
+          </article>
+
+          <Card title="Support by Zen version" titleId="version-support-title" className="min-w-0 md:col-span-2 lg:col-span-4">
+            <p id="version-support-note" className="max-w-[74ch] text-[14px] text-ink/75">
+              These Zennia features vary with the Zen version you install it on. Consecutive Zen versions with the same support share a column.
+              See the <a className="underline underline-offset-2" href={`${GITHUB}/releases`}>Zennia release notes</a> for what changed in each installer release.
+            </p>
+            <p className="text-[13px] text-ink/75 md:hidden">Scroll the table for more Zen versions.</p>
             <FeatureTable versions={versions} />
             <ul className="flex flex-wrap gap-x-[22px] gap-y-[8px] text-[12.5px] text-black/70">
               <li className="flex items-center gap-[8px]">
@@ -295,7 +305,6 @@ export function Compatibility({ versions }: { versions: ZenVersion[] }) {
                 Zennia does not support it here yet
               </li>
             </ul>
-            <Note>Each column groups the releases with the same support for every feature. The table is built from the version files, so it changes when they do.</Note>
           </Card>
         </div>
 
@@ -305,7 +314,7 @@ export function Compatibility({ versions }: { versions: ZenVersion[] }) {
             Browser runtime tests run on Windows against each pinned Zen build. macOS and Linux installation paths are covered by automated filesystem
             tests; their browser runtime has not been validated yet. macOS builds are ad-hoc signed, not notarized; Windows and Linux builds are unsigned.
           </p>
-          <a href={`${GITHUB}/tree/main/apps/installer/payload/zen-versions`} className="group mt-[18px] inline-flex items-center gap-2 text-[15px] text-black/70 hover:text-black">
+          <a href={`${GITHUB}/tree/master/apps/installer/payload/zen-versions`} className="group mt-[18px] inline-flex items-center gap-2 text-[15px] text-black/70 hover:text-black">
             Browse the version files
             <ArrowRight size={15} className="transition-transform duration-300 group-hover:translate-x-[6px]" />
           </a>

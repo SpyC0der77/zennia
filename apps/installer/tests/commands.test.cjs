@@ -25,3 +25,23 @@ test('displayed command names match and explicit debug commands retain their int
   assert.equal(matchActions('split view top to bottom')[0].id,'split-horizontal');
   assert.deepEqual(matchActions('disable debug mode tutorial'),[]);
 });
+
+test('easel commands match their aliases and keep ordinary easel searches native',async()=>{
+  const fs=require('node:fs');
+  const {ACTIONS,matchActions}=await commands;
+  assert.equal(matchActions('capture to easel')[0].id,'easel-capture');
+  assert.equal(matchActions('capture to')[0].id,'easel-capture');
+  for(const query of ['cap', 'capital', 'capture']){
+    assert.ok(!matchActions(query).some(action=>action.id==='easel-capture'),query);
+  }
+  assert.equal(matchActions('new easel')[0].id,'easel-new');
+  assert.equal(matchActions('create easel')[0].id,'easel-new');
+  assert.equal(matchActions('open easels')[0].id,'easels');
+  assert.deepEqual(matchActions('easel').map(action=>action.id).sort(),['easel-capture','easels']);
+  for(const query of ['easel painting','easel app tutorial','capture screen']){
+    assert.deepEqual(matchActions(query),[],query);
+  }
+  for(const action of ACTIONS.filter(action=>action.icon==='easel')){
+    assert.ok(fs.existsSync(require('node:path').join(__dirname,'../payload/content/menu-icons/new-easel.svg')),action.id);
+  }
+});

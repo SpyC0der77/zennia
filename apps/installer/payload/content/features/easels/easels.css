@@ -1,0 +1,275 @@
+/* Easel capture overlay, its menu and the confirmation toast, after Arc's capture flow
+   (dev/references/arc/easels/NOTES.md, section 5). Every rule is scoped to a Zennia-owned
+   id, so nothing here reaches the page under the overlay or its popups. */
+
+#zennia-easel-capture,
+#zennia-easel-toast {
+  /* The easel page's accent, so the capture flow and the board read as one feature. */
+  --zennia-easel-accent: light-dark(#b86ba6, #d9a3cb);
+  --zennia-easel-on-accent: light-dark(#ffffff, #23202a);
+}
+
+#zennia-easel-capture {
+  --zennia-easel-wash: rgb(244 243 246 / 0.5);
+  position: fixed;
+  z-index: 100;
+  overflow: hidden;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+:root[data-zennia-color-mode="dark"] #zennia-easel-capture {
+  --zennia-easel-wash: rgb(10 9 12 / 0.42);
+}
+
+/* The page washes out to grey everywhere except the selection, which a clip-path hole keeps. */
+#zennia-easel-capture .zennia-easel-veil {
+  position: absolute;
+  inset: 0;
+  background: var(--zennia-easel-wash);
+  backdrop-filter: grayscale(1);
+  pointer-events: none;
+  animation: zennia-easel-fade 160ms ease-out;
+}
+
+#zennia-easel-capture .zennia-easel-selection {
+  position: absolute;
+  box-sizing: border-box;
+  border: 3px solid #ffffff;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.22), 0 10px 40px rgb(0 0 0 / 0.22), inset 0 0 0 1px rgb(0 0 0 / 0.12);
+  pointer-events: none;
+}
+
+#zennia-easel-capture .zennia-easel-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  padding: 14px 30px;
+  border-radius: 14px;
+  background: #ffffff;
+  color: color-mix(in srgb, var(--zennia-easel-accent) 70%, #2a1a4a);
+  font: 500 14px/1.2 var(--zennia-font);
+  white-space: nowrap;
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 6px 18px rgb(0 0 0 / 0.08),
+    0 10px 60px color-mix(in srgb, var(--zennia-easel-accent) 40%, transparent);
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: zennia-easel-rise 220ms cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+
+/* The menu beside the selection: capture type, the easels to add to, then Retake and Cancel. */
+#zennia-easel-capture .zennia-easel-menu {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 248px;
+  box-sizing: border-box;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--zennia-popup-surface);
+  color: var(--zennia-text);
+  font: 13px/1.2 var(--zennia-font);
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 12px 40px rgb(0 0 0 / 0.26);
+  cursor: default;
+  animation: zennia-easel-pop 170ms cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+
+#zennia-easel-capture .zennia-easel-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--zennia-popup-control);
+}
+
+#zennia-easel-capture button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: default;
+}
+
+#zennia-easel-capture .zennia-easel-mode {
+  padding: 5px 9px;
+  font-weight: 500;
+}
+
+#zennia-easel-capture .zennia-easel-mode:hover {
+  background: var(--zennia-popup-hover);
+}
+
+#zennia-easel-capture .zennia-easel-mode[aria-checked="true"] {
+  background: var(--zennia-popup-surface);
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.1), 0 1px 3px rgb(0 0 0 / 0.12);
+}
+
+#zennia-easel-capture .zennia-easel-list,
+#zennia-easel-capture .zennia-easel-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+#zennia-easel-capture .zennia-easel-footer {
+  padding-top: 4px;
+  border-top: 1px solid color-mix(in srgb, var(--zennia-text) 10%, transparent);
+}
+
+#zennia-easel-capture .zennia-easel-heading {
+  padding: 7px 8px 3px;
+  color: var(--zennia-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+#zennia-easel-capture .zennia-easel-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 30px;
+  padding: 0 8px;
+  text-align: start;
+}
+
+#zennia-easel-capture .zennia-easel-row:hover,
+#zennia-easel-capture .zennia-easel-row:focus-visible {
+  outline: none;
+  background: var(--zennia-easel-accent);
+  color: var(--zennia-easel-on-accent);
+}
+
+#zennia-easel-capture .zennia-easel-row:disabled {
+  opacity: 0.5;
+}
+
+#zennia-easel-capture .zennia-easel-row-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#zennia-easel-capture .zennia-easel-row-key {
+  color: var(--zennia-muted);
+  font-size: 11.5px;
+}
+
+#zennia-easel-capture .zennia-easel-row:hover .zennia-easel-row-key {
+  color: inherit;
+  opacity: 0.8;
+}
+
+#zennia-easel-capture .zennia-easel-icon,
+#zennia-easel-toast .zennia-easel-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  mask: var(--zennia-easel-icon) center / contain no-repeat;
+}
+
+#zennia-easel-capture .zennia-easel-icon-easel,
+#zennia-easel-toast .zennia-easel-icon-easel {
+  --zennia-easel-icon: url("chrome://zennia/content/easels/icons/easel.svg");
+}
+
+#zennia-easel-capture .zennia-easel-icon-plus {
+  --zennia-easel-icon: url("chrome://zennia/content/easels/icons/plus.svg");
+}
+
+#zennia-easel-capture .zennia-easel-icon-retake {
+  --zennia-easel-icon: url("chrome://zennia/content/easels/icons/retake.svg");
+}
+
+#zennia-easel-capture .zennia-easel-icon-close {
+  --zennia-easel-icon: url("chrome://zennia/content/easels/icons/close.svg");
+}
+
+/* Toast: a pill centred under the page with the capture's thumbnail and Open. */
+#zennia-easel-toast {
+  position: fixed;
+  z-index: 101;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 420px;
+  padding: 6px 6px 6px 8px;
+  border-radius: 14px;
+  background: var(--zennia-popup-surface);
+  color: var(--zennia-text);
+  font: 500 13px/1.3 var(--zennia-font);
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.1), 0 10px 36px rgb(0 0 0 / 0.22);
+  transform: translateX(-50%);
+  animation: zennia-easel-toast-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+
+#zennia-easel-toast .zennia-easel-toast-thumb {
+  flex: none;
+  width: 44px;
+  height: 32px;
+  border-radius: 6px;
+  object-fit: cover;
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.16);
+}
+
+#zennia-easel-toast .zennia-easel-icon {
+  margin-left: 4px;
+}
+
+#zennia-easel-toast .zennia-easel-toast-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#zennia-easel-toast .zennia-easel-toast-open {
+  flex: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--zennia-easel-on-accent);
+  border: 0;
+  border-radius: 9px;
+  padding: 7px 14px;
+  background: var(--zennia-easel-accent);
+  cursor: default;
+}
+
+#zennia-easel-toast .zennia-easel-toast-open:hover {
+  filter: brightness(1.08);
+}
+
+@keyframes zennia-easel-fade {
+  from { opacity: 0; }
+}
+
+@keyframes zennia-easel-rise {
+  from { opacity: 0; transform: translate(-50%, 10px); }
+}
+
+@keyframes zennia-easel-pop {
+  from { opacity: 0; transform: scale(0.94); }
+}
+
+@keyframes zennia-easel-toast-in {
+  from { opacity: 0; transform: translate(-50%, 8px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #zennia-easel-toast,
+  #zennia-easel-capture .zennia-easel-veil,
+  #zennia-easel-capture .zennia-easel-hint,
+  #zennia-easel-capture .zennia-easel-menu {
+    animation: none;
+  }
+}
+
+:root[data-zennia-reduced-motion] :is(#zennia-easel-toast, #zennia-easel-capture .zennia-easel-veil, #zennia-easel-capture .zennia-easel-hint, #zennia-easel-capture .zennia-easel-menu) {
+  animation: none;
+}

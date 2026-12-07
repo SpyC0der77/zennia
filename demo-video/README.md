@@ -9,5 +9,6 @@ Each folder contains its build instructions, source code and final export.
 | Settings window | [Settings demo](settings-window/README.md) | [MP4](settings-window/exports/zennia-settings-demo.mp4) |
 | Elastic scrolling | [Scrolling demo](elastic-scrolling/README.md) | [MP4](elastic-scrolling/exports/zennia-elastic-scrolling-demo.mp4) |
 | Downloads hover | [Downloads demo](downloads-hover/README.md) | [MP4](downloads-hover/exports/zennia-downloads-hover.mp4) |
+| Easels and Essentials previews | [Easels demo](easels/README.md) | [MP4](easels/zennia-easels-demo.mp4) |
 
 Raw footage stays in each folder's ignored recordings directory when available.

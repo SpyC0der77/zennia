@@ -1,0 +1,185 @@
+# --- Snapshot capture from the command bar (Monet page) ---
+at 1180 620
+sleep 1200
+move 1100 560 700
+sleep 300
+key l cmd
+sleep 700
+type capture to easel
+sleep 900
+move 762 447 800
+sleep 450
+click
+sleep 1400
+move 1108 382 900
+sleep 350
+drag 1392 762 1500
+sleep 1300
+move 1500 461 800
+sleep 600
+click
+sleep 1400
+move 1190 938 900
+sleep 700
+click
+sleep 1700
+# --- Live capture of the NIST clocks ---
+move 372 484 1000
+sleep 300
+click
+sleep 1100
+key l cmd
+sleep 700
+type capture to easel
+sleep 800
+move 762 447 800
+sleep 400
+click
+sleep 1300
+move 525 228 900
+sleep 300
+drag 1340 390 1500
+sleep 1000
+move 1532 249 700
+sleep 400
+click
+sleep 900
+move 1474 307 600
+sleep 400
+click
+sleep 1300
+move 1190 938 1000
+sleep 600
+click
+sleep 1900
+# --- Board: move the live capture, refresh it, resize the portrait ---
+move 900 300 900
+sleep 300
+drag 1200 276 1300
+sleep 500
+move 1150 290 500
+sleep 1300
+move 1587 947 900
+sleep 300
+click
+sleep 1600
+move 700 400 800
+sleep 400
+move 870 602 500
+sleep 300
+drag 840 560 900
+sleep 700
+# --- Text, colour, arrow and pen ---
+move 609 947 900
+sleep 300
+click
+sleep 400
+move 905 705 700
+sleep 200
+click
+sleep 500
+type Monet: light & color study
+sleep 500
+key escape
+sleep 400
+key escape
+sleep 600
+move 798 947 800
+sleep 300
+click
+sleep 700
+move 814 866 500
+sleep 300
+click
+sleep 500
+move 717 947 600
+sleep 300
+click
+sleep 400
+move 872 672 700
+sleep 200
+drag 742 574 700
+sleep 700
+move 753 947 800
+sleep 300
+click
+sleep 400
+move 1105 189 700
+sleep 200
+down
+move 1156 188 28
+move 1207 190 28
+move 1255 194 28
+move 1300 202 28
+move 1339 211 28
+move 1372 223 28
+move 1397 236 28
+move 1413 250 28
+move 1420 265 28
+move 1417 280 28
+move 1405 294 28
+move 1384 308 28
+move 1354 320 28
+move 1317 331 28
+move 1275 339 28
+move 1228 345 28
+move 1178 348 28
+move 1127 348 28
+move 1076 345 28
+move 1029 340 28
+move 985 332 28
+move 947 322 28
+move 917 310 28
+move 894 297 28
+move 880 282 28
+move 876 267 28
+move 881 252 28
+move 896 238 28
+move 919 225 28
+move 951 213 28
+move 989 203 28
+move 1033 195 28
+move 1081 190 28
+move 1131 188 28
+move 1182 189 28
+move 1232 192 28
+up
+sleep 500
+move 537 947 700
+sleep 200
+click
+sleep 600
+# --- Paste a link, share, gallery ---
+move 1300 780 800
+sleep 200
+click
+sleep 300
+key v cmd
+sleep 1200
+move 1087 540 600
+sleep 1200
+move 1637 947 900
+sleep 300
+click
+sleep 1800
+click
+sleep 500
+move 1537 947 600
+sleep 300
+click
+sleep 2000
+# --- Essentials previews ---
+move 300 320 900
+sleep 200
+move 276 210 600
+sleep 1500
+move 340 210 500
+sleep 1100
+move 404 210 500
+sleep 1100
+move 468 210 500
+sleep 1300
+move 760 330 900
+sleep 500
+click
+sleep 2000
