@@ -2,7 +2,7 @@
    Library reference captured for demo-video/easels-parity): a rail item after Downloads, a
    search field, the "yours to keep" export card and a two-column grid of square cards with the
    title drawn on the card. A click opens the easel in a Glance over the Library, as Arc's Peek
-   (its expand button opens it as a tab), and a right click offers Delete.
+   (its expand button, which Zen leaves out of a detached Glance, opens it as a tab), and a right click offers Delete.
    Zen versions without the native Library (1.22) list easels in the Library menu instead. */
 var ZenniaEaselsLibrary = {
   install(window, { Services, PrivateBrowsingUtils, zen, easels }) {
@@ -38,13 +38,40 @@ var ZenniaEaselsLibrary = {
         return;
       }
       const rect = card.getBoundingClientRect();
-      Promise.resolve(manager.openDetachedGlance({
+      const opening = manager.openDetachedGlance({
         url: easelUrl(id),
         clientX: rect.left + rect.width / 2,
         clientY: rect.top + rect.height / 2,
         userContextId: window.gZenWorkspaces?.getActiveWorkspace()?.containerTabId,
         triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
-      })).catch(logError("Could not open the easel in a Glance"));
+      });
+      // The detached Glance sets up its browser and buttons before its first await.
+      addExpandButton(manager, id);
+      Promise.resolve(opening).catch(logError("Could not open the easel in a Glance"));
+    }
+
+    // Zen's detached Glance has no tab behind it, so Zen removes the expand button that
+    // turns a Glance into a tab. Arc's Peek has one: this puts it back and opens the easel
+    // as a tab, closing the Peek and the Library.
+    function addExpandButton(manager, id) {
+      const container = manager.detachedBrowser
+        ?.closest(".browserContainer")
+        ?.querySelector(zen.name(".zen-glance-sidebar-container"));
+      if (!container) return;
+      const button = document.createXULElement("toolbarbutton");
+      button.className = `no-squircles ${zen.name("zen-glance-sidebar-open")} toolbarbutton-1`;
+      button.setAttribute("tooltiptext", "Open as Tab");
+      button.addEventListener("command", () => {
+        Promise.resolve(manager.closeDetachedGlance())
+          .then(() => {
+            library.constructor.close?.();
+            return easels.openEasel(id);
+          })
+          .catch(logError("Could not open the easel as a tab"));
+      });
+      const close = container.querySelector(zen.name(".zen-glance-sidebar-close"));
+      if (close) close.after(button);
+      else container.append(button);
     }
 
     // ---- Zen 1.22: a submenu of the Library menu ----
