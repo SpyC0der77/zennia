@@ -1925,6 +1925,10 @@ function isTyping(target) {
 }
 
 function onKeyDown(event) {
+  // ⌘D duplicates on the board. Everywhere else on this page, including the
+  // gallery and text being typed, it must not reach Firefox's Bookmark Page.
+  const accelD = (mac() ? event.metaKey : event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "d";
+  if (accelD) event.preventDefault();
   if (onDialogKey(event)) return;
   if (state.view === "gallery") {
     if (event.key === "Escape") closeMenu();
