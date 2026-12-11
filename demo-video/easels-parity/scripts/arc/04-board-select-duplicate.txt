@@ -1,0 +1,31 @@
+# Scene 4 (Arc): on the seeded board, click an item, Cmd+D, shift-click a second item, marquee
+# over several items, Delete, Cmd+Z, Cmd+Shift+Z.
+# Seeded board (window coords): infobox capture 422-529 x 197-420, lead capture 720-979 x 197-420,
+# rectangle 1049-1251 x 519-651.
+origin 0 25
+at 700 640
+sleep 800
+# Click the lead capture to select it.
+move 850 300 800
+sleep 200
+click
+sleep 900
+# Cmd+D duplicates it (Arc: +30,+30, selected).
+key d cmd
+sleep 1300
+# Shift-click the infobox capture to add it to the selection.
+move 475 300 800
+sleep 200
+sclick
+sleep 1200
+# Marquee from empty canvas over both captures and the duplicate.
+move 380 150 700
+sleep 200
+drag 1020 470 1100
+sleep 1100
+key delete
+sleep 1300
+key z cmd
+sleep 1400
+key z cmd shift
+sleep 1600

@@ -1,0 +1,23 @@
+# Scene 9 (Arc): split view of https://en.wikipedia.org/wiki/Painting (left) and the board
+# (right). Cmd+V with https://en.wikipedia.org/wiki/Easel_painting on the clipboard (record.sh
+# puts it there), then drag the "visual art" link from the page onto the board.
+origin 0 25
+at 1000 700
+sleep 600
+# Click empty board canvas, then paste the URL: Arc adds a link card with title and image.
+move 1150 520 600
+sleep 200
+click
+sleep 400
+key v cmd
+sleep 2000
+# Drag the "visual art" link in the page's first sentence onto the board.
+move 420 818 900
+sleep 300
+down
+sleep 300
+move 430 812 150
+move 1010 640 1300
+sleep 600
+up
+sleep 2400

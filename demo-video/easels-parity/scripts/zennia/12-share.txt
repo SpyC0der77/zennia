@@ -1,0 +1,12 @@
+# Scene 12 (Zennia): click the share button (person-add icon) at the bottom right of the board,
+# hold, Escape. Same spot as Arc's (1397,856). The popover offers Private Easel, Save PNG…,
+# Save Web Page… and Copy Image. (The address bar also shows a Share pill for an easel tab.)
+origin 0 25
+at 700 640
+sleep 600
+move 1397 857 900
+sleep 300
+click
+sleep 3200
+key escape
+sleep 900

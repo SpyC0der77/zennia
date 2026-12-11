@@ -1,0 +1,18 @@
+# Scene 6 (Zennia): Cmd+= twice, Cmd+- once, Cmd+0 on the seeded board. Arc zooms the canvas; the
+# toolbar stays fixed. Zennia zooms the board canvas too (with the title); the toolbar stays fixed.
+origin 0 25
+at 700 640
+sleep 600
+# Click empty canvas so the board has focus.
+move 850 480 700
+sleep 200
+click
+sleep 600
+key = cmd
+sleep 1300
+key = cmd
+sleep 1600
+key - cmd
+sleep 1400
+key 0 cmd
+sleep 1700

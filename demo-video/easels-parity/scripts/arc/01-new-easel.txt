@@ -1,0 +1,19 @@
+# Scene 1 (Arc): Ctrl+Shift+E, then sidebar + menu > New Easel. Starts on the Easel article.
+origin 0 25
+at 760 470
+sleep 900
+# Ctrl+Shift+E: Arc creates "Untitled Easel", pinned above the divider, and opens it.
+key e ctrl shift
+sleep 2300
+# Sidebar + button, then New Easel (row with the squiggle icon and ^⇧E).
+move 245 875 900
+sleep 250
+click
+sleep 1100
+move 133 678 600
+sleep 400
+click
+sleep 2000
+# Rest on the new sidebar item.
+move 120 246 800
+sleep 1200

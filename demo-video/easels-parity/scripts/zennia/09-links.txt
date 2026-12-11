@@ -1,0 +1,24 @@
+# Scene 9 (Zennia): split view of https://en.wikipedia.org/wiki/Painting (left) and the board
+# (right). Cmd+V with https://en.wikipedia.org/wiki/Easel_painting on the clipboard (record.sh
+# puts it there), then drag the "visual art" link from the page onto the board.
+origin 0 25
+at 1000 700
+sleep 600
+# Click empty board canvas, then paste the URL: Zennia adds a link card with the page title and image.
+move 1150 520 600
+sleep 200
+click
+sleep 400
+key v cmd
+sleep 2000
+# Drag the "visual art" link in the page's first sentence onto the board: another link card.
+# (Zen's split puts the link at 417,786; Arc's is at 420,818.)
+move 417 786 900
+sleep 300
+down
+sleep 300
+move 427 780 150
+move 1010 640 1300
+sleep 600
+up
+sleep 2400

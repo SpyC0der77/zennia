@@ -1,0 +1,15 @@
+# Unrecorded: marquee-select the "Parity test" text (it grows and changes typeface, so a click
+# can miss it) and delete it.
+origin 0 25
+key escape
+sleep 500
+key escape
+sleep 400
+move 400 545 300
+drag 610 660 600
+sleep 500
+key delete
+sleep 800
+move 700 720 300
+click
+sleep 400

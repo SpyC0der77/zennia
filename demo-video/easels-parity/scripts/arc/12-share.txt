@@ -1,0 +1,10 @@
+# Scene 12 (Arc): click the share button at the bottom right of the board, hold, Escape.
+origin 0 25
+at 700 640
+sleep 600
+move 1397 856 900
+sleep 300
+click
+sleep 3200
+key escape
+sleep 900

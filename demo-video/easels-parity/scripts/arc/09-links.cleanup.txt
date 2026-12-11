@@ -1,0 +1,46 @@
+# Unrecorded, best effort (Arc's undo did not remove the cards reliably; check the board after):
+# close the Painting pane (its X), archive the unpinned "Parity Board" entry the split leaves
+# in the sidebar (hover, X), then delete the two link cards on the pinned board by marquee.
+# Do not close the Painting tab through AppleScript: that once raised Arc's "Delete your
+# space?" prompt.
+origin 0 25
+move 824 26 400
+click
+sleep 1500
+move 150 303 400
+sleep 500
+move 242 303 300
+sleep 300
+click
+sleep 1200
+move 83 204 400
+click
+sleep 1500
+# Pasted card (top right, 995-1310 x 97-326): marquee from empty canvas, Delete.
+move 1390 90 400
+drag 990 345 700
+sleep 600
+key delete
+sleep 900
+# The dropped card lands below the viewport: zoom out twice, marquee it, Delete, Cmd+0, pan back.
+move 850 700 300
+click
+sleep 300
+key - cmd
+sleep 800
+key - cmd
+sleep 1200
+move 620 520 400
+drag 840 720 700
+sleep 600
+key delete
+sleep 900
+key 0 cmd
+sleep 1200
+move 850 500 300
+scroll 200
+sleep 100
+scroll 200
+sleep 100
+scroll 100
+sleep 800

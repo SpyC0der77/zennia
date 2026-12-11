@@ -1,0 +1,18 @@
+# Scene 10 (Arc): select the lead capture so its caption shows, press its play (make live)
+# control, confirm with Return. Arc asks "Replace this screenshot with the live website?"
+# (Cancel ESC / Make it Live ↩) and then shows the live page in the card.
+origin 0 25
+at 700 640
+sleep 600
+move 850 300 800
+sleep 300
+click
+sleep 1000
+# Caption play control (bottom right of the card, left of the open-source arrow).
+move 927 397 600
+sleep 300
+click
+sleep 1800
+# Confirm.
+key return
+sleep 2800

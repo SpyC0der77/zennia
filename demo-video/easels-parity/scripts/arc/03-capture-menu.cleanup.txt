@@ -1,0 +1,11 @@
+# Unrecorded: in the Peek, select the capture scene 3 added (placed right of the lead capture),
+# delete it, and close the Peek.
+origin 0 25
+move 1090 300 300
+click
+sleep 600
+key delete
+sleep 800
+move 1326 36 300
+click
+sleep 1200

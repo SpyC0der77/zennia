@@ -1,0 +1,13 @@
+# Scene 2 (Arc): Cmd+Shift+2 on the Easel article, hover the infobox image, click it.
+origin 0 25
+at 760 470
+sleep 900
+# Cmd+Shift+2: veil, hint pill and shortcut tip.
+key 2 cmd shift
+sleep 1900
+# Hover the infobox image: Arc highlights the element under the pointer.
+move 1036 430 1000
+sleep 1700
+# Click: Arc captures that element and shows the capture menu.
+click
+sleep 2400
