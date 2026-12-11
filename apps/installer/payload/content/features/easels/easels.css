@@ -1,4 +1,4 @@
-/* Easel capture overlay, its menu, the confirmation toast and the easel's address-bar Share
+﻿/* Easel capture overlay, its menu, the confirmation toast and the easel's address-bar Share
    button, after Arc's capture flow (dev/references/arc/easels/NOTES.md, section 5). Every rule
    is scoped to a Zennia-owned id, so nothing here reaches the page under the overlay or its
    popups. */
@@ -454,7 +454,7 @@ zennia-library-easels-section .zennia-easels-notice p {
   margin: 4px 0 6px;
   font-size: 12px;
   line-height: 15px;
-  opacity: 0.6;
+  opacity: 0.68;
 }
 
 zennia-library-easels-section .zennia-easels-export {
@@ -502,7 +502,7 @@ zennia-library-easels-section .zennia-easels-card {
   border-radius: 14px;
   outline: none;
   background: light-dark(rgb(30 20 90 / 0.025), rgb(255 255 255 / 0.025));
-  transition: transform 90ms cubic-bezier(0.2, 0, 0, 1), background-color 90ms ease;
+  transition: transform 70ms cubic-bezier(0.2, 0, 0, 1), background-color 70ms ease;
 
   &[selected] {
     background: light-dark(rgb(30 20 80 / 0.07), rgb(255 255 255 / 0.07));
@@ -528,7 +528,10 @@ zennia-library-easels-section .zennia-easels-frame {
   border: 3px solid var(--zennia-easels-card-frame);
   border-radius: 10px;
   background: var(--zennia-easels-card-fill);
-  box-shadow: 0 0.5px 2px light-dark(rgb(30 20 60 / 0.14), rgb(0 0 0 / 0.35));
+  /* Arc rings the white frame with a faint gray hairline as well as a soft drop. */
+  box-shadow:
+    0 0 0 0.5px light-dark(rgb(30 20 60 / 0.16), rgb(255 255 255 / 0.08)),
+    0 0.5px 2px light-dark(rgb(30 20 60 / 0.12), rgb(0 0 0 / 0.35));
 }
 
 zennia-library-easels-section .zennia-easels-label {
@@ -540,8 +543,8 @@ zennia-library-easels-section .zennia-easels-label {
 }
 
 zennia-library-easels-section .zennia-easels-squiggle {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   background: var(--zennia-easels-squiggle);
   mask: url("chrome://zennia/content/easels/icons/card-squiggle.svg") center / contain no-repeat;
 }
