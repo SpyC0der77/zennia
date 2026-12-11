@@ -93,7 +93,15 @@ test('private windows cannot initialize the capture feature or read the easel pa
   assert.equal(message.textContent, 'Easels are unavailable in private windows.');
   const sandbox = {};
   vm.runInNewContext(fs.readFileSync(path.join(PAYLOAD, 'content/features/easels/easels.js'), 'utf8'), sandbox);
-  assert.equal(sandbox.ZenniaEasels.install(privateWindow, { PrivateBrowsingUtils }), null);
+  const zen = { features: { library: 'native' } };
+  assert.equal(sandbox.ZenniaEasels.install(privateWindow, { PrivateBrowsingUtils, zen }), null);
+});
+
+test('Easels stay off on Zen versions without the native Library', () => {
+  const sandbox = {};
+  vm.runInNewContext(fs.readFileSync(path.join(PAYLOAD, 'content/features/easels/easels.js'), 'utf8'), sandbox);
+  const PrivateBrowsingUtils = { isWindowPrivate: () => false };
+  assert.equal(sandbox.ZenniaEasels.install({}, { PrivateBrowsingUtils, zen: { features: { library: 'menu' } } }), null);
 });
 
 test('every element id the script looks up exists in easel.xhtml', () => {

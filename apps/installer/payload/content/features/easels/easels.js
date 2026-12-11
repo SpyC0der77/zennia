@@ -6,8 +6,10 @@
    the selection sends it to an easel, copies it or saves it. Choosing an easel opens it in a
    Glance with the new capture selected. */
 var ZenniaEasels = {
-  install(window, { Services, PrivateBrowsingUtils, createMotion }) {
-    if (PrivateBrowsingUtils.isWindowPrivate(window)) return null;
+  install(window, { Services, PrivateBrowsingUtils, createMotion, zen }) {
+    // Easels need Zen's native Library, the second sidebar that lists them; versions without
+    // it (features.library "menu") have no Easels.
+    if (zen.features.library !== "native" || PrivateBrowsingUtils.isWindowPrivate(window)) return null;
     const { document, gBrowser } = window;
     const motion = createMotion(window);
     const HTML = "http://www.w3.org/1999/xhtml";
@@ -1137,6 +1139,9 @@ var ZenniaEasels = {
       splitTabs,
       tabForEasel,
       shortcuts: SHORTCUTS,
+      // View Easels…: the Library section replaces this (library-section.js); without it,
+      // the Library opens.
+      showEasels: () => window.Zennia.setRail(true),
       destroy() {
         closeCapture();
         hideToast();

@@ -1,6 +1,6 @@
 {
   "version": "1.22.3b",
-  "notes": "Predates Zen's native library and its Archive. The gift button opens a menu with Downloads, Bookmarks, History and recently closed tabs instead. Idle tabs stay open, debug mode is off, and the sidebar slides with Zen's own older transition.",
+  "notes": "Predates Zen's native library and its Archive. The gift button opens a menu with Downloads, Bookmarks, History and recently closed tabs instead. Idle tabs stay open, debug mode and Easels are off, and the sidebar slides with Zen's own older transition.",
   "features": {
     "library": "menu",
     "archive": false,

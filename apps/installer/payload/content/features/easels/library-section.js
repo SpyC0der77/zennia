@@ -3,7 +3,7 @@
    search field and a two-column grid of square cards with the title drawn on the card (Arc's
    "yours to keep" export card is left out). A click opens the easel in a Glance over the Library, as Arc's Peek
    (its expand button, which Zen leaves out of a detached Glance, opens it as a tab), and a right click offers Delete.
-   Zen versions without the native Library (1.22) list easels in the Library menu instead. */
+   Easels run only on Zen versions with the native Library (features/easels/easels.js). */
 var ZenniaEaselsLibrary = {
   install(window, { Services, PrivateBrowsingUtils, zen, easels }) {
     if (!easels || PrivateBrowsingUtils.isWindowPrivate(window)) return null;
@@ -20,7 +20,7 @@ var ZenniaEaselsLibrary = {
       return spec.startsWith(EASEL_PAGE) ? new window.URL(spec).searchParams.get("id") || "" : "";
     };
 
-    // The cards, for the Library section and the 1.22 menu: newest first. Like Arc's, the
+    // The cards, newest first. Like Arc's, the
     // cards show the title only.
     async function listEasels() {
       const summaries = await store().list();
@@ -74,28 +74,10 @@ var ZenniaEaselsLibrary = {
       else container.append(button);
     }
 
-    // ---- Zen 1.22: a submenu of the Library menu ----
-
     const library = document.querySelector(zen.name("zen-library"));
     // The Library element's table of sections, by this Zen's member name.
     const SECTIONS = zen.member("zen-library", "zenLibrarySections");
-    if (zen.features.library !== "native" || !library) {
-      async function fillMenu(popup) {
-        const list = await listEasels();
-        const item = (label, onCommand) => {
-          const node = document.createXULElement("menuitem");
-          node.setAttribute("label", label);
-          node.addEventListener("command", onCommand);
-          return node;
-        };
-        popup.replaceChildren(
-          item("New Easel", () => easels.newEasel().catch(logError("Could not create an easel"))),
-          ...(list.length ? [document.createXULElement("menuseparator")] : []),
-          ...list.map((easel) => item(easel.title, () => easels.openEasel(easel.id).catch(logError("Could not open the easel")))),
-        );
-      }
-      return { show: null, fillMenu, destroy() {} };
-    }
+    if (!library) return null;
 
     // ---- The Library section ----
 
@@ -283,16 +265,17 @@ var ZenniaEaselsLibrary = {
       });
     ready.catch(logError("Could not add Easels to the Library"));
 
-    async function show() {
+    // View Easels… (the Command Bar and the easel page) opens this section.
+    const openLibrary = easels.showEasels;
+    easels.showEasels = async () => {
       await ready;
       if (Library.isLibraryOpen && library.activeTab === SECTION) return;
       Library.toggle(SECTION);
-    }
+    };
 
     return {
-      show,
-      fillMenu: null,
       destroy() {
+        easels.showEasels = openLibrary;
         menu?.remove();
         if (!Library) return;
         if (library.activeTab === SECTION && Library.isLibraryOpen) Library.animateProgress(0);

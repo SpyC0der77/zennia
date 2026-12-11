@@ -1659,18 +1659,6 @@ var ZenniaLibrary = {
       addItem("Downloads", () => window.BrowserCommands.downloadsUI());
       addItem("Bookmarks", () => window.PlacesCommandHook.showPlacesOrganizer("AllBookmarks"));
       addItem("History", () => window.PlacesCommandHook.showPlacesOrganizer("History"));
-      // Newer Zen lists easels in the Library panel (features/easels/library-section.js).
-      const fillEasels = window.Zennia?.easels?.fillMenu;
-      if (fillEasels) {
-        const easelsMenu = document.createXULElement("menu");
-        easelsMenu.setAttribute("label", "Easels");
-        const easelsPopup = document.createXULElement("menupopup");
-        easelsPopup.addEventListener("popupshowing", event => {
-          if (event.target === easelsPopup) fillEasels(easelsPopup).catch(report);
-        });
-        easelsMenu.append(easelsPopup);
-        popup.append(easelsMenu);
-      }
       const newTabItem = addItem("Enable New Tab Page", () => { newTabPage.enabled = !newTabPage.enabled; });
       newTabItem.setAttribute("type", "checkbox");
       newTabItem.setAttribute("checked", String(newTabPage.enabled));
