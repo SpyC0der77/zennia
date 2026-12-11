@@ -22,6 +22,9 @@
       "zen-library-history-section",
       "zen-library-tab",
       "zen-library-tab-icon-image",
+      "zen-library-search-top",
+      "--zen-library-radius",
+      "zen-library-search-results",
       "--zen-library-sprite-size",
       "zenLibrarySections",
       "zen.library.history.closed-tabs"

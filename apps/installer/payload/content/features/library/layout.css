@@ -1,0 +1,49 @@
+@-moz-document url("chrome://browser/content/browser.xhtml")
+{
+  /* Arc's Library proportions: a 112px rail of 96px items and a ~304px list column, inside the
+     same overall width as Zen's Library. The rail's width otherwise grows to fit the footer. */
+  :root[data-zennia] zen-library {
+    --zennia-library-rail-width: 112px !important;
+    --zen-library-radius: 10px !important;
+  }
+  :root[data-zennia] #zen-library-side {
+    width: var(--zennia-library-rail-width) !important;
+    min-width: var(--zennia-library-rail-width) !important;
+    max-width: var(--zennia-library-rail-width) !important;
+  }
+  /* The list column takes the width the narrower rail gives up. */
+  :root[data-zennia] zen-library .zen-library-section:not([data-section="spaces"]) {
+    max-width: none !important;
+  }
+  :root[data-zennia] #zen-library-footer {
+    padding: 8px 4px !important;
+    gap: 0 !important;
+  }
+  :root[data-zennia] #zen-library-footer .toolbarbutton-1 {
+    min-width: 0 !important;
+    padding-inline: 0 !important;
+  }
+  :root[data-zennia] #zen-library-footer .toolbarbutton-1 > .toolbarbutton-icon {
+    --toolbarbutton-inner-padding: 5px !important;
+    padding: 5px !important;
+  }
+
+  /* Rail items: Arc's small grey labels under the icon. */
+  :root[data-zennia] .zen-library-tab label {
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    opacity: 0.72 !important;
+    transition: opacity 120ms ease !important;
+  }
+  :root[data-zennia] .zen-library-tab:is(:hover, [active]) label {
+    opacity: 0.9 !important;
+  }
+
+  /* The list column: an 8px inset for the search field and the list, as in Arc. */
+  :root[data-zennia] zen-library .zen-library-search-top {
+    padding: 10px 8px 8px !important;
+  }
+  :root[data-zennia] zen-library .zen-library-search-results {
+    padding-inline: 8px !important;
+  }
+}

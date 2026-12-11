@@ -6,12 +6,12 @@
     animation-duration: 0.001ms !important;
     transition-duration: 0.001ms !important;
   }
-  /* Raise the navigation rail above the translucent library content so its
-     right-hand shadow remains visible. */
+  /* The navigation rail sits above the translucent library content, divided from it by a
+     hairline as in Arc rather than a raised shadow. */
   :root[data-zennia] #zen-library-side {
     position: relative !important;
     z-index: 1 !important;
-    box-shadow: 4px 0 12px #21172b38 !important;
+    box-shadow: inset -1px 0 0 light-dark(rgb(40 30 60 / 0.07), rgb(255 255 255 / 0.06)) !important;
   }
   :root[data-zennia] #zen-library-footer {
     display: flex;
