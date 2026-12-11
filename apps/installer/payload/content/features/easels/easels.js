@@ -14,7 +14,9 @@ var ZenniaEasels = {
     const EASEL_PAGE = "chrome://zennia/content/easels/easel.xhtml";
     const REFRESH_TOPIC = "zennia-easels-refresh";
     const COMMAND_TOPIC = "zennia-easels-command";
-    const ACTOR = "ZenniaEasel";
+    const FRAME_SCRIPT = "chrome://zennia/content/easels/easel-frame.js";
+    const QUESTION = "Zennia:Easel:ask";
+    const ANSWER = "Zennia:Easel:answer";
     const REFRESH_MS = 30000;
     // A live capture whose tab is closed reloads its page in the background, less often.
     const BACKGROUND_REFRESH_MS = 120000;
@@ -40,8 +42,6 @@ var ZenniaEasels = {
     // The store module loads on first use, so a window without captures never reads the index.
     const storeModule = () => ChromeUtils.importESModule("chrome://zennia/content/easels/store.sys.mjs");
     const store = () => storeModule().EaselStore;
-
-    registerActor();
 
     let overlay = null;
     let stage = null;
@@ -91,24 +91,36 @@ var ZenniaEasels = {
       return new window.URL(tab.linkedBrowser.currentURI.spec).searchParams.get("id") || "";
     };
 
-    // The content actor answers layout questions (element under the pointer, scroll, page size).
-    // It is registered once per browser process; later windows find it registered already.
-    function registerActor() {
-      try {
-        ChromeUtils.registerWindowActor(ACTOR, {
-          parent: { esModuleURI: "chrome://zennia/content/easels/EaselParent.sys.mjs" },
-          child: { esModuleURI: "chrome://zennia/content/easels/EaselChild.sys.mjs" },
-          matches: ["http://*/*", "https://*/*", "file:///*"],
-        });
-      } catch (error) {
-        if (error?.name !== "NotSupportedError") console.error("[Zennia] Could not register the Easel actor", error);
-      }
-    }
+    // A frame script in the page's browser answers layout questions (element under the pointer,
+    // scroll, page size). Firefox refuses JSWindowActors registered after startup in web content
+    // processes, so this cannot be an actor. The script is loaded once per frame loader: a
+    // navigation to another site swaps the frame loader, and the next question loads it again.
+    const framed = new WeakSet();
+    let questions = 0;
 
     function ask(browser, name, data = {}) {
-      const actor = browser?.browsingContext?.currentWindowGlobal?.getActor(ACTOR);
-      if (!actor) return Promise.reject(new Error("The page has no Easel actor"));
-      return actor.sendQuery(name, data);
+      const mm = browser?.messageManager;
+      const loader = browser?.frameLoader;
+      if (!mm || !loader) return Promise.reject(new Error("The page cannot be asked"));
+      if (!framed.has(loader)) {
+        mm.loadFrameScript(FRAME_SCRIPT, false);
+        framed.add(loader);
+      }
+      const id = ++questions;
+      return new Promise((resolve, reject) => {
+        const timer = window.setTimeout(() => finish(null, "The page did not answer"), 4000);
+        const listener = { receiveMessage: ({ data: reply }) => {
+          if (reply?.id === id) finish(reply.result, reply.error);
+        } };
+        function finish(result, error) {
+          window.clearTimeout(timer);
+          mm.removeMessageListener(ANSWER, listener);
+          if (error) reject(new Error(error));
+          else resolve(result);
+        }
+        mm.addMessageListener(ANSWER, listener);
+        mm.sendAsyncMessage(QUESTION, { id, name, data });
+      });
     }
 
     function canCapture() {
@@ -196,9 +208,30 @@ var ZenniaEasels = {
       // A new easel opens with its title selected; the page drops the flag at once.
       const tab = gBrowser.addTrustedTab(fresh ? `${url}&new=1` : url);
       gBrowser.selectedTab = tab;
-      // Arc keeps an easel as a sidebar item above the divider, like a pinned tab.
-      if (pin) gBrowser.pinTab(tab);
+      // Arc keeps an easel as a sidebar item above the divider, like a pinned tab. Zen remembers
+      // a pinned tab's address and marks the tab as moved away when it changes, so pin only
+      // once the page has dropped the &new=1 flag from its address.
+      if (pin) {
+        if (fresh) pinWhenSettled(tab, url);
+        else gBrowser.pinTab(tab);
+      }
       return tab;
+    }
+
+    function pinWhenSettled(tab, url) {
+      const pin = () => {
+        gBrowser.removeTabsProgressListener(listener);
+        window.clearTimeout(timer);
+        if (!tab.closing && tab.isConnected && !tab.pinned) gBrowser.pinTab(tab);
+      };
+      const listener = {
+        onLocationChange(browser, _progress, _request, location) {
+          if (browser === tab.linkedBrowser && location.spec === url) pin();
+        },
+      };
+      gBrowser.addTabsProgressListener(listener);
+      // Pin anyway if the page never reports the change.
+      const timer = window.setTimeout(pin, 5000);
     }
 
     async function newEasel() {

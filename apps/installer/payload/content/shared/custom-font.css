@@ -10,11 +10,12 @@
   /* zennia:faces */
   /* Important declarations in this layer win over the browser's other user rules.
      The scope stops at code and at text a page sets in monospace (the selectors after "to"),
-     and at popups the browser draws for a web page ([zennia-page-popup], see create-menu.js). */
+     at popups the browser draws for a web page ([zennia-page-popup], see create-menu.js),
+     and at text whose user picked its own typeface ([zennia-own-font], such as Easel text). */
   @layer zennia-custom-font {
     @scope (:root:not([zen-little-window])) to (
       .titlebar-button, code, pre, kbd, samp, tt, .CodeMirror, .cm-editor, .monospace,
-      [zennia-page-popup],
+      [zennia-page-popup], [zennia-own-font],
       .ccgcLogEntryPath, .pathInspector .edgeLabel, .progressError, .nodesResultsEntry, .histogram .bar,
       #current-log-modules, #no-log-modules, #current-log-file, #no-log-file, #log-modules, #log-file,
       td.integer, .schema, .log-contents

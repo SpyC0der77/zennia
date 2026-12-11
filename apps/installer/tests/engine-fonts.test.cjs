@@ -153,7 +153,7 @@ test('the custom font sheet skips content-process about pages and the hidden ext
  assert.match(devtools,/:is\(button, select\):not\(\.devtools-monospace\) \{\s*font-family: inherit !important/);
  // Code, page-set monospace text and web page select dropdowns sit outside the font rule's scope.
  const limit=css.match(/@scope \(:root:not\(\[zen-little-window\]\)\) to \(([^{]*)\) \{/)[1].split(',').map(s=>s.trim());
- for(const tag of ['code','pre','kbd','samp','tt','.CodeMirror','.cm-editor','.monospace','[zennia-page-popup]','.ccgcLogEntryPath','#log-modules','td.integer'])assert.ok(limit.includes(tag),tag);
+ for(const tag of ['code','pre','kbd','samp','tt','.CodeMirror','.cm-editor','.monospace','[zennia-page-popup]','[zennia-own-font]','.ccgcLogEntryPath','#log-modules','td.integer'])assert.ok(limit.includes(tag),tag);
 });
 test('the runtime assembly gives the template absolute font urls and no placeholder',async t=>{
  const {stylesheet,readFamily}=require('../installer/custom-font.cjs');

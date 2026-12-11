@@ -52,6 +52,13 @@ const TOOL_KEYS = { v: "select", i: "image", t: "text", o: "ellipse", r: "rect",
 const TEXT_SIZES = [18, 28, 44];
 const TITLE_SIZES = [28, 40, 56];
 const FONTS = ["sans", "serif", "wide", "mono"];
+
+// Sans follows the browser font (Zennia's custom font when one is installed). Any other choice
+// is marked so the custom-font sheet, which applies everywhere with !important, leaves it alone.
+function setFont(node, font) {
+  node.dataset.font = font;
+  node.toggleAttribute("zennia-own-font", font !== "sans");
+}
 // Arc's eleven colours in its two rows. "ink" follows the page's text colour, so it reads in
 // light and dark.
 const PALETTE = [
@@ -619,7 +626,7 @@ function renderBoard(easel) {
     document.title = easel.title || "Easel";
     ui.title.value = easel.title;
   }
-  ui.title.dataset.font = easel.titleFont || "sans";
+  setFont(ui.title, easel.titleFont || "sans");
   ui.title.style.setProperty("--size", `${easel.titleSize || TITLE_SIZES[0]}px`);
   fitTitle();
   ui.boardEmpty.hidden = easel.items.length > 0;
@@ -774,7 +781,7 @@ function updateNote(node, item) {
 function updateText(node, item) {
   const area = node.querySelector("textarea");
   area.style.setProperty("--size", `${item.fontSize || TEXT_SIZES[0]}px`);
-  area.dataset.font = item.fontFamily || "sans";
+  setFont(area, item.fontFamily || "sans");
   if (area !== document.activeElement && area.value !== item.text) area.value = item.text;
 }
 
@@ -962,8 +969,16 @@ async function stepHistory(from, to) {
   const current = (await EaselStore.get(state.easelId))?.items ?? [];
   to.push(clone(current));
   await EaselStore.restoreItems(state.easelId, target);
-  const ids = new Set(target.map(item => item.id));
-  for (const id of [...state.selected]) if (!ids.has(id)) state.selected.delete(id);
+  // As in Arc, the items the step brought back or changed end up selected.
+  const was = new Map(current.map(item => [item.id, JSON.stringify(item)]));
+  const touched = target.filter(item => was.get(item.id) !== JSON.stringify(item)).map(item => item.id);
+  if (touched.length) {
+    state.selected = new Set(touched);
+    state.titleSelected = false;
+  } else {
+    const ids = new Set(target.map(item => item.id));
+    for (const id of [...state.selected]) if (!ids.has(id)) state.selected.delete(id);
+  }
   await refreshBoard();
 }
 
@@ -1112,7 +1127,7 @@ async function cycleFont() {
     await change(() => EaselStore.updateItem(state.easelId, item.id, { fontFamily: next }));
     const node = state.itemNodes.get(item.id);
     if (node) {
-      node.querySelector("textarea").dataset.font = next;
+      setFont(node.querySelector("textarea"), next);
       fitText(node);
     }
     await saveTextHeight(item.id);
@@ -2379,7 +2394,9 @@ async function route() {
 // The page runs in a tab as a chrome document, where a plain link click opens a new background
 // tab. The page's own links (back to the gallery, a gallery card) navigate in place instead.
 function onLinkClick(event) {
-  if (!event.target.closest?.("#context-menu")) closeMenu();
+  // In a chrome document the right button also fires click, on release; the menu it just
+  // opened must stay open, so only a primary click outside the menu closes it.
+  if (event.button === 0 && !event.target.closest?.("#context-menu")) closeMenu();
   const link = event.target.closest?.("a[href]");
   if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   if (!link.href.startsWith("chrome://zennia/content/easels/")) return;

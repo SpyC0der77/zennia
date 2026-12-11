@@ -22,7 +22,7 @@ debug mode, and browser tests. Keep UI implementations out of that file.
 | Idle-tab archiving and native history integration | `features/archive/auto-archive.js`, `archive.js` | Native library styles |
 | GitHub live-folder setup | `features/github/live-folders.js`, `github.js` | `features/menus/provider-actions.css` |
 | Easel capture overlay, Send To menu, shortcuts, tab menu, URL-bar Share and live refresh (open tab or hidden browser) | `features/easels/easels.js`, `easels/store.sys.mjs` | `features/easels/easels.css` |
-| Easel page-side helpers: block under the pointer, scroll position (`ZenniaEasel` window actor) | `easels/EaselChild.sys.mjs`, `easels/EaselParent.sys.mjs` | None |
+| Easel page-side helpers: block under the pointer, scroll position (a frame script, because Firefox refuses actors registered after startup in web processes) | `easels/easel-frame.js` | None |
 | Easel boards page (multi-select, undo, clipboard, zoom, title, share, gallery) | `easels/easel.js`, `easels/easel.xhtml` | `easels/easel.css` |
 | Essentials hover previews (`zennia.previews`) | `features/previews/previews.js` | `features/previews/previews.css` |
 | Provider-owned context-menu restrictions | `native-actions.js` | `features/menus/provider-actions.css` |
