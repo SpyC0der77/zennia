@@ -1,0 +1,11 @@
+# Scene 12 (Zennia): click the share button at the bottom right of the board, hold, Escape.
+# AFTER THE CHANGE: if the share button moves (Arc: 1397,856), update this coordinate.
+origin 0 25
+at 700 640
+sleep 600
+move 1397 857 900
+sleep 300
+click
+sleep 3200
+key escape
+sleep 900

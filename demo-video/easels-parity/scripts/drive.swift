@@ -15,7 +15,7 @@ import CoreGraphics
 //   sleep MS
 //   key NAME [cmd] [shift] [alt] [ctrl]
 //   type TEXT             types TEXT character by character
-//   scroll DY             pixel scroll wheel
+//   scroll DY [DX]        pixel scroll wheel (DX scrolls sideways)
 var origin = CGPoint(x: 0, y: 0)
 var cur = CGEvent(source: nil)!.location
 var pressed = false
@@ -95,7 +95,7 @@ for (lineNumber, raw) in text.split(omittingEmptySubsequences: false, whereSepar
   }
   let counts: [String: ClosedRange<Int>] = ["origin": 2...2, "at": 2...2, "move": 2...3, "drag": 2...3,
     "down": 0...0, "up": 0...0, "click": 0...0, "dbl": 0...0, "rclick": 0...0, "sclick": 0...0, "cclick": 0...0,
-    "sleep": 1...1, "key": 1...5, "scroll": 1...1]
+    "sleep": 1...1, "key": 1...5, "scroll": 1...2]
   if command != "type" {
     guard let count = counts[command], count.contains(args.count) else { fail() }
   }
@@ -125,7 +125,7 @@ for (command, remainder, args) in commands {
   case "sleep": usleep(useconds_t(num(0)*1000))
   case "key": key(keycodes[args[0]]!, Array(args.dropFirst()))
   case "type": typeText(remainder)
-  case "scroll": let e = CGEvent(scrollWheelEvent2Source: src, units: .pixel, wheelCount: 1, wheel1: Int32(num(0)), wheel2: 0, wheel3: 0)!; e.post(tap: .cghidEventTap)
+  case "scroll": let e = CGEvent(scrollWheelEvent2Source: src, units: .pixel, wheelCount: 2, wheel1: Int32(num(0)), wheel2: args.count > 1 ? Int32(num(1)) : 0, wheel3: 0)!; e.post(tap: .cghidEventTap)
   default: fatalError("Validated command was not handled")
   }
 }

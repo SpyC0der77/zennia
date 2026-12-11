@@ -1,0 +1,25 @@
+# Scene 5 (Zennia): right-click a capture, choose Bring to Front; right-click empty canvas.
+# Before: both right-clicks show the generic page context menu, which has no Bring to Front, so
+# the pointer hovers the spot where Arc's Bring to Front is and Escape closes the menu (clicking
+# there would run a page command such as Save Page As…).
+# AFTER THE CHANGE: replace the "Bring to Front" block with a move to the new menu's
+# "Bring to Front" row and a click (coordinates depend on the new menu).
+origin 0 25
+at 700 640
+sleep 700
+move 850 300 800
+sleep 200
+rclick
+sleep 1500
+# --- Bring to Front (before: hover the same spot, then Escape) ---
+move 908 316 500
+sleep 600
+key escape
+sleep 1000
+# --- end Bring to Front ---
+move 600 650 800
+sleep 200
+rclick
+sleep 2200
+key escape
+sleep 800

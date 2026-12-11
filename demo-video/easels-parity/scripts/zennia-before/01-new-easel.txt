@@ -1,0 +1,19 @@
+# Scene 1 (Zennia): Ctrl+Shift+E, then sidebar + menu > New Easel. Starts on the Easel article.
+origin 0 25
+at 760 470
+sleep 900
+# Ctrl+Shift+E: before, nothing happens.
+key e ctrl shift
+sleep 2300
+# Sidebar + button, then New Easel (Zennia before: after New Split, no shortcut shown).
+move 241 874 900
+sleep 250
+click
+sleep 1100
+move 304 785 600
+sleep 400
+click
+sleep 2000
+# Rest where the new easel item appears in the sidebar.
+move 120 350 800
+sleep 1200

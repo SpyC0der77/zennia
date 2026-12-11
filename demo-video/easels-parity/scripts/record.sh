@@ -6,7 +6,8 @@
 #   arc     runs arc/<NN-scene>.setup.txt (unrecorded prep, if present), then records
 #           arc/<NN-scene>.txt, then runs arc/<NN-scene>.cleanup.txt (if present).
 #   zennia  runs zennia-setup.cjs <NN> on the development Zen (Marionette :2828), then records
-#           zennia/<NN-scene>.txt.
+#           zennia/<NN-scene>.txt. With the zennia-before label (the default) it records
+#           zennia-before/<NN-scene>.txt and seeds the board with zennia-setup.cjs --before.
 #   --label  clip folder name under artifacts/easels-parity-video/clips/ (default: arc for Arc,
 #            zennia-before for Zennia; use --label zennia-after in phase 2).
 #   --no-record  run setup and steps without recording (for rehearsing coordinates).
@@ -29,7 +30,9 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ -n "$label" ] || { [ "$browser" = arc ] && label=arc || label=zennia-before; }
-steps="$HERE/$browser/$scene.txt"
+stepdir="$browser"; setup_flags=()
+[ "$browser" = zennia ] && [ "$label" = zennia-before ] && { stepdir=zennia-before; setup_flags=(--before); }
+steps="$HERE/$stepdir/$scene.txt"
 [ -f "$steps" ] || { echo "No step file $steps" >&2; exit 1; }
 [ -x "$DRIVE" ] || { mkdir -p "$OUT/bin"; swiftc -O "$HERE/drive.swift" -o "$DRIVE"; }
 num="${scene%%-*}"; num=$((10#$num))
@@ -43,7 +46,7 @@ if [ "$num" = 9 ]; then
 fi
 
 if [ "$browser" = zennia ]; then
-  node "$HERE/zennia-setup.cjs" "$num"
+  node "$HERE/zennia-setup.cjs" "$num" ${setup_flags[@]+"${setup_flags[@]}"}
   pid="$(pgrep -f 'Contents/MacOS/zen .*--marionette' | head -1)"
   [ -n "$pid" ] || { echo "Development Zen with Marionette is not running (pnpm dev start)." >&2; exit 1; }
   osascript -e "tell application \"System Events\" to set frontmost of (first process whose unix id is $pid) to true"

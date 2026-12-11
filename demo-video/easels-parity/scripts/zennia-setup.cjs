@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // Resets the development Zen (Marionette :2828) to the starting state of one parity scene.
-//   node demo-video/easels-parity/scripts/zennia-setup.cjs <NN> [--port 2828]
+//   node demo-video/easels-parity/scripts/zennia-setup.cjs <NN> [--port 2828] [--before]
+//
+// --before seeds the board the way phase 1 did for the before build (e6152cc): in an unpinned
+// tab and with the default rectangle colour. record.sh passes it for the zennia-before label.
 //
 // Every scene: light appearance, window at (0,25) sized 1440x900, every easel removed,
 // unpinned ordinary tabs closed, one https://en.wikipedia.org/wiki/Easel tab with its banners
@@ -27,6 +30,7 @@ const args = process.argv.slice(2);
 const scene = parseInt(args.find((a) => /^\d+$/.test(a)) ?? '1', 10);
 const portIndex = args.indexOf('--port');
 const port = portIndex >= 0 ? Number(args[portIndex + 1]) : 2828;
+const before = args.includes('--before');
 const EASEL_URL = 'https://en.wikipedia.org/wiki/Easel';
 const PAINTING_URL = 'https://en.wikipedia.org/wiki/Painting';
 const BOARD_TITLE = 'Parity Board';
@@ -119,7 +123,7 @@ return (async () => {
 })();`;
 
 const SEED = String.raw`
-const [BOARD_TITLE, LAYOUT, rects, scene, PAINTING_URL] = arguments;
+const [BOARD_TITLE, LAYOUT, rects, scene, PAINTING_URL, before] = arguments;
 return (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const S = ChromeUtils.importESModule("chrome://zennia/content/easels/store.sys.mjs").EaselStore;
@@ -148,7 +152,7 @@ return (async () => {
   gBrowser.selectedTab = tab;
   // Pinned, like the seeded Arc board above the sidebar divider (and new easels in the after build).
   // Scene 9 splits the board with a page, and Zen cannot split a pinned tab with an unpinned one.
-  if (scene !== 9) gBrowser.pinTab(tab);
+  if (scene !== 9 && !before) gBrowser.pinTab(tab);
   for (let i = 0; i < 40; i++) { await wait(150); if (tab.linkedBrowser.contentDocument?.getElementById("surface")) break; }
   const surface = tab.linkedBrowser.contentDocument.getElementById("surface").getBoundingClientRect();
   const board = tab.linkedBrowser.getBoundingClientRect();
@@ -157,7 +161,7 @@ return (async () => {
   await S.addItem(easel.id, { kind: "snapshot", ...at(LAYOUT.image), ...source, region: region(rects.image) }, await capture(rects.image));
   await S.addItem(easel.id, { kind: "snapshot", ...at(LAYOUT.lead), ...source, region: region(rects.lead) }, await capture(rects.lead));
   // Mint, like the seeded Arc rectangle (the after build has Arc's palette).
-  await S.addItem(easel.id, { kind: "rect", ...at(LAYOUT.rect), color: "mint" });
+  await S.addItem(easel.id, { kind: "rect", ...at(LAYOUT.rect), ...(before ? {} : { color: "mint" }) });
   await wait(600);
   if (scene === 9) {
     const sys = Services.scriptSecurityManager.getSystemPrincipal();
@@ -188,7 +192,7 @@ return (async () => {
   const lead = [...raw.lead]; if (raw.figure && raw.figure[0] > lead[0]) lead[2] = Math.min(lead[2], raw.figure[0] - lead[0] - 12);
   const rects = { image: pad(raw.figure ?? raw.img, 2), lead: pad(lead, 6) };
   const result = { scene, window: win, page: raw };
-  Object.assign(result, await chrome(SEED, [BOARD_TITLE, LAYOUT, rects, scene, PAINTING_URL]));
+  Object.assign(result, await chrome(SEED, [BOARD_TITLE, LAYOUT, rects, scene, PAINTING_URL, before]));
   if (scene === 9) {
     // Hide the banners on the Painting page too (it is the left split pane).
     await chrome(`gBrowser.selectedTab=[...gBrowser.tabs].find(t=>t.linkedBrowser.currentURI.spec.startsWith(arguments[0]));`, [PAINTING_URL]);

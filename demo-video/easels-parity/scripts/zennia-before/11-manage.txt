@@ -1,0 +1,24 @@
+# Scene 11 (Zennia): right-click the easel in the sidebar, Escape; then open the easels list
+# with the Command Bar "Open Easels" (Arc uses Window > View Easels…).
+# Before: the right-click shows Zen's generic tab menu (nothing easel-specific).
+# AFTER THE CHANGE: the easel may be pinned above the divider; move the right-click to its new
+# sidebar row (Arc: 83,204).
+origin 0 25
+at 700 640
+sleep 600
+move 84 350 800
+sleep 200
+rclick
+sleep 2000
+key escape
+sleep 700
+key l cmd
+sleep 800
+type Open Easels
+sleep 1100
+# Before: the first row is a web search; the "Open Easels — Run command" row is second.
+# AFTER THE CHANGE: if the command ranks first, drop this Down.
+key down
+sleep 500
+key return
+sleep 2600

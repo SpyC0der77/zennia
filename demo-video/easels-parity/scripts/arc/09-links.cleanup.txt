@@ -22,7 +22,9 @@ drag 990 345 700
 sleep 600
 key delete
 sleep 900
-# The dropped card lands below the viewport: zoom out twice, marquee it, Delete, Cmd+0, pan back.
+# The dropped card lands below the viewport: zoom out twice, marquee it, Delete, Cmd+0. The zoom
+# leaves the board scrolled down and 18 px left, so scroll up until it stops at its top, where it
+# started, then 18 px sideways (checked against the seeded rects on 2026-12-11).
 move 850 700 300
 click
 sleep 300
@@ -30,17 +32,55 @@ key - cmd
 sleep 800
 key - cmd
 sleep 1200
-move 620 520 400
-drag 840 720 700
+move 860 545 400
+drag 1060 700 700
 sleep 600
 key delete
 sleep 900
+move 850 700 300
 key 0 cmd
 sleep 1200
-move 850 500 300
+move 850 600 300
 scroll 200
-sleep 100
+sleep 120
 scroll 200
-sleep 100
-scroll 100
+sleep 120
+scroll 200
+sleep 120
+scroll 200
+sleep 120
+scroll 200
+sleep 120
+scroll 200
+sleep 120
+scroll 200
+sleep 120
+scroll 200
+sleep 120
+scroll 200
+sleep 120
+scroll 200
+sleep 120
+scroll 200
+sleep 120
+scroll 200
+sleep 120
+scroll 200
+sleep 120
+scroll 200
+sleep 120
+scroll 200
+sleep 120
+scroll 200
+sleep 120
+scroll 200
+sleep 120
+scroll 200
+sleep 120
+scroll 200
+sleep 120
+scroll 200
+sleep 120
+sleep 500
+scroll 0 18
 sleep 800

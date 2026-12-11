@@ -1,0 +1,13 @@
+# Scene 2 (Zennia): Cmd+Shift+2 on the Easel article, hover the infobox image, click it.
+origin 0 25
+at 760 470
+sleep 900
+# Cmd+Shift+2: before, nothing happens (no shortcut).
+key 2 cmd shift
+sleep 1900
+# Hover the infobox image: before, no highlight.
+move 1036 430 1000
+sleep 1700
+# Click: before, the page handles it (Wikipedia opens its media viewer).
+click
+sleep 2400

@@ -11,13 +11,15 @@ click
 sleep 400
 key v cmd
 sleep 2000
-# Drag the "visual art" link in the page's first sentence onto the board.
+# Drag the "visual art" link in the page's first sentence onto the board. Drop it in the right
+# half of the board pane: over its left part Arc opens a slot for a new split pane and the drop
+# opens the link there (seen on 2026-12-11 at x=1010) instead of adding a card.
 move 420 818 900
 sleep 300
 down
 sleep 300
 move 430 812 150
-move 1010 640 1300
+move 1250 640 1300
 sleep 600
 up
 sleep 2400

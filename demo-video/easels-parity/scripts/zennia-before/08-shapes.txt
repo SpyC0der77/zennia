@@ -1,0 +1,78 @@
+# Scene 8 (Zennia): R drag, O drag, A drag, P freehand, then select a shape and open the colour
+# palette. Before: selecting a shape opens nothing; the palette lives on the toolbar colour button,
+# so the last block clicks it (558,857). AFTER THE CHANGE: if the palette opens beside the
+# selection by itself, delete the colour-button block.
+origin 0 25
+at 700 760
+sleep 600
+# R: drag a rectangle.
+key r
+sleep 400
+move 330 480 600
+sleep 150
+drag 470 580 700
+sleep 700
+# O: drag an ellipse.
+key o
+sleep 400
+move 520 480 500
+sleep 150
+drag 660 580 700
+sleep 700
+# A: drag an arrow.
+key a
+sleep 400
+move 720 620 500
+sleep 150
+drag 890 490 700
+sleep 700
+# P: freehand stroke.
+key p
+sleep 400
+move 330 705 500
+sleep 150
+down
+move 337 717 24
+move 344 727 24
+move 351 736 24
+move 358 741 24
+move 365 743 24
+move 372 741 24
+move 379 736 24
+move 386 728 24
+move 393 717 24
+move 400 706 24
+move 407 694 24
+move 414 683 24
+move 421 675 24
+move 428 669 24
+move 435 667 24
+move 442 669 24
+move 449 674 24
+move 456 682 24
+move 463 692 24
+move 470 704 24
+move 477 715 24
+move 484 726 24
+move 491 735 24
+move 498 741 24
+move 505 743 24
+move 512 742 24
+move 519 737 24
+move 526 729 24
+move 533 718 24
+up
+sleep 700
+# Back to select, then select the rectangle.
+key v
+sleep 300
+move 400 530 700
+sleep 200
+click
+sleep 1600
+# --- colour button (before only) ---
+move 558 857 700
+sleep 200
+click
+sleep 1600
+# --- end colour button ---
