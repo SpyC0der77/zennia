@@ -1,8 +1,8 @@
 /* Easels in Zen's Library, where Arc lists them (dev/references/arc/easels/NOTES.md and the
    Library reference captured for demo-video/easels-parity): a rail item after Downloads, a
    search field, the "yours to keep" export card and a two-column grid of square cards with the
-   title drawn on the card. A click shows the easel beside the Library, a double click opens it
-   in a Glance, as Arc's Peek, and a right click offers Delete.
+   title drawn on the card. A click opens the easel in a Glance over the Library, as Arc's Peek
+   (its expand button opens it as a tab), and a right click offers Delete.
    Zen versions without the native Library (1.22) list easels in the Library menu instead. */
 var ZenniaEaselsLibrary = {
   install(window, { Services, PrivateBrowsingUtils, zen, easels }) {
@@ -20,51 +20,15 @@ var ZenniaEaselsLibrary = {
       return spec.startsWith(EASEL_PAGE) ? new window.URL(spec).searchParams.get("id") || "" : "";
     };
 
-    // The cards, for the Library section and the 1.22 menu: newest first, with the first
-    // captured image as the thumbnail.
+    // The cards, for the Library section and the 1.22 menu: newest first. Like Arc's, the
+    // cards show the title only.
     async function listEasels() {
-      const easelStore = store();
-      const summaries = await easelStore.list();
-      return Promise.all(summaries.map(async (summary) => {
-        const easel = summary.itemCount ? await easelStore.get(summary.id) : null;
-        const image = easel?.items.find((item) => item.imageVersion && ["snapshot", "live"].includes(item.kind))
-          ?? easel?.items.find((item) => item.imageVersion);
-        let thumb = "";
-        if (image) {
-          const path = await easelStore.imagePath(summary.id, image.id, image.imageFileVersion);
-          thumb = `${PathUtils.toFileURI(path)}?v=${image.imageVersion}`;
-        }
-        return { id: summary.id, title: summary.title || "Untitled Easel", thumb };
-      }));
+      const summaries = await store().list();
+      return summaries.map((summary) => ({ id: summary.id, title: summary.title || "Untitled Easel" }));
     }
 
-    // A click shows the easel beside the Library, as Arc's Library does. Browsing through the
-    // cards reuses the tab the Library opened instead of adding one tab per card.
-    let previewTab = null;
-    function showBeside(id) {
-      const open = easels.tabForEasel(id);
-      if (open) {
-        gBrowser.selectedTab = open;
-        return;
-      }
-      if (previewTab && !previewTab.closing && previewTab.isConnected && !previewTab.pinned && easelIdOf(previewTab)) {
-        previewTab.linkedBrowser.fixupAndLoadURIString(easelUrl(id), {
-          triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
-        });
-        gBrowser.selectedTab = previewTab;
-        return;
-      }
-      // Zen closes its Library when a tab opens, unless the tab is opened from inside it
-      // (keepOpenWhile, where this Zen has it). openEasel adds its tab synchronously.
-      let opening;
-      const openTab = () => { opening = easels.openEasel(id); };
-      if (typeof library?.keepOpenWhile === "function") library.keepOpenWhile(openTab);
-      else openTab();
-      opening.then((tab) => { previewTab = tab; }).catch(logError("Could not open the easel"));
-    }
-
-    // A double click opens the easel in a Glance over the Library, as Arc's Peek does. Zen's
-    // detached Glance is the one its Library uses (Boosts); it grows out of the card.
+    // A click opens the easel in a Glance over the Library, as Arc's Peek does. Zen's detached
+    // Glance is the one its Library uses (Boosts); it grows out of the card.
     function peek(id, card) {
       const manager = window.gZenGlanceManager;
       if (typeof manager?.openDetachedGlance !== "function") {
@@ -233,12 +197,14 @@ var ZenniaEaselsLibrary = {
               tabindex="0"
               title=${easel.title}
               ?selected=${easel.id === this.selectedId}
-              @click=${() => showBeside(easel.id)}
-              @dblclick=${(event) => peek(easel.id, event.currentTarget)}
+              @click=${(event) => {
+                // The second click of a double click would open a second Glance.
+                if (event.detail <= 1) peek(easel.id, event.currentTarget);
+              }}
               @keydown=${(event) => {
                 if (event.key === "Enter" || event.key === " ") {
                   event.preventDefault();
-                  showBeside(easel.id);
+                  peek(easel.id, event.currentTarget);
                 }
               }}
               @contextmenu=${(event) => {
@@ -247,8 +213,7 @@ var ZenniaEaselsLibrary = {
                 openMenu(easel, event.currentTarget, event);
               }}
             >
-              <div class="zennia-easels-frame" ?has-thumb=${!!easel.thumb}>
-                ${easel.thumb ? html`<img class="zennia-easels-thumb" src=${easel.thumb} alt="" decoding="async" draggable="false" />` : ""}
+              <div class="zennia-easels-frame">
                 <div class="zennia-easels-label">
                   <span class="zennia-easels-squiggle" aria-hidden="true"></span>
                   <span class="zennia-easels-title">${easel.title}</span>

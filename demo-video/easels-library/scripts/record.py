@@ -1,6 +1,6 @@
 """Record the Easels section of the Library in the development Zen: opening it from the Library
-button, hovering and opening cards beside the Library, search, the Delete menu, a Glance from a
-double click, closing the Library, and View Easels from the Command Bar.
+button, hovering the cards, opening one in a Glance (Arc's Peek), search, the Delete menu,
+closing the Library, and View Easels from the Command Bar.
 The window is captured with PrintWindow (never foregrounded or screen-grabbed), open menus are
 composited in, and the cursor is drawn in.
 usage: python -I demo-video/easels-library/scripts/record.py <marionette port> <out.mp4>"""
@@ -151,9 +151,9 @@ try:
     # Hovering a card lifts it, as in Arc.
     for i in range(3):
         glide(*card(i), .45); time.sleep(.6)
-    # A click shows the easel beside the Library; the next card reuses that tab.
-    glide(*card(0), .5); time.sleep(.2); click(); time.sleep(2.2)
-    glide(*card(1), .5); time.sleep(.2); click(); time.sleep(2.2)
+    # A click opens the easel in a Glance over the Library, like Arc's Peek.
+    glide(*card(0), .5); time.sleep(.2); click(); time.sleep(2.4)
+    glide(*center('.zen-glance-sidebar-close'), .7); time.sleep(.2); click(); time.sleep(1.4)
     # Search by title.
     glide(*center('zennia-library-easels-section .zen-library-search-box input'), .6); click(); time.sleep(.3)
     keys('parity'); time.sleep(1.4)
@@ -161,10 +161,7 @@ try:
     # A right click offers Delete.
     glide(*card(2), .6); time.sleep(.2); click(2); time.sleep(1.8)
     keys(ESC); time.sleep(.6)
-    # A double click opens the easel in a Glance, like Arc's Peek.
-    glide(*card(0), .5); time.sleep(.2); double_click(); time.sleep(2.6)
-    glide(*center('.zen-glance-sidebar-close'), .7); time.sleep(.2); click(); time.sleep(1.6)
-    # Closing the Library leaves the easel open in its tab.
+    # Close the Library.
     glide(*center('[data-l10n-id="library-footer-close-button"]'), .7); time.sleep(.2); click(); time.sleep(1.6)
     # View Easels… in the Command Bar opens the Library on Easels.
     glide(w * .6, h * .5, .5)
