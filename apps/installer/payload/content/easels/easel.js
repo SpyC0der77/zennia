@@ -429,8 +429,8 @@ async function itemHtml(easel, item) {
   art.append(...artShapes(item.kind, item.w, item.h, item.points));
   for (const node of art.querySelectorAll(".fill")) {
     node.setAttribute("fill", exportColor(item.color));
-    node.setAttribute("stroke", "rgba(0,0,0,0.28)");
-    node.setAttribute("stroke-width", "2");
+    node.setAttribute("stroke", "rgba(0,0,0,0.14)");
+    node.setAttribute("stroke-width", "1");
   }
   for (const node of art.querySelectorAll(".stroke")) {
     node.setAttribute("fill", "none");
@@ -797,8 +797,9 @@ function drawArt(root, item) {
 
 function artShapes(kind, w, h, points) {
   // Shapes are inset by their outline so the darker edge stays inside the box.
-  if (kind === "ellipse") return [svg("ellipse", { class: "fill", cx: w / 2, cy: h / 2, rx: Math.max(1, w / 2 - 1), ry: Math.max(1, h / 2 - 1) })];
-  if (kind === "rect") return [svg("rect", { class: "fill", x: 1, y: 1, width: Math.max(1, w - 2), height: Math.max(1, h - 2), rx: 6 })];
+  if (kind === "ellipse") return [svg("ellipse", { class: "fill", cx: w / 2, cy: h / 2, rx: Math.max(1, w / 2 - 0.5), ry: Math.max(1, h / 2 - 0.5) })];
+  // Arc's rectangles keep nearly square corners.
+  if (kind === "rect") return [svg("rect", { class: "fill", x: 0.5, y: 0.5, width: Math.max(1, w - 1), height: Math.max(1, h - 1), rx: 1.5 })];
   const absolute = (points || []).map(([px, py]) => [px * w, py * h]);
   if (kind === "arrow") return arrowShapes(absolute);
   if (kind === "draw") return [svg("path", { class: "stroke", d: strokePath(absolute), "stroke-width": PEN_STROKE })];
@@ -1222,7 +1223,8 @@ function openMenu(x, y, entries) {
     const row = el("button", { type: "button", class: "menu-item", role: entry.checked === undefined ? "menuitem" : "menuitemcheckbox" },
       el("span", { class: "menu-check" }, entry.checked ? "✓" : ""),
       el("span", { class: "menu-label" }, entry.label),
-      el("span", { class: "menu-key" }, entry.submenu ? "›" : entry.key || ""));
+      // Arc's context menus list no shortcuts; only a submenu shows its chevron.
+      el("span", { class: "menu-key" }, entry.submenu ? "›" : ""));
     row.disabled = !!entry.disabled;
     if (entry.danger) row.classList.add("danger");
     if (entry.checked !== undefined) row.setAttribute("aria-checked", String(!!entry.checked));
@@ -1258,16 +1260,19 @@ function onItemContextMenu(event) {
   event.stopPropagation();
   const id = event.currentTarget.dataset.id;
   if (!state.selected.has(id)) selectOnly(id);
+  // Arc offers Copy URL for an item that came from a web page.
+  const url = state.selected.size === 1 ? event.currentTarget._item?.sourceUrl : "";
   openMenu(event.clientX, event.clientY, [
     { label: "Bring to Front", run: () => restack(true) },
     { label: "Send to Back", run: () => restack(false) },
-    { label: "Delete", key: "⌫", run: deleteSelection },
+    { label: "Delete", run: deleteSelection },
     "-",
-    { label: "Cut", key: accelLabel("X"), run: cutSelection },
-    { label: "Copy", key: accelLabel("C"), run: copySelection },
-    { label: "Paste", key: accelLabel("V"), run: pasteFromClipboard },
+    { label: "Cut", run: cutSelection },
+    { label: "Copy", run: copySelection },
+    ...(/^https?:/i.test(url || "") ? [{ label: "Copy URL", run: () => navigator.clipboard.writeText(url) }] : []),
+    { label: "Paste", run: pasteFromClipboard },
     "-",
-    { label: "Duplicate", key: accelLabel("D"), run: duplicateSelection },
+    { label: "Duplicate", run: duplicateSelection },
   ]);
 }
 
@@ -1277,7 +1282,7 @@ function onCanvasContextMenu(event) {
   const palette = readPref(PALETTE_PREF, "vibrant");
   const point = surfacePoint(event);
   openMenu(event.clientX, event.clientY, [
-    { label: "Paste", key: accelLabel("V"), run: () => pasteFromClipboard(point) },
+    { label: "Paste", run: () => pasteFromClipboard(point) },
     "-",
     { label: "Color Palette", submenu: [
       { label: "Vibrant", checked: palette !== "chill", run: () => setPalette("vibrant") },
@@ -1296,9 +1301,6 @@ function setPalette(name) {
 }
 
 const mac = () => navigator.platform.startsWith("Mac");
-function accelLabel(key) {
-  return mac() ? `⌘${key}` : `Ctrl+${key}`;
-}
 
 async function restack(front) {
   const items = selectedItems().sort((a, b) => a.z - b.z);
@@ -1707,7 +1709,7 @@ function renderDraft(draft) {
   const box = { x: Math.min(x1, last[0]), y: Math.min(y1, last[1]), w: Math.abs(last[0] - x1), h: Math.abs(last[1] - y1) };
   let shapes;
   if (draft.tool === "ellipse") shapes = [svg("ellipse", { class: "fill", cx: box.x + box.w / 2, cy: box.y + box.h / 2, rx: box.w / 2, ry: box.h / 2 })];
-  else if (draft.tool === "rect") shapes = [svg("rect", { class: "fill", x: box.x, y: box.y, width: box.w, height: box.h, rx: 6 })];
+  else if (draft.tool === "rect") shapes = [svg("rect", { class: "fill", x: box.x, y: box.y, width: box.w, height: box.h, rx: 1.5 })];
   else if (draft.tool === "arrow") shapes = arrowShapes(draft.points);
   else shapes = [svg("path", { class: "stroke", d: strokePath(draft.points), "stroke-width": PEN_STROKE })];
   draft.root.replaceChildren(...shapes);
