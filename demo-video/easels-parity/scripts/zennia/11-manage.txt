@@ -13,17 +13,11 @@ key escape
 sleep 700
 key l cmd
 sleep 600
-# Known bug in this build: on an easel tab Cmd+L opens the Command Bar but its input stays
-# unfocused (the URL field is hidden on easel tabs until the bar is focused), so typed letters go to
-# the board's tool shortcuts ("i" opens the image picker). Click into the field and select its text.
-move 700 244 400
-click
-sleep 150
-key a cmd
-sleep 200
+# Cmd+L focuses the Command Bar field on an easel tab, so typing goes straight into it.
 type View Easels
 sleep 900
-# The "View Easels — Search with Wikipedia" row still ranks first; "View Easels…" is second.
+# The "View Easels — Search with Wikipedia" row still ranks first; "View Easels…" is second
+# (a general Command Bar ranking difference from Arc, which uses the Window menu here).
 key down
 sleep 400
 key return

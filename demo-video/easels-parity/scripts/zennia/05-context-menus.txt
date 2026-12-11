@@ -2,9 +2,8 @@
 # Zennia's item menu (Bring to Front, Send to Back, Delete | Cut, Copy, Paste | Duplicate) opens
 # with its first row at the pointer, like Arc's, so Bring to Front is at 908,317. The canvas menu
 # is Paste | Color Palette > | Use Alignment Guides.
-# Known bug in this build: the board's document "click" listener also receives the right button's
-# click and closes the menu as soon as the button is released, so both menus only flash. The steps
-# stay the same as Arc's so the clip shows what a user sees.
+# Both menus stay open after the right button is released, so the item menu shows for a moment
+# before Bring to Front is clicked, and the canvas menu stays until Escape, as in Arc.
 origin 0 25
 at 700 640
 sleep 700

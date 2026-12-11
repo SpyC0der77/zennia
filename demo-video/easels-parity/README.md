@@ -8,7 +8,7 @@ This folder holds a repeatable recording of the same Easels steps in Arc and in 
 
 The video is 1920x1080, 60 fps, H.264. The gaps it shows come from `artifacts/easels-parity/REPORT.md`.
 
-Phase 1 recorded the Arc clips and the Zennia "before" clips. Phase 2 re-recorded Zennia after the UI changes (`feature/easels-parity`, 2340ab9) and composed `artifacts/easels-parity-video/easels-parity.mp4` (5 min 24 s).
+Phase 1 recorded the Arc clips and the Zennia "before" clips. Phase 2 re-recorded Zennia after the UI changes (`feature/easels-parity`, 2340ab9) and composed `artifacts/easels-parity-video/easels-parity.mp4` (5 min 24 s). Phase 3 fixed the bugs that recording showed (733c98e) and re-recorded the Zennia "after" clips of scenes 01, 02, 04, 05, 07, 10 and 11.
 
 ```
 demo-video/easels-parity/
@@ -134,25 +134,29 @@ Coordinates are window pixels (the 1440x900 clip). The Arc step files and clips 
 | Scene | Zennia "after" step | Notes |
 |---|---|---|
 | 01 | ⌃⇧E; **+** (241,874) › **New Easel** (304,701) | New Easel is the third row, after New Space and New Folder. New easels are pinned above the divider. |
-| 02 | ⌘⇧2; hover and click the image (1036,430) | Camera cursor, veil and the ⇧⌘ tip show. The hover highlight does not (see "Known bugs"), so the click does nothing. |
+| 02 | ⌘⇧2; hover and click the image (1036,430) | Camera cursor, veil and the ⇧⌘ tip show. Hovering highlights the image; the click captures it and shows the capture menu, like Arc. |
 | 03 | ⌘L "capture", **Down**, Return; drag (527,194)→(890,508); "Parity", Return | The web-search row still ranks above **Capture…**. The board then opens in a Glance with the capture selected. |
-| 04 | same as Arc | Group box, corner handles, ⌘D, marquee, undo/redo. |
-| 05 | same as Arc; Bring to Front at (908,317) | The menu opens with its first row at the pointer, like Arc's, but closes on mouse-up (see "Known bugs"). |
+| 04 | same as Arc | Group box, corner handles, ⌘D, marquee, undo/redo. Undo selects the restored items. |
+| 05 | same as Arc; Bring to Front at (908,317) | The menu opens with its first row at the pointer, like Arc's, and stays open after the right button is released. The canvas menu stays until Escape. |
 | 06 | same as Arc | Canvas zoom; the toolbar stays fixed. |
-| 07 | stepper **+** (525,574), **Aa** (525,602) | Arc: + (386,573), Aa (387,598). |
+| 07 | stepper **+** (525,574), **Aa** (525,602) | Arc: + (386,573), Aa (387,598). Aa cycles Serif, Wide and Mono, so one press switches to Serif; Arc's first press switches to a wide face. |
 | 08 | same as Arc, no colour-button block | The palette opens above the selected shape. |
 | 09 | same as before; "visual art" at (417,786) | Arc's link is at (420,818). |
-| 10 | play (927,397); Return | Make it Live dialog with an EXPERIMENTAL ribbon. |
-| 11 | right-click (84,293), Escape; ⌘L, click the field (700,244), ⌘A, "View Easels", **Down**, Return | The click and ⌘A work around the ⌘L focus bug. The web-search row still ranks first. |
+| 10 | play (927,397); Return | Make it Live dialog with an EXPERIMENTAL ribbon; the title stays clear of it. |
+| 11 | right-click (84,293), Escape; ⌘L, "View Easels", **Down**, Return | ⌘L focuses the Command Bar field on the easel tab. The web-search row still ranks above **View Easels…**, a general Command Bar ranking difference. |
 | 12 | share (1397,857), Escape | Same spot as Arc. |
 
-### Known bugs in the after build (2340ab9)
+### Bugs fixed since the first after recording
 
-- **Hover capture never highlights a block.** `getActor("ZenniaEasel")` throws `NotSupportedError: Window protocol 'ZenniaEasel' doesn't match remote type 'webIsolated=https://wikipedia.org'`, for any registration options. Clicking without a drag therefore captures nothing.
-- **Board right-click menus close on mouse-up.** In the board's chrome document the right button's `click` reaches `document`. `onLinkClick` (`easel.js`) then calls `closeMenu()` without checking `event.button`.
-- **⌘L on an easel tab does not focus the Command Bar.** `#urlbar[zennia-easel]:not([focused], [open]) .urlbar-input-box { visibility: hidden }` (`features/easels/easels.css`) hides the field that ⌘L tries to focus. The bar opens, but typed letters go to the board's tool keys: `i` opens the image file picker.
-- **Aa changes nothing visible.** The item stores `fontFamily: "serif"`, but the text's computed font stays `Zennia Custom, system-ui` (with a font preset installed).
-- **New easels show "/" before their title in the sidebar.** The tab is pinned at `…&new=1` and the page then drops the flag, so Zen treats the pinned tab as having moved away from its pinned URL.
+The first after recording (2340ab9) showed five bugs. 733c98e fixed them, and the clips of scenes 01, 02, 05, 07 and 11 were recorded again:
+
+- Hovering over Wikipedia's isolated pages now highlights a block, and clicking captures it.
+- The board's item and canvas menus no longer close when the right button is released.
+- ⌘L on an easel tab focuses the Command Bar field.
+- Aa visibly cycles Serif, Wide and Mono, even with a font preset installed.
+- New easels no longer show "/" before their title in the sidebar.
+
+The same commit makes undo and redo select the items they restore (scene 04) and keeps the Make it Live title clear of the EXPERIMENTAL ribbon (scene 10), so those clips were recorded again too.
 
 ## Arc notes (only needed to re-record Arc)
 
@@ -177,15 +181,15 @@ All clips are 1440x900 at 60 fps.
 
 | Scene | Arc (s) | Zennia before (s) | Zennia after (s) |
 |---|---|---|---|
-| 01 | 12.1 | 12.1 | 12.1 |
+| 01 | 12.1 | 12.1 | 12.2 |
 | 02 | 9.2 | 9.2 | 9.2 |
 | 03 | 14.8 | 14.8 | 14.9 |
-| 04 | 16.0 | 16.1 | 16.1 |
+| 04 | 16.0 | 16.1 | 16.0 |
 | 05 | 10.9 | 10.9 | 10.9 |
 | 06 | 9.6 | 9.5 | 9.6 |
 | 07 | 10.2 | 10.7 | 10.8 |
 | 08 | 17.0 | 19.2 | 17.1 |
 | 09 | 10.8 | 11.4 | 11.4 |
 | 10 | 9.5 | 9.6 | 9.6 |
-| 11 | 12.7 | 11.6 | 12.1 |
+| 11 | 12.7 | 11.6 | 11.1 |
 | 12 | 7.1 | 7.1 | 7.1 |

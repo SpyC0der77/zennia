@@ -1,7 +1,8 @@
 # Scene 7 (Zennia): T, click the canvas, type "Parity test", + (bigger), Aa (typeface), Escape.
 # Zennia shows a + / Aa / − stepper left of the selected text box ("Start typing to enter text"),
 # + at 525,574 and Aa at 525,602 for a box created by a click at 560,600 (Arc: + 386,573;
-# Aa 387,598). The + step grows the box, which moves Aa down 2 px.
+# Aa 387,598). The + step grows the box, which moves Aa down 2 px. Aa cycles Serif, Wide and Mono,
+# so the first press visibly switches the text to Serif (Arc's first press switches to a wide face).
 origin 0 25
 at 700 700
 sleep 600
