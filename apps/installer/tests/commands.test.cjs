@@ -31,13 +31,19 @@ test('easel commands match their aliases and keep ordinary easel searches native
   const {ACTIONS,matchActions}=await commands;
   assert.equal(matchActions('capture to easel')[0].id,'easel-capture');
   assert.equal(matchActions('capture to')[0].id,'easel-capture');
-  for(const query of ['cap', 'capital', 'capture']){
-    assert.ok(!matchActions(query).some(action=>action.id==='easel-capture'),query);
+  // Arc lists Capture… first for "capture"; "cap" and "capital" stay ordinary searches.
+  assert.equal(matchActions('capture')[0].id,'easel-capture');
+  assert.equal(matchActions('capt')[0].id,'easel-capture');
+  for(const query of ['cap', 'capital']){
+    assert.ok(!matchActions(query).some(action=>action.id.startsWith('easel-capture')),query);
   }
+  assert.equal(matchActions('capture full page')[0].id,'easel-capture-full');
   assert.equal(matchActions('new easel')[0].id,'easel-new');
   assert.equal(matchActions('create easel')[0].id,'easel-new');
   assert.equal(matchActions('open easels')[0].id,'easels');
-  assert.deepEqual(matchActions('easel').map(action=>action.id).sort(),['easel-capture','easels']);
+  assert.equal(matchActions('view easels')[0].id,'easels');
+  // As in Arc, "easel" lists View Easels… and New Easel.
+  assert.deepEqual(matchActions('easel').map(action=>action.id),['easels','easel-new']);
   for(const query of ['easel painting','easel app tutorial','capture screen']){
     assert.deepEqual(matchActions(query),[],query);
   }

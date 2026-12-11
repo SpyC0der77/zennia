@@ -10,20 +10,23 @@ export const ACTIONS = Object.freeze([
   {id:"debug-enable", title:"Enable Debug Mode", aliases:["enable debug"], icon:"debug"},
   {id:"debug-disable", title:"Disable Debug Mode", aliases:["disable debug"], icon:"debug"},
   {id:"debug-reset", title:"Reset Debug Data", aliases:["reset debug", "reset debug data", "reset mock", "reset mock data"], icon:"debug"},
-  {id:"easel-capture", title:"Capture to Easel", aliases:["capture to easel", "easel capture"], icon:"easel"},
-  {id:"easel-new", title:"New Easel", aliases:["new easel", "create easel"], icon:"easel"},
-  {id:"easels", title:"Open Easels", aliases:["easels", "easel", "open easels", "show easels"], icon:"easel"},
+  // Arc's names: "capture" lists Capture… first, and "easel" lists View Easels… and New Easel.
+  {id:"easel-capture", title:"Capture…", aliases:["capture", "capture to easel", "screenshot to easel"], icon:"easel", shortcut:"capture"},
+  {id:"easel-capture-full", title:"Capture Full Page", aliases:["capture full page", "full page capture", "capture page"], icon:"easel"},
+  {id:"easels", title:"View Easels…", aliases:["view easels", "easels", "easel", "open easels", "show easels"], icon:"easel"},
+  {id:"easel-new", title:"New Easel", aliases:["new easel", "create easel", "easel new", "easel"], icon:"easel", shortcut:"newEasel"},
 ]);
 
-const EASEL_ACTIONS=["easel-capture","easel-new","easels"];
+const EASEL_ACTIONS=["easel-capture","easel-capture-full","easel-new","easels"];
 
 export function matchActions(input) {
-  const query=String(input).trim().toLowerCase().replace(/\s+/g," ");
+  const query=String(input).trim().toLowerCase().replace(/\s+/g," ").replace(/(…|\.\.\.)$/,"");
   // Require a deliberate prefix. URLs, search operators and unrelated phrases
   // never become commands; the native search result remains available.
   if(query.length<2)return [];
-  const terms=action=>[action.title.toLowerCase(),...action.aliases];
-  return ACTIONS.filter(action=>!(action.id==="easel-capture"&&"capture".startsWith(query))&&
+  const terms=action=>[action.title.toLowerCase().replace(/…$/,""),...action.aliases];
+  // "cap" could still be a search for capital; the capture commands appear from "capt" on.
+  return ACTIONS.filter(action=>!(action.id.startsWith("easel-capture")&&query.length<4)&&
     terms(action).some(alias=>alias.startsWith(query)))
     .sort((a,b)=>Number(terms(b).includes(query))-Number(terms(a).includes(query)));
 }
@@ -42,7 +45,7 @@ function available(action,win) {
   if(action.id==="archive"||action.id==="downloads")return win.Zennia.canOpenLibrary();
   if(EASEL_ACTIONS.includes(action.id)){
     if(!win.Zennia.easels)return false;
-    return action.id!=="easel-capture"||win.Zennia.easels.canCapture();
+    return !action.id.startsWith("easel-capture")||win.Zennia.easels.canCapture();
   }
   if(!action.command)return true;
   const command=win.document.getElementById(zen.name(action.command));
@@ -66,6 +69,7 @@ async function run(action,win) {
   if(action.id==="debug-disable"){await win.Zennia.debug.disable();return;}
   if(action.id==="debug-reset"){await win.Zennia.debug.reset();return;}
   if(action.id==="easel-capture"){win.Zennia.easels.startCapture();return;}
+  if(action.id==="easel-capture-full"){await win.Zennia.easels.captureFullPage();return;}
   if(action.id==="easel-new"){await win.Zennia.easels.newEasel();return;}
   if(action.id==="easels"){await win.Zennia.easels.openEasel();return;}
   const library=win.document.querySelector(zen.name("zen-library"));
@@ -116,6 +120,7 @@ export function install(win) {
         for(const [index,action] of matchActions(context.searchString).filter(a=>available(a,target)).entries()){
           add(this,new UrlbarResult({type:UrlbarShared.RESULT_TYPE.DYNAMIC,source:UrlbarShared.RESULT_SOURCE.OTHER_LOCAL,
             suggestedIndex:index+1,payload:{dynamicType:"zennia-command",commandId:action.id,title:action.id==="debug"?`${target.Zennia.debug.enabled?"Disable":"Enable"} Debug Mode`:action.title,input:context.searchString,
+              hint:(action.shortcut&&target.Zennia.easels?.shortcuts?.[action.shortcut])||"Run command",
               icon:action.icon==="archive"?zen.url("chrome://browser/content/zen-images/downloads/archive.svg"):
                 action.icon==="download"?"chrome://browser/skin/downloads/downloads.svg":
                   action.icon==="debug"?"chrome://zennia/content/spaces.svg":
@@ -131,7 +136,7 @@ export function install(win) {
         ]};
       }
       getViewUpdate(result){return {
-        icon:{attributes:{src:result.payload.icon}},title:{textContent:result.payload.title},hint:{textContent:"Run command"},
+        icon:{attributes:{src:result.payload.icon}},title:{textContent:result.payload.title},hint:{textContent:result.payload.hint||"Run command"},
       };}
       onEngagement(context,controller,details){
         const action=ACTIONS.find(a=>a.id===details.result?.payload.commandId);

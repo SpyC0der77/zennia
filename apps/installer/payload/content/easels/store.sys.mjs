@@ -10,12 +10,17 @@ const DEFAULT_TITLE = "Untitled Easel";
 // text, and stroke points as fractions of the item's box, so resizing scales the drawing.
 const EDITABLE = [
   "kind", "x", "y", "w", "h", "z", "sourceUrl", "sourceTitle", "region", "text", "stale",
-  "color", "fontSize", "points",
+  "color", "fontSize", "fontFamily", "points", "docRect",
 ];
 const ITEM_DEFAULTS = {
   kind: "snapshot", x: 0, y: 0, w: 320, h: 240, z: 0, sourceUrl: "", sourceTitle: "",
-  region: null, text: "", stale: false, color: "", fontSize: 0, points: null,
+  region: null, text: "", stale: false, color: "", fontSize: 0, fontFamily: "", points: null, docRect: null,
 };
+// Easel fields a caller may set besides its title: the title's size step and typeface.
+const EASEL_EDITABLE = ["titleSize", "titleFont"];
+// Image bookkeeping the store owns. Undo restores geometry and content but keeps these current,
+// so a live refresh that happened after the undo point is not rolled back to a deleted file.
+const IMAGE_FIELDS = ["imageVersion", "imageFileVersion", "capturedAt"];
 
 export function createEaselStore({
   io,
@@ -188,6 +193,121 @@ export function createEaselStore({
       });
     },
 
+    // Changes the easel's own fields (the title style); ignores anything else.
+    updateEasel(easelId, patch = {}) {
+      return mutate((data) => {
+        const easel = findEasel(data, easelId);
+        if (!easel) return null;
+        for (const key of EASEL_EDITABLE) if (key in patch) easel[key] = patch[key];
+        if ("title" in patch) easel.title = cleanTitle(patch.title);
+        touch(easel);
+        return { result: clone(easel), easelId };
+      });
+    },
+
+    // Removes items from the board but keeps their image files, so an undo can bring them back.
+    // prune() deletes the files nothing refers to once the board closes.
+    removeItems(easelId, itemIds) {
+      const ids = new Set(itemIds);
+      return mutate((data) => {
+        const easel = findEasel(data, easelId);
+        if (!easel || !easel.items.some((item) => ids.has(item.id))) return null;
+        easel.items = easel.items.filter((item) => !ids.has(item.id));
+        touch(easel);
+        return { result: true, easelId };
+      });
+    },
+
+    // Puts the board's items back to an earlier list (undo and redo). Image bookkeeping of an
+    // item that still exists stays current; an item that was removed comes back with its own.
+    restoreItems(easelId, items) {
+      return mutate((data) => {
+        const easel = findEasel(data, easelId);
+        if (!easel) return null;
+        const current = new Map(easel.items.map((item) => [item.id, item]));
+        easel.items = items.filter((item) => item && typeof item.id === "string").map((item) => {
+          const record = clone(item);
+          const live = current.get(item.id);
+          if (live) for (const key of IMAGE_FIELDS) if (key in live) record[key] = live[key];
+          return record;
+        });
+        touch(easel);
+        return { result: clone(easel.items), easelId };
+      });
+    },
+
+    // Changes several items in one write, so a group move or recolour notifies once.
+    updateItems(easelId, patches = []) {
+      return mutate((data) => {
+        const easel = findEasel(data, easelId);
+        if (!easel) return null;
+        let changed = false;
+        for (const { id, ...patch } of patches) {
+          const item = easel.items.find((candidate) => candidate.id === id);
+          if (!item) continue;
+          Object.assign(item, pick(patch));
+          changed = true;
+        }
+        if (!changed) return null;
+        touch(easel);
+        return { result: clone(easel.items), easelId };
+      });
+    },
+
+    // Copies items, with their images, into an easel (the same one for duplicate and paste),
+    // offset by dx/dy and stacked above everything there. Returns the new items in order.
+    // Items are ids in the source easel, or item records copied earlier (a cut item is no
+    // longer on its board, but its image file stays until the board is pruned).
+    copyItems(fromId, itemsOrIds, toId, { dx = 0, dy = 0 } = {}) {
+      return mutate(async (data) => {
+        const source = findEasel(data, fromId);
+        const target = findEasel(data, toId);
+        if (!target) throw new Error("No such easel");
+        const picked = itemsOrIds.map((entry) => (typeof entry === "string"
+          ? source?.items.find((item) => item.id === entry)
+          : entry)).filter((item) => item && typeof item.id === "string");
+        if (!picked.length) return null;
+        let z = target.items.reduce((top, item) => Math.max(top, item.z ?? 0), 0);
+        const copies = [];
+        for (const item of picked.sort((a, b) => (a.z ?? 0) - (b.z ?? 0))) {
+          const record = { ...clone(item), id: uuid(), x: Math.max(0, item.x + dx), y: Math.max(0, item.y + dy), z: ++z };
+          if (item.imageVersion) {
+            const bytes = await io.read(imagePath(fromId, item.id, item.imageFileVersion));
+            await writeImage(toId, record.id, bytes);
+            record.imageVersion = 1;
+            delete record.imageFileVersion;
+          }
+          copies.push(record);
+        }
+        target.items.push(...copies);
+        touch(target);
+        return { result: clone(copies), easelId: toId };
+      });
+    },
+
+    // Deletes image files in an easel's folder that no item refers to any more.
+    prune(easelId) {
+      return serialize(async () => {
+        const easel = findEasel(await load(), easelId);
+        if (!easel) return 0;
+        const folder = join(dir, easelId);
+        if (!(await io.exists(folder))) return 0;
+        const keep = new Set(easel.items.filter((item) => item.imageVersion)
+          .map((item) => imagePath(easelId, item.id, item.imageFileVersion)));
+        let removed = 0;
+        for (const path of await io.getChildren(folder)) {
+          if (!path.endsWith(".png") || keep.has(path)) continue;
+          try {
+            await io.remove(path, { ignoreAbsent: true });
+            removed++;
+          } catch (error) {
+            log("[Zennia] Could not remove an unused Easel image", error);
+          }
+        }
+        return removed;
+      });
+    },
+
     removeItem(easelId, itemId) {
       return mutate((data) => {
         const found = findItem(data, easelId, itemId);
@@ -259,8 +379,30 @@ function browserStore() {
 
 const METHODS = [
   "list", "get", "create", "rename", "remove", "addItem", "updateItem", "removeItem",
-  "setImage", "imagePath", "lastUsedId", "setLastUsed",
+  "setImage", "imagePath", "lastUsedId", "setLastUsed", "updateEasel", "removeItems",
+  "restoreItems", "copyItems", "prune", "updateItems",
 ];
+
+// Finds a free spot for a w×h box near an anchor point (the box's preferred centre): the first
+// place on a widening ring around it that keeps a gap from every item. Placement in Arc avoids
+// covering what is already on the board, so new captures and pastes never land on top.
+export function findFreeSpot(items, w, h, anchor, { gap = 24, step = 40, rings = 30 } = {}) {
+  const boxes = items.map((item) => ({ x: item.x - gap, y: item.y - gap, w: item.w + gap * 2, h: item.h + gap * 2 }));
+  const fits = (x, y) => x >= 0 && y >= 0 && !boxes.some((box) =>
+    x < box.x + box.w && x + w > box.x && y < box.y + box.h && y + h > box.y);
+  const start = { x: Math.round(anchor.x - w / 2), y: Math.round(anchor.y - h / 2) };
+  for (let ring = 0; ring <= rings; ring++) {
+    const candidates = [];
+    for (let i = -ring; i <= ring; i++) {
+      for (const [cx, cy] of [[i, -ring], [i, ring], [-ring, i], [ring, i]]) {
+        candidates.push({ x: start.x + cx * step, y: start.y + cy * step, d: Math.hypot(cx, cy) });
+      }
+    }
+    candidates.sort((a, b) => a.d - b.d);
+    for (const spot of candidates) if (fits(spot.x, spot.y)) return { x: spot.x, y: spot.y };
+  }
+  return { x: Math.max(0, start.x), y: Math.max(0, start.y) };
+}
 export const EaselStore = Object.freeze(Object.fromEntries(METHODS.map((name) =>
   [name, (...args) => browserStore()[name](...args)])));
 

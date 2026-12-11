@@ -30,7 +30,14 @@ function fakeIO({ delay = 0 } = {}) {
     folders,
     tracker,
     async exists(file) {
-      return files.has(file);
+      return files.has(file) || [...files.keys()].some((key) => key.startsWith(`${file}/`));
+    },
+    async read(file) {
+      if (!files.has(file)) throw new Error(`NotFound ${file}`);
+      return files.get(file);
+    },
+    async getChildren(folder) {
+      return [...files.keys()].filter((key) => key.startsWith(`${folder}/`) && !key.slice(folder.length + 1).includes("/"));
     },
     async readJSON(file) {
       if (!files.has(file)) throw new Error(`NotFound ${file}`);
@@ -349,6 +356,94 @@ test("easel mutations bump the updated time from the injected clock", async () =
   const added = await store.addItem(easel.id, {});
   assert.ok((await store.get(easel.id)).updated > renamed.updated);
   assert.ok(added.id);
+});
+
+test("updateEasel changes only the title style and title", async () => {
+  const { store } = await harness();
+  const easel = await store.create("Style");
+  const updated = await store.updateEasel(easel.id, { titleSize: 56, titleFont: "serif", items: [{ id: "x" }], title: "  New  " });
+  assert.equal(updated.titleSize, 56);
+  assert.equal(updated.titleFont, "serif");
+  assert.equal(updated.title, "New");
+  assert.deepEqual(updated.items, []);
+  assert.equal(await store.updateEasel("missing", { titleSize: 1 }), null);
+});
+
+test("removeItems keeps image files for undo, restoreItems brings them back and prune clears the rest", async () => {
+  const { store, io } = await harness();
+  const easel = await store.create("Undo");
+  const a = await store.addItem(easel.id, { x: 1 }, PNG);
+  const b = await store.addItem(easel.id, { x: 2 }, PNG);
+  const before = (await store.get(easel.id)).items;
+  await store.removeItems(easel.id, [a.id, b.id]);
+  assert.deepEqual((await store.get(easel.id)).items, []);
+  assert.equal(io.files.has(store.imagePath(easel.id, a.id)), true);
+  assert.equal(await store.removeItems(easel.id, ["missing"]), null);
+
+  const restored = await store.restoreItems(easel.id, before);
+  assert.deepEqual(restored.map((item) => item.id), [a.id, b.id]);
+  await store.removeItems(easel.id, [b.id]);
+  assert.equal(await store.prune(easel.id), 1);
+  assert.equal(io.files.has(store.imagePath(easel.id, a.id)), true);
+  assert.equal(io.files.has(store.imagePath(easel.id, b.id)), false);
+});
+
+test("restoreItems keeps the current image bookkeeping of items that still exist", async () => {
+  const { store } = await harness();
+  const easel = await store.create("Refresh undo");
+  const item = await store.addItem(easel.id, { x: 1 }, PNG);
+  const before = (await store.get(easel.id)).items;
+  await store.updateItem(easel.id, item.id, { x: 99 });
+  await store.setImage(easel.id, item.id, PNG);
+  const [restored] = await store.restoreItems(easel.id, before);
+  assert.equal(restored.x, 1);
+  assert.equal(restored.imageVersion, 2);
+  assert.equal(restored.imageFileVersion, 2);
+});
+
+test("updateItems patches several items in one write and ignores store-owned fields", async () => {
+  const { store, notices } = await harness();
+  const easel = await store.create("Group");
+  const a = await store.addItem(easel.id, { x: 1 });
+  const b = await store.addItem(easel.id, { x: 2 });
+  notices.length = 0;
+  const items = await store.updateItems(easel.id, [{ id: a.id, x: 10, imageVersion: 5 }, { id: b.id, color: "red" }, { id: "missing", x: 3 }]);
+  assert.equal(items.find((item) => item.id === a.id).x, 10);
+  assert.equal(items.find((item) => item.id === a.id).imageVersion, 0);
+  assert.equal(items.find((item) => item.id === b.id).color, "red");
+  assert.equal(notices.length, 1);
+  assert.equal(await store.updateItems(easel.id, [{ id: "missing", x: 1 }]), null);
+});
+
+test("copyItems duplicates items with their images, offset and stacked on top, across easels too", async () => {
+  const { store, io } = await harness();
+  const from = await store.create("From");
+  const to = await store.create("To");
+  const shot = await store.addItem(from.id, { x: 5, y: 5, w: 100, h: 50 }, PNG);
+  const note = await store.addItem(from.id, { kind: "text", text: "hi", x: 0, y: 0 });
+  const copies = await store.copyItems(from.id, [note.id, shot.id], from.id, { dx: 20, dy: -10 });
+  assert.equal(copies.length, 2);
+  assert.deepEqual(copies.map((item) => [item.x, item.y, item.z]), [[25, 0, 3], [20, 0, 4]]);
+  assert.notEqual(copies[0].id, shot.id);
+  assert.deepEqual(io.files.get(store.imagePath(from.id, copies[0].id)), PNG);
+
+  // A cut item is no longer on its board but can still be pasted from its record.
+  const record = (await store.get(from.id)).items.find((item) => item.id === shot.id);
+  await store.removeItems(from.id, [shot.id]);
+  const [pasted] = await store.copyItems(from.id, [record], to.id);
+  assert.equal(pasted.z, 1);
+  assert.deepEqual(io.files.get(store.imagePath(to.id, pasted.id)), PNG);
+  await assert.rejects(store.copyItems(from.id, [note.id], "missing"), /No such easel/);
+});
+
+test("findFreeSpot centres on the anchor and steps clear of existing items", async () => {
+  const { findFreeSpot } = await storeModule;
+  assert.deepEqual(findFreeSpot([], 100, 50, { x: 300, y: 200 }), { x: 250, y: 175 });
+  const taken = [{ x: 240, y: 165, w: 120, h: 70 }];
+  const spot = findFreeSpot(taken, 100, 50, { x: 300, y: 200 });
+  const overlaps = spot.x < 240 + 120 + 24 && spot.x + 100 > 240 - 24 && spot.y < 165 + 70 + 24 && spot.y + 50 > 165 - 24;
+  assert.equal(overlaps, false);
+  assert.ok(spot.x >= 0 && spot.y >= 0);
 });
 
 test("the module imports without touching IOUtils, PathUtils or Services", async () => {
