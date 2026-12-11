@@ -124,7 +124,7 @@ const changeObserver = {
 };
 
 // The browser window asks a board to rename itself or show Share (address bar, tab menu), or
-// to export every easel (the Library's Export All Easels, which needs this page's drawing code).
+// to export every easel (the Command Bar's Export All Easels, which needs this page's drawing code).
 const commandObserver = {
   observe(subject, topic, data) {
     let command;

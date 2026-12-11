@@ -1,4 +1,4 @@
-﻿/* Easel capture overlay, its menu, the confirmation toast and the easel's address-bar Share
+/* Easel capture overlay, its menu, the confirmation toast and the easel's address-bar Share
    button, after Arc's capture flow (dev/references/arc/easels/NOTES.md, section 5). Every rule
    is scoped to a Zennia-owned id, so nothing here reaches the page under the overlay or its
    popups. */
@@ -408,9 +408,8 @@
   animation: none;
 }
 
-/* ---- Easels in Zen's Library (library-section.js), after Arc's Library: a still rail icon,
-   the "yours to keep" export card, and a two-column grid of square cards with the title on
-   the card. Scoped to the Easels rail item and Zennia's section element. ---- */
+/* ---- Easels in Zen's Library (library-section.js), after Arc's Library: a still rail icon
+   and a two-column grid of square cards with the title on the card. Scoped to the Easels rail item and Zennia's section element. ---- */
 
 zen-library .zen-library-tab[data-section="easels"] .zen-library-tab-icon-image {
   width: var(--zen-library-sprite-size) !important;
@@ -426,71 +425,14 @@ zennia-library-easels-section {
   --zennia-easels-squiggle: #ec4f63;
 }
 
-zennia-library-easels-section .zennia-easels-notice {
-  margin: 2px 4px 9px;
-  padding: 9px 9px 10px;
-  border-radius: 10px;
-  background: light-dark(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.06));
-}
-
-zennia-library-easels-section .zennia-easels-notice-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.25;
-}
-
-zennia-library-easels-section .zennia-easels-notice-icon {
-  flex: none;
-  width: 15px;
-  height: 15px;
-  background: currentColor;
-  mask: url("chrome://zennia/content/easels/icons/archive.svg") center / contain no-repeat;
-}
-
-zennia-library-easels-section .zennia-easels-notice p {
-  margin: 4px 0 6px;
-  font-size: 12px;
-  line-height: 15px;
-  opacity: 0.68;
-}
-
-zennia-library-easels-section .zennia-easels-export {
-  appearance: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: 13px !important;
-  font-weight: 700 !important;
-  opacity: 0.78;
-  cursor: default;
-
-  &:hover:not(:disabled) {
-    opacity: 1;
-    text-decoration: underline;
-  }
-  &:disabled {
-    opacity: 0.4;
-  }
-  &:focus-visible {
-    outline: 2px solid var(--zen-primary-color, AccentColor);
-    outline-offset: 2px;
-    border-radius: 4px;
-  }
-}
-
 /* Arc's grid: 132px cells, two to a row across the list, 16px apart and 8px between rows. */
 zennia-library-easels-section .zennia-easels-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, 132px);
   justify-content: space-between;
   gap: 8px 16px;
-  padding: 0 4px 12px;
+  /* Room above the first row for a hovered card's lift (scale 1.07). */
+  padding: 8px 4px 12px;
 }
 
 /* The cell: a faint resting tint behind each card, darker when selected or hovered, and a

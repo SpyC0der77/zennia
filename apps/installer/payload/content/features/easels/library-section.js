@@ -1,7 +1,7 @@
 /* Easels in Zen's Library, where Arc lists them (dev/references/arc/easels/NOTES.md and the
    Library reference captured for demo-video/easels-parity): a rail item after Downloads, a
-   search field, the "yours to keep" export card and a two-column grid of square cards with the
-   title drawn on the card. A click opens the easel in a Glance over the Library, as Arc's Peek
+   search field and a two-column grid of square cards with the title drawn on the card (Arc's
+   "yours to keep" export card is left out). A click opens the easel in a Glance over the Library, as Arc's Peek
    (its expand button, which Zen leaves out of a detached Glance, opens it as a tab), and a right click offers Delete.
    Zen versions without the native Library (1.22) list easels in the Library menu instead. */
 var ZenniaEaselsLibrary = {
@@ -212,10 +212,6 @@ var ZenniaEaselsLibrary = {
           }).catch(logError("Could not list easels"));
         }
 
-        #exportAll() {
-          easels.exportAll().catch(logError("Could not export easels"));
-        }
-
         #renderCard(easel) {
           return html`
             <div
@@ -255,16 +251,6 @@ var ZenniaEaselsLibrary = {
           const query = this.searchQuery.trim().toLowerCase();
           const shown = query ? all.filter((easel) => easel.title.toLowerCase().includes(query)) : all;
           return html`
-            <div class="zennia-easels-notice">
-              <div class="zennia-easels-notice-title">
-                <span class="zennia-easels-notice-icon" aria-hidden="true"></span>
-                <span>Your Easels are yours to keep</span>
-              </div>
-              <p>Save all your Easels as web pages you can open anywhere, share, or host yourself.</p>
-              <button class="zennia-easels-export" ?disabled=${!all.length} @click=${() => this.#exportAll()}>
-                Export All Easels <span aria-hidden="true">→</span>
-              </button>
-            </div>
             ${this.easels && !all.length
               ? html`<div class=${zen.name("zen-library-empty")}>No Easels yet. Capture part of a page with Capture…, or start a New Easel.</div>`
               : html`<div class="zennia-easels-grid">${shown.map((easel) => this.#renderCard(easel))}</div>`}

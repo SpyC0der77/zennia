@@ -305,7 +305,7 @@ var ZenniaEasels = {
         flags, "Delete", null, null, null, {}) === 0;
     }
 
-    // Export All Easels, from the Library. Writing an easel as a web page needs the board's
+    // Export All Easels, from the Command Bar. Writing an easel as a web page needs the board's
     // drawing code, so an easel page does the export: the selected one, another open one, or
     // the most recently used easel, opened beside the Library.
     async function exportAll() {

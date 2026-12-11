@@ -15,9 +15,11 @@ export const ACTIONS = Object.freeze([
   {id:"easel-capture-full", title:"Capture Full Page", aliases:["capture full page", "full page capture", "capture page"], icon:"easel"},
   {id:"easels", title:"View Easels…", aliases:["view easels", "easels", "easel", "open easels", "show easels"], icon:"easel"},
   {id:"easel-new", title:"New Easel", aliases:["new easel", "create easel", "easel new", "easel"], icon:"easel", shortcut:"newEasel"},
+  // The Library no longer shows Arc's export card, so exporting lives here.
+  {id:"easels-export", title:"Export All Easels", aliases:["export easels", "export all easels", "save easels"], icon:"easel"},
 ]);
 
-const EASEL_ACTIONS=["easel-capture","easel-capture-full","easel-new","easels"];
+const EASEL_ACTIONS=["easel-capture","easel-capture-full","easel-new","easels","easels-export"];
 
 export function matchActions(input) {
   const query=String(input).trim().toLowerCase().replace(/\s+/g," ").replace(/(…|\.\.\.)$/,"");
@@ -72,6 +74,7 @@ async function run(action,win) {
   if(action.id==="easel-capture-full"){await win.Zennia.easels.captureFullPage();return;}
   if(action.id==="easel-new"){await win.Zennia.easels.newEasel();return;}
   if(action.id==="easels"){await win.Zennia.easels.showEasels();return;}
+  if(action.id==="easels-export"){await win.Zennia.easels.exportAll();return;}
   const library=win.document.querySelector(zen.name("zen-library"));
   if(zen.features.library!=="native"||!library){
     if(action.id==="downloads"){

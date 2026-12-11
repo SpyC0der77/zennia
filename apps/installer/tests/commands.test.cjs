@@ -44,6 +44,8 @@ test('easel commands match their aliases and keep ordinary easel searches native
   assert.equal(matchActions('view easels')[0].id,'easels');
   // As in Arc, "easel" lists View Easels… and New Easel.
   assert.deepEqual(matchActions('easel').map(action=>action.id),['easels','easel-new']);
+  // The Library has no export card, so exporting is a command of its own.
+  assert.equal(matchActions('export easels')[0].id,'easels-export');
   for(const query of ['easel painting','easel app tutorial','capture screen']){
     assert.deepEqual(matchActions(query),[],query);
   }
