@@ -46,11 +46,8 @@ def frame():
     # Menus are separate popup windows: paste them over the window, keeping their real shape.
     for h, _, _ in [w for w in dw.windows(pid) if w[1] == 'MozillaDropShadowWindowClass']:
         pop, (px, py) = dw.grab(h)
-        pw, ph = pop.size
-        black = Image.eval(pop.convert('L'), lambda v: 255 if v == 0 else 0)
-        for corner in ((0, 0), (pw - 1, 0), (0, ph - 1), (pw - 1, ph - 1)):
-            if black.getpixel(corner): ImageDraw.floodfill(black, corner, 128)
-        im.paste(pop, (px - wx, py - wy), Image.eval(black, lambda v: 0 if v == 128 else 255))
+        color, alpha = dw.popup_layer(pop)
+        im.paste(color, (px - wx, py - wy), alpha)
     r = wintypes.RECT(); dw.u.GetClientRect(hwnd, ctypes.byref(r)); p = wintypes.POINT(0, 0); dw.u.ClientToScreen(hwnd, ctypes.byref(p))
     return im.convert('RGB').crop((p.x-wx, p.y-wy, p.x-wx+r.right, p.y-wy+r.bottom))
 
