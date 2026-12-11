@@ -1,0 +1,19 @@
+# Scene 10 (Zennia): select the lead capture so its caption shows, press its play (make live)
+# control, confirm with Return. Zennia asks "Replace this screenshot with the live website?" in a
+# dialog with an EXPERIMENTAL ribbon (Cancel esc / Make it Live ↩), like Arc; the caption then reads
+# "Live · just now".
+origin 0 25
+at 700 640
+sleep 600
+move 850 300 800
+sleep 300
+click
+sleep 1000
+# Caption play control (bottom right of the card, left of the open-source arrow).
+move 927 397 600
+sleep 300
+click
+sleep 1800
+# Confirm.
+key return
+sleep 2800

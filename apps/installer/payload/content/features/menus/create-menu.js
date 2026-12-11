@@ -146,7 +146,14 @@ var ZenniaMenus = {
         });
       };
       easel.addEventListener("command", createEasel);
-      createMenu.insertBefore(easel, split ? split.nextSibling : tab);
+      // Arc lists New Easel, with its shortcut, just before New Boost.
+      createMenu.insertBefore(easel, split ? boost : tab);
+      // Arc separates Easel and Boost from Split and Tab.
+      if (split) {
+        const splitSeparator = document.createXULElement("menuseparator");
+        createMenu.insertBefore(splitSeparator, split);
+        cleanups.push(() => splitSeparator.remove());
+      }
       cleanups.push(() => {
         easel.removeEventListener("command", createEasel);
         easel.remove();
@@ -158,6 +165,8 @@ var ZenniaMenus = {
       }
       function updateCreateAvailability() {
         easel.hidden = !window.Zennia?.easels;
+        const shortcut = window.Zennia?.easels?.shortcuts?.newEasel;
+        if (shortcut) easel.setAttribute("acceltext", shortcut);
         const uri = gBrowser.currentURI;
         const hasPage = !!gBrowser.selectedTab && !!uri &&
           !["about:blank", "about:newtab", "about:home"].includes(uri.spec) &&

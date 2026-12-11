@@ -1,0 +1,13 @@
+# Unrecorded (run by record.sh after `arc.sh article https://en.wikipedia.org/wiki/Painting`):
+# right-click Parity Board in the sidebar > Open in Split View, so the Painting tab sits left of
+# the board. Then click empty board canvas.
+origin 0 25
+move 83 204 300
+rclick
+sleep 900
+move 155 314 300
+click
+sleep 2500
+move 1000 700 300
+click
+sleep 500

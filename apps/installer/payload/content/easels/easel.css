@@ -2,15 +2,23 @@
 @font-face { font-family: Geist; src: url("chrome://zennia/content/geist-500.woff2") format("woff2"); font-weight: 500; }
 @font-face { font-family: Geist; src: url("chrome://zennia/content/geist-600.woff2") format("woff2"); font-weight: 600; }
 
-/* Arc-style easel: a full-bleed flat canvas with the title on it, a floating tool strip at the
-   bottom left and a share corner at the bottom right. See dev/references/arc/easels/NOTES.md. */
+/* Arc-style easel: a full-bleed canvas with the title on it, a floating tool strip at the
+   bottom left and a share button at the bottom right. Popovers, menus and dialogs are light in
+   a light theme, as Arc's are. See dev/references/arc/easels/NOTES.md. */
 
 :root {
   color-scheme: light dark;
   --font: -apple-system, BlinkMacSystemFont, Geist, sans-serif;
+  --serif: "New York", ui-serif, "Iowan Old Style", Georgia, serif;
+  --wide: "SF Pro Expanded", "Segoe UI Variable Display", -apple-system, BlinkMacSystemFont, Geist, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --accent: #b86ba6;
+  --accent-strong: #8f3f7d;
   --on-accent: #ffffff;
-  --canvas: color-mix(in srgb, var(--accent) 3%, #f8f7f7);
+  /* Arc's board is nearly white, with the faintest tint of the space colour. */
+  --canvas: #fcfbfd;
+  --canvas-tint: color-mix(in srgb, var(--accent) 9%, transparent);
+  --outside: #e7e4e8;
   --bg: #f4f2f3;
   --surface: #ffffff;
   --text: #18161a;
@@ -19,18 +27,26 @@
   --hairline: rgba(20, 18, 24, 0.1);
   --hover: rgba(20, 18, 24, 0.06);
   --ring: #4aa8e0;
+  --guide: #ff3d8b;
+  --pick: #2f74f0;
   --floating: #ffffff;
   --floating-text: #18161a;
   --floating-hover: rgba(20, 18, 24, 0.07);
   --floating-shadow: 0 0 0 0.5px rgba(20, 18, 24, 0.08), 0 1px 2px rgba(20, 18, 24, 0.08), 0 6px 20px rgba(20, 18, 24, 0.1);
-  --popover: #1b1920;
-  --popover-text: #f4f2f6;
-  --popover-muted: #b4adbb;
-  --popover-hover: rgba(255, 255, 255, 0.1);
-  --card-shadow: 0 0 0 0.5px rgba(20, 18, 24, 0.05), 0 1px 2px rgba(20, 18, 24, 0.06), 0 8px 24px rgba(20, 18, 24, 0.07);
-  --card-shadow-lift: 0 0 0 0.5px rgba(20, 18, 24, 0.06), 0 2px 4px rgba(20, 18, 24, 0.08), 0 16px 36px rgba(20, 18, 24, 0.12);
+  --tool-icon: var(--accent-strong);
+  /* Arc fills the active tool with the space colour and draws its glyph in white. */
+  --tool-active: var(--accent);
+  --popover: #ffffff;
+  --popover-text: #1b1a1f;
+  --popover-muted: #6f6a77;
+  --popover-hover: rgba(20, 18, 24, 0.06);
+  --popover-line: rgba(20, 18, 24, 0.08);
+  --popover-shadow: 0 0 0 0.5px rgba(20, 18, 24, 0.12), 0 12px 36px rgba(20, 18, 24, 0.2);
+  /* Arc edges a capture with a 1px hairline and barely any shadow. */
+  --card-shadow: 0 0 0 1px rgba(20, 18, 24, 0.1), 0 1px 2px rgba(20, 18, 24, 0.05);
+  --card-shadow-lift: 0 0 0 1px rgba(20, 18, 24, 0.12), 0 2px 8px rgba(20, 18, 24, 0.1);
   --caption: rgba(255, 255, 255, 0.86);
-  --danger: #c62828;
+  --danger: #d92d20;
   --on-danger: #ffffff;
   --live: #1fb866;
 }
@@ -38,8 +54,11 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --accent: #d9a3cb;
+    --accent-strong: #ecc7e2;
     --on-accent: #23202a;
-    --canvas: color-mix(in srgb, var(--accent) 5%, #24212a);
+    --canvas: #232027;
+    --canvas-tint: color-mix(in srgb, var(--accent) 7%, transparent);
+    --outside: #18161b;
     --bg: #1e1b22;
     --surface: #2f2b35;
     --text: #f2eff5;
@@ -47,16 +66,22 @@
     --note: #3b352e;
     --hairline: rgba(242, 239, 245, 0.12);
     --hover: rgba(242, 239, 245, 0.08);
-    --floating: #141216;
+    --floating: #161418;
     --floating-text: #f2eff5;
     --floating-hover: rgba(242, 239, 245, 0.1);
     --floating-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 6px 20px rgba(0, 0, 0, 0.4);
-    --popover: #141216;
-    --card-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.06), 0 8px 24px rgba(0, 0, 0, 0.35);
-    --card-shadow-lift: 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 16px 36px rgba(0, 0, 0, 0.45);
+    --tool-active: var(--accent);
+    --popover: #1f1d23;
+    --popover-text: #f2f0f5;
+    --popover-muted: #a9a4b1;
+    --popover-hover: rgba(255, 255, 255, 0.08);
+    --popover-line: rgba(255, 255, 255, 0.1);
+    --popover-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 12px 36px rgba(0, 0, 0, 0.45);
+    --card-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 1px 2px rgba(0, 0, 0, 0.3);
+    --card-shadow-lift: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 2px 8px rgba(0, 0, 0, 0.4);
     --caption: rgba(20, 18, 22, 0.82);
-    --danger: #f2b8b5;
-    --on-danger: #3c0b08;
+    --danger: #ff6b5e;
+    --on-danger: #2a0805;
   }
 }
 
@@ -65,11 +90,10 @@ body { background: var(--canvas); color: var(--text); font: 14px/1.4 var(--font)
 [hidden] { display: none !important; }
 
 #app { height: 100%; display: flex; flex-direction: column; }
-#gallery, #board, #missing { display: flex; flex-direction: column; flex: 1; min-height: 0; box-sizing: border-box; }
-#gallery { overflow: auto; padding: 34px 40px 48px; background: var(--bg); }
+#board, #missing { display: flex; flex-direction: column; flex: 1; min-height: 0; box-sizing: border-box; }
 #board { position: relative; overflow: hidden; }
 #missing { align-items: flex-start; gap: 12px; padding: 48px 32px; color: var(--muted); }
-.back { padding: 6px 8px; border-radius: 8px; color: var(--muted); font-weight: 500; text-decoration: none; }
+.back { padding: 6px 8px; border: 0; background: none; font: inherit; border-radius: 8px; color: var(--muted); font-weight: 500; text-decoration: none; }
 .back:hover { background: var(--hover); color: var(--text); }
 
 /* ---- Icons: line-art masks filled with the current text colour ---- */
@@ -81,9 +105,10 @@ body { background: var(--canvas); color: var(--text); font: 14px/1.4 var(--font)
 .icon-rect { --icon: url("chrome://zennia/content/easels/icons/rect.svg"); }
 .icon-arrow { --icon: url("chrome://zennia/content/easels/icons/arrow.svg"); }
 .icon-pen { --icon: url("chrome://zennia/content/easels/icons/pen.svg"); }
-.icon-share { --icon: url("chrome://zennia/content/easels/icons/share.svg"); }
-.icon-gallery { --icon: url("chrome://zennia/content/easels/icons/gallery.svg"); }
-.icon-refresh { --icon: url("chrome://zennia/content/easels/icons/refresh.svg"); }
+.icon-split { --icon: url("chrome://zennia/content/easels/icons/split.svg"); }
+.icon-person-add { --icon: url("chrome://zennia/content/easels/icons/person-add.svg"); }
+.icon-lock { --icon: url("chrome://zennia/content/easels/icons/lock.svg"); }
+.icon-search { --icon: url("chrome://zennia/content/easels/icons/search.svg"); }
 .icon-open { --icon: url("chrome://zennia/content/easels/icons/open.svg"); }
 .icon-play { --icon: url("chrome://zennia/content/easels/icons/play.svg"); }
 .icon-pause { --icon: url("chrome://zennia/content/easels/icons/pause.svg"); }
@@ -95,159 +120,223 @@ body { background: var(--canvas); color: var(--text); font: 14px/1.4 var(--font)
 /* ---- Buttons ---- */
 button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--surface); color: var(--text); font: 500 13px/1 var(--font); cursor: default; transition: background-color 140ms ease, color 140ms ease, transform 140ms ease; }
 button:hover { background: var(--hover); }
+button:disabled { opacity: 0.4; }
 button.primary { border-color: transparent; background: var(--accent); color: var(--on-accent); }
 button.primary:hover { background: color-mix(in srgb, var(--accent) 86%, var(--text)); }
 button.danger { border-color: transparent; background: var(--danger); color: var(--on-danger); }
+button.danger:hover { background: color-mix(in srgb, var(--danger) 88%, #000000); }
+button.link-button { height: auto; padding: 0; border: 0; background: transparent; color: var(--accent-strong); font-weight: 600; }
+button.link-button:hover { background: transparent; text-decoration: underline; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .primary .icon { width: 15px; height: 15px; }
-
-/* ---- Gallery: a library-style grid of easel thumbnails ---- */
-.gallery-bar { display: flex; align-items: center; gap: 12px; margin: 0 0 26px; }
-.gallery-bar h1 { flex: 1; margin: 0; font: 800 26px/1.15 var(--font); letter-spacing: -0.02em; }
-.gallery-bar button { height: 32px; padding: 0 14px 0 11px; border-radius: 9px; }
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 26px 20px; }
-.card { position: relative; display: flex; flex-direction: column; min-width: 0; }
-.card-open { display: flex; flex-direction: column; gap: 9px; color: inherit; text-decoration: none; border-radius: 12px; }
-.thumb { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 12px; background: var(--canvas); box-shadow: var(--card-shadow); transition: box-shadow 160ms ease, transform 160ms ease; }
-.card-open:hover .thumb { box-shadow: var(--card-shadow-lift); transform: translateY(-1px); }
-.thumb img { display: block; max-width: 78%; max-height: 74%; border-radius: 6px; object-fit: contain; box-shadow: 0 0 0 0.5px var(--hairline), 0 4px 14px rgba(20, 18, 24, 0.12); }
-.thumb .icon-easel { width: 34px; height: 34px; color: color-mix(in srgb, var(--muted) 45%, transparent); }
-.card-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 0 4px; }
-.card-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
-.card-meta, .muted { color: var(--muted); font-size: 12px; }
-.card-delete { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: var(--floating); color: var(--floating-text); box-shadow: var(--floating-shadow); opacity: 0; }
-.card:hover .card-delete, .card-delete:focus-visible { opacity: 1; }
-.card-delete:hover { background: var(--floating); color: var(--danger); }
-.card-delete .icon { width: 15px; height: 15px; }
-.card-confirm { position: absolute; inset: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; aspect-ratio: 16 / 10; border-radius: 12px; background: color-mix(in srgb, var(--surface) 90%, transparent); backdrop-filter: blur(6px); font-weight: 600; }
-.card-confirm div { display: flex; gap: 8px; }
-.empty { max-width: 420px; margin: 56px auto; color: var(--muted); text-align: center; line-height: 1.5; }
+kbd { margin-left: 4px; padding: 1px 5px; border-radius: 4px; background: rgba(127, 127, 127, 0.16); font: 500 11px/1.3 var(--font); opacity: 0.85; }
 
 /* ---- Board ---- */
-#scroll { position: absolute; inset: 0; overflow: auto; background: var(--canvas); }
-#surface { position: relative; }
+/* The canvas carries a faint tint of the theme. Zoomed out, the board's edge shows against
+   the darker space around it. */
+/* The canvas is its own stacking context: an item's z-index orders it among the other items
+   and never lifts it over the tool strip, popovers or menus. Like Arc's, it scrolls without
+   showing scroll bars. */
+#scroll { position: absolute; inset: 0; overflow: auto; isolation: isolate; scrollbar-width: none; background: var(--canvas); }
+#board.zoomed-out #scroll { background: var(--outside); }
+#surface { position: relative; background: radial-gradient(1400px 900px at 30% 0%, var(--canvas-tint), transparent 70%), var(--canvas); }
+#board.zoomed-out #surface { box-shadow: 0 0 0 1px var(--hairline), 0 20px 60px rgba(20, 18, 24, 0.12); }
 #board[data-tool="pen"] #scroll, #board[data-tool="ellipse"] #scroll, #board[data-tool="rect"] #scroll, #board[data-tool="arrow"] #scroll { cursor: crosshair; }
 #board[data-tool="text"] #scroll { cursor: text; }
 #board:not([data-tool="select"]) .item { cursor: inherit; }
 
-#title-wrap { position: absolute; top: 34px; left: 0; z-index: 0; display: flex; justify-content: center; width: var(--view-w, 100%); pointer-events: none; }
-#title { width: min(880px, calc(100% - 96px)); height: 52px; box-sizing: border-box; padding: 0 14px; border: 2px solid transparent; border-radius: 10px; background: transparent; color: var(--text); font: 800 34px/48px var(--font); letter-spacing: -0.025em; text-align: center; text-overflow: ellipsis; pointer-events: auto; transition: border-color 140ms ease; }
-#title:hover { border-color: color-mix(in srgb, var(--ring) 35%, transparent); }
-#title:focus { outline: none; border-color: var(--ring); }
-#title::placeholder { color: color-mix(in srgb, var(--muted) 60%, transparent); }
-#board-empty { position: absolute; top: 112px; left: 0; width: var(--view-w, 100%); margin: 0; color: var(--muted); font-size: 13px; text-align: center; pointer-events: none; }
+/* The title: an object on the canvas, centred at the top. A click selects it (box, handles and
+   the size stepper); a double-click edits it. */
+#title-wrap { position: absolute; top: 30px; left: 0; z-index: 0; display: flex; justify-content: center; width: var(--view-w, 100%); pointer-events: none; }
+#title-box { position: relative; max-width: min(880px, calc(100% - 96px)); padding: 2px 10px; border: 2px solid transparent; border-radius: 8px; pointer-events: auto; cursor: default; }
+#title-box:hover { border-color: color-mix(in srgb, var(--ring) 35%, transparent); }
+#title-box.selected, #title-box.editing { border-color: var(--ring); }
+#title { display: block; max-width: 100%; min-width: 2ch; box-sizing: border-box; padding: 0; overflow: hidden; border: 0; background: transparent; color: var(--text); font: 800 var(--size, 28px)/1.2 var(--font); letter-spacing: -0.02em; text-align: center; resize: none; outline: none; pointer-events: none; }
+#title-box.editing #title { pointer-events: auto; cursor: text; }
+#title[data-font="serif"] { font-family: var(--serif); letter-spacing: 0; }
+#title[data-font="wide"] { font-family: var(--wide); font-stretch: expanded; letter-spacing: 0.01em; }
+#title[data-font="mono"] { font-family: var(--mono); font-weight: 700; letter-spacing: 0; }
+#title-box .handle { display: none; }
+#title-box.selected .handle { display: block; }
+#board-empty { position: absolute; top: 104px; left: 0; width: var(--view-w, 100%); margin: 0; color: var(--muted); font-size: 13px; text-align: center; pointer-events: none; }
 
 /* Floating chrome on the canvas */
 .floating { background: var(--floating); color: var(--floating-text); box-shadow: var(--floating-shadow); }
 #tools { position: absolute; left: 12px; bottom: 12px; z-index: 5; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 10px; }
-.tool { width: 34px; height: 34px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: inherit; }
+.tool { position: relative; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--tool-icon); }
+.tool .icon { width: 20px; height: 20px; }
 .tool:hover { background: var(--floating-hover); }
-.tool[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.tool[aria-pressed="true"] { background: var(--tool-active); color: var(--on-accent); }
 .tool:active { transform: scale(0.94); }
 .tool-divider { width: 1px; height: 20px; margin: 0 3px; background: var(--hairline); }
-.swatch-dot { width: 16px; height: 16px; border-radius: 50%; background: var(--swatch, var(--text)); box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.14), 0 0 0 2px var(--floating), 0 0 0 3.5px var(--hairline); }
 #corner { position: absolute; right: 12px; bottom: 12px; z-index: 5; display: flex; gap: 8px; }
-.square { width: 42px; height: 42px; padding: 0; border: 0; border-radius: 10px; }
+.square { width: 42px; height: 42px; padding: 0; border: 0; border-radius: 10px; color: var(--tool-icon); }
 .square:hover { background: var(--floating); color: var(--accent); }
 .square[aria-expanded="true"] { color: var(--accent); }
-#refresh.spinning .icon { animation: easel-spin 700ms ease-in-out; }
 
-/* Dark popovers with a pointer, as in Arc's palette and share sheet */
-.popover { position: absolute; z-index: 6; box-sizing: border-box; border-radius: 12px; background: var(--popover); color: var(--popover-text); box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 12px 36px rgba(0, 0, 0, 0.32); animation: easel-pop 150ms cubic-bezier(0.2, 0.9, 0.3, 1.2); }
-.popover::after { content: ""; position: absolute; bottom: -6px; left: var(--arrow-x, 50%); width: 12px; height: 12px; margin-left: -6px; border-radius: 0 0 3px 0; background: var(--popover); transform: rotate(45deg); }
-#palette { left: 12px; bottom: 60px; display: grid; grid-template-columns: repeat(6, 24px); gap: 7px; padding: 11px 12px; transform-origin: var(--arrow-x, 50%) bottom; }
-.swatch { position: relative; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: var(--swatch); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); }
+/* Light popovers with a pointer, as in Arc's palette and share sheet */
+.popover { position: absolute; z-index: 6; box-sizing: border-box; border-radius: 12px; background: var(--popover); color: var(--popover-text); box-shadow: var(--popover-shadow); animation: easel-pop 150ms cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.popover::after { content: ""; position: absolute; bottom: -6px; left: var(--arrow-x, 50%); width: 12px; height: 12px; margin-left: -6px; border-radius: 0 0 3px 0; background: var(--popover); box-shadow: 1px 1px 0 0 var(--popover-line); transform: rotate(45deg); }
+#palette { display: grid; grid-template-columns: repeat(6, 22px); gap: 8px; padding: 11px 12px; transform-origin: var(--arrow-x, 50%) bottom; }
+#palette.below { transform-origin: var(--arrow-x, 50%) top; }
+#palette.below::after { top: -6px; bottom: auto; border-radius: 3px 0 0 0; box-shadow: -1px -1px 0 0 var(--popover-line); }
+.swatch { position: relative; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: var(--swatch); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14); }
 .swatch:hover { background: var(--swatch); transform: scale(1.12); }
 .swatch[aria-checked="true"]::after { content: ""; position: absolute; inset: 4px; background: var(--swatch-check, #fff); mask: url("chrome://zennia/content/easels/icons/check.svg") center / contain no-repeat; }
-#share-pop { right: 12px; bottom: 64px; width: 300px; padding: 16px 16px 14px; --arrow-x: calc(100% - 21px); transform-origin: calc(100% - 21px) bottom; }
+
+/* Text style: + (larger), Aa (typeface) and − (smaller) beside the selected text or title */
+#stepper { position: absolute; z-index: 6; display: flex; flex-direction: column; gap: 1px; padding: 3px; border-radius: 9px; animation: easel-pop 140ms ease-out; }
+#stepper button { width: 28px; height: 26px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--floating-text); font: 600 14px/1 var(--font); }
+#stepper button:hover:not(:disabled) { background: var(--floating-hover); }
+#stepper #font-cycle { font-size: 12px; }
+
+#share-pop { right: 12px; bottom: 64px; width: 320px; padding: 16px 16px 14px; --arrow-x: calc(100% - 21px); transform-origin: calc(100% - 21px) bottom; }
 #share-pop h2 { margin: 0 0 6px; font: 700 16px/1.25 var(--font); }
-#share-pop p { margin: 0 0 14px; color: var(--popover-muted); font-size: 13px; line-height: 1.45; }
+#share-pop p { margin: 0 0 12px; color: var(--popover-muted); font-size: 13px; line-height: 1.45; }
+.share-option { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding: 9px 10px; border-radius: 9px; background: var(--popover-hover); }
+.share-option > span:nth-child(2) { display: flex; flex: 1; flex-direction: column; gap: 1px; }
+.share-option strong { font-size: 13px; }
+.share-option small { color: var(--popover-muted); font-size: 12px; }
+.share-option .icon { width: 16px; height: 16px; }
+.share-option .icon-check { color: var(--pick); }
 .share-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.share-actions button { height: 34px; border-color: rgba(255, 255, 255, 0.16); background: transparent; color: var(--popover-text); font-weight: 600; }
+.share-actions button { height: 34px; border-color: var(--popover-line); background: transparent; color: var(--popover-text); font-weight: 600; }
 .share-actions button:hover { background: var(--popover-hover); }
-.share-actions button.primary { border-color: transparent; background: var(--accent); color: var(--on-accent); }
-#board.exporting :is(#tools, #corner, .popover, .caption, .resize) { visibility: hidden; }
+.share-actions button.primary { grid-column: 1 / -1; border-color: transparent; background: var(--accent); color: var(--on-accent); }
+#board.exporting :is(#tools, #corner, .popover, #stepper, .caption, .handle, #group-box, .guide) { visibility: hidden; }
+#board.exporting .item.selected::before { display: none; }
+
+/* Context menus, like Arc's native ones */
+.menu { position: fixed; z-index: 20; display: flex; flex-direction: column; min-width: 150px; box-sizing: border-box; padding: 5px; border-radius: 9px; background: var(--popover); color: var(--popover-text); box-shadow: var(--popover-shadow); font: 13px/1.2 var(--font); }
+.menu-item { position: relative; display: flex; justify-content: flex-start; gap: 6px; height: 24px; padding: 0 8px 0 4px; border: 0; border-radius: 5px; background: transparent; color: inherit; font: inherit; text-align: start; }
+.menu-item:hover:not(:disabled), .menu-item:focus-visible { background: var(--pick); color: #ffffff; outline: none; }
+.menu-item.danger { color: var(--danger); }
+.menu-item.danger:hover { background: var(--danger); color: var(--on-danger); }
+.menu-check { width: 14px; text-align: center; }
+.menu-label { flex: 1; }
+.menu-key { color: var(--popover-muted); font-size: 12px; }
+.menu-item:hover .menu-key { color: inherit; opacity: 0.85; }
+.menu-separator { height: 1px; margin: 4px 6px; background: var(--popover-line); }
+.submenu { position: absolute; top: -5px; left: calc(100% + 2px); display: none; min-width: 150px; color: var(--popover-text); }
+.has-submenu:hover > .submenu, .has-submenu:focus-within > .submenu { display: flex; }
+
+/* Arc's centred confirmation, with keyboard hints on its buttons */
+#dialog-layer { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: rgba(20, 18, 24, 0.28); animation: easel-fade 140ms ease-out; }
+#dialog { position: relative; width: min(420px, calc(100% - 48px)); box-sizing: border-box; overflow: hidden; padding: 24px 24px 18px; border-radius: 14px; background: var(--popover); color: var(--popover-text); box-shadow: var(--popover-shadow); text-align: center; animation: easel-pop 170ms cubic-bezier(0.2, 0.9, 0.3, 1.15); }
+#dialog h2 { margin: 0 0 8px; font: 700 16px/1.3 var(--font); }
+/* The corner ribbon covers the top-right corner; keep the centred title clear of it. */
+#dialog:has(#dialog-ribbon:not([hidden])) { padding-top: 34px; }
+#dialog:has(#dialog-ribbon:not([hidden])) h2 { padding-inline: 56px; }
+#dialog p { margin: 0 0 18px; color: var(--popover-muted); font-size: 13px; line-height: 1.5; }
+#dialog-ribbon { position: absolute; top: 18px; right: -34px; width: 140px; padding: 3px 0; background: var(--accent); color: var(--on-accent); font: 700 9.5px/1.3 var(--font); letter-spacing: 0.08em; text-align: center; text-transform: uppercase; transform: rotate(35deg); }
+.dialog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dialog-actions button { height: 34px; font-weight: 600; }
+.dialog-actions button:not(.primary, .danger) { border-color: var(--popover-line); background: transparent; color: var(--popover-text); }
 
 /* ---- Items ---- */
-.item { position: absolute; box-sizing: border-box; cursor: grab; touch-action: none; user-select: none; border-radius: 8px; transition: box-shadow 160ms ease; }
+/* --radius is the item's own corner; the selection ring follows it from just outside. */
+.item { --radius: 6px; position: absolute; box-sizing: border-box; cursor: grab; touch-action: none; user-select: none; border-radius: var(--radius); transition: box-shadow 160ms ease; }
 .item:active { cursor: grabbing; }
 .item:focus { outline: none; }
-.item.selected::before, .item:focus-visible::before { content: ""; position: absolute; inset: -4px; z-index: 3; border: 2px solid var(--ring); border-radius: 11px; pointer-events: none; }
+/* Arc's selection hugs the item: a 2px ring on its edge, with small handles on the corners. */
+.item.selected::before, .item:focus-visible::before { content: ""; position: absolute; inset: -2px; z-index: 3; border: 2px solid var(--ring); border-radius: calc(var(--radius) + 2px); pointer-events: none; }
+.item-ellipse.selected::before { border-radius: 50%; }
+#board.multi .item.selected::before { border-width: 1.5px; opacity: 0.7; }
 .item.dragging { box-shadow: var(--card-shadow-lift); }
 
-.item-snapshot, .item-live, .item-link, .item-note { display: flex; flex-direction: column; overflow: visible; background: var(--surface); box-shadow: var(--card-shadow); }
-.item-snapshot, .item-live { background: #ffffff; }
+/* Captures are the image alone, edged with a hairline as Arc's are; no backing card. */
+.item-snapshot, .item-live, .item-link, .item-note { display: flex; flex-direction: column; overflow: visible; box-shadow: var(--card-shadow); }
+.item-link, .item-note { background: var(--surface); }
 .item-snapshot:hover, .item-live:hover, .item-link:hover { box-shadow: var(--card-shadow-lift); }
-.item img.shot { display: block; flex: 1; min-height: 0; width: 100%; height: 100%; border-radius: 8px; object-fit: cover; pointer-events: none; }
+.item img.shot { display: block; flex: 1; min-height: 0; width: 100%; height: 100%; border-radius: var(--radius); object-fit: cover; pointer-events: none; }
+
+/* Corner handles: on the selected item, the group box and the selected title */
+.handle { position: absolute; z-index: 4; display: none; width: 9px; height: 9px; box-sizing: border-box; border: 1.5px solid var(--ring); border-radius: 50%; background: #ffffff; }
+.handle[data-corner="nw"] { top: -6px; left: -6px; cursor: nwse-resize; }
+.handle[data-corner="ne"] { top: -6px; right: -6px; cursor: nesw-resize; }
+.handle[data-corner="sw"] { bottom: -6px; left: -6px; cursor: nesw-resize; }
+.handle[data-corner="se"] { right: -6px; bottom: -6px; cursor: nwse-resize; }
+#board:not(.multi) .item.selected > .handle { display: block; }
+#title-box .handle[data-corner] { top: auto; right: auto; bottom: auto; left: auto; }
+#title-box .handle[data-corner="nw"] { top: -6px; left: -6px; }
+#title-box .handle[data-corner="ne"] { top: -6px; right: -6px; }
+#title-box .handle[data-corner="sw"] { bottom: -6px; left: -6px; }
+#title-box .handle[data-corner="se"] { right: -6px; bottom: -6px; }
+
+/* Several selected items share one tinted box with its own handles. */
+#group-box { position: absolute; z-index: 99990; box-sizing: border-box; border: 1.5px solid var(--ring); border-radius: 10px; background: color-mix(in srgb, var(--ring) 8%, transparent); pointer-events: none; }
+#group-box .handle { display: block; pointer-events: auto; }
+#marquee { position: absolute; z-index: 99991; box-sizing: border-box; border: 1px solid var(--ring); border-radius: 4px; background: color-mix(in srgb, var(--ring) 12%, transparent); pointer-events: none; }
+.guide { position: absolute; z-index: 99992; background: var(--guide); pointer-events: none; }
 
 /* Caption: a frosted bar inside the bottom of a card, shown on hover or selection */
 .caption { position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 2; display: flex; align-items: center; gap: 7px; height: 30px; box-sizing: border-box; padding: 0 3px 0 9px; border-radius: 8px; background: var(--caption); color: var(--text); box-shadow: 0 0 0 0.5px var(--hairline), 0 2px 8px rgba(20, 18, 24, 0.12); backdrop-filter: blur(14px) saturate(1.4); font-size: 12.5px; opacity: 0; transform: translateY(3px); transition: opacity 140ms ease, transform 140ms ease; pointer-events: none; }
 .item:hover .caption, .item.selected .caption, .item:focus-within .caption { opacity: 1; transform: none; pointer-events: auto; }
+.item.no-caption .caption { display: none; }
 .favicon { flex: none; width: 14px; height: 14px; border-radius: 3px; }
-.caption-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.caption .caption-title { flex: 1 1 auto; justify-content: flex-start; min-width: 0; height: 24px; padding: 0; overflow: hidden; border: 0; background: transparent; color: inherit; font: inherit; text-overflow: ellipsis; white-space: nowrap; display: block; text-align: start; line-height: 24px; }
+.caption .caption-title:hover { background: transparent; text-decoration: underline; }
 .caption-meta { flex: none; color: var(--muted); font-size: 11.5px; white-space: nowrap; }
-.caption button { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--text); }
-.caption button:hover { background: var(--hover); }
+.item-live:not(.stale) .caption-meta::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: var(--live); vertical-align: 1px; }
+.caption button:not(.caption-title) { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--text); }
+.caption button:not(.caption-title):hover { background: var(--hover); }
 .caption button .icon { width: 14px; height: 14px; }
 
-/* Live captures: a small badge, and a ring that pulses when a fresh image arrives */
-.live-badge { position: absolute; top: 8px; left: 8px; z-index: 2; display: flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px 0 6px; border-radius: 6px; background: var(--caption); color: var(--text); box-shadow: 0 0 0 0.5px var(--hairline), 0 1px 4px rgba(20, 18, 24, 0.12); backdrop-filter: blur(14px); font-size: 10.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; pointer-events: none; }
-.live-badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--live); box-shadow: 0 0 0 2px color-mix(in srgb, var(--live) 25%, transparent); }
-.item-live.stale .live-badge::before { background: var(--muted); box-shadow: none; }
-.item-live.refreshed .live-badge::before { animation: easel-live 900ms ease-out; }
-.item-live.refreshed::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 8px; pointer-events: none; animation: easel-flash 900ms ease-out; }
+/* A live capture pulses its ring when a fresh image arrives. */
+.item-live.refreshed::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: var(--radius); pointer-events: none; animation: easel-flash 900ms ease-out; }
 
-.link-card { display: flex; flex: 1; align-items: flex-start; gap: 12px; min-width: 0; padding: 14px 16px 40px; }
-.link-icon { display: flex; flex: none; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 9px; background: var(--hover); }
-.link-icon .favicon { width: 20px; height: 20px; }
-.link-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.link-host { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 650; }
-.link-url { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+/* Link cards: the page's preview image, then its favicon and title */
+/* The card clips its own contents to the rounded corners; the item stays unclipped so the
+   selection ring and resize handles, which sit outside it, still show. */
+.item-link { --radius: 10px; }
+.link-card { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; border-radius: inherit; }
+.link-thumb { display: block; flex: 1; min-height: 0; width: 100%; object-fit: cover; background: var(--hover); pointer-events: none; }
+.link-bar { display: flex; flex: none; align-items: center; gap: 9px; height: 44px; box-sizing: border-box; padding: 0 6px 0 12px; }
+.link-icon { display: flex; flex: none; align-items: center; justify-content: center; width: 18px; height: 18px; }
+.link-icon .favicon { width: 16px; height: 16px; }
+.link-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 700; }
+.link-bar button { width: 26px; height: 26px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); }
+.link-bar button:hover { background: var(--hover); color: var(--text); }
+.link-bar button .icon { width: 14px; height: 14px; }
 
 .item-note { background: var(--note); }
 .note-text { flex: 1; min-height: 0; width: 100%; box-sizing: border-box; padding: 12px 14px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font: 14px/1.45 var(--font); resize: none; outline: none; user-select: text; cursor: text; }
 .note-text:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 
-/* Free text: no box, sized by the item */
+/* Free text: no box, sized by the item. Regular body text, as in Arc. */
 .item-text { display: flex; }
-.text-body { flex: 1; width: 100%; height: 100%; box-sizing: border-box; padding: 4px 6px; overflow: hidden; border: 0; background: transparent; color: var(--ink); font: 600 var(--size, 20px)/1.25 var(--font); letter-spacing: -0.01em; resize: none; outline: none; pointer-events: none; }
+.text-body { flex: 1; width: 100%; height: 100%; box-sizing: border-box; padding: 4px 6px; overflow: hidden; border: 0; background: transparent; color: var(--ink); font: 400 var(--size, 18px)/1.25 var(--font); resize: none; outline: none; pointer-events: none; }
+.text-body[data-font="serif"] { font-family: var(--serif); }
+.text-body[data-font="wide"] { font-family: var(--wide); font-stretch: expanded; font-weight: 700; }
+.text-body[data-font="mono"] { font-family: var(--mono); }
 .item-text.editing .text-body { pointer-events: auto; user-select: text; cursor: text; }
-.item-text.editing::before { content: ""; position: absolute; inset: -4px; border: 2px solid var(--ring); border-radius: 11px; pointer-events: none; }
+.item-text.editing::before { content: ""; position: absolute; inset: -2px; border: 2px solid var(--ring); border-radius: calc(var(--radius) + 2px); pointer-events: none; }
 .text-body::placeholder { color: color-mix(in srgb, var(--muted) 70%, transparent); }
 
-/* Shapes and strokes are SVG drawn in the item's own pixel box */
-.item-ellipse, .item-rect, .item-arrow, .item-draw { border-radius: 4px; }
+/* Shapes are flat fills of their colour with a faint darker edge, as Arc draws them; strokes
+   are drawn in it. */
+.item-ellipse, .item-rect, .item-arrow, .item-draw { --radius: 2px; }
 .item svg.art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.art .fill { fill: var(--ink); }
+.art .fill { fill: var(--ink); stroke: color-mix(in srgb, var(--ink) 86%, #000000); stroke-width: 1; }
 .art .stroke { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
 .item-arrow, .item-draw { cursor: grab; }
 #draft { position: absolute; inset: 0; z-index: 100000; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-#draft .fill { fill: var(--ink); opacity: 0.85; }
+#draft .fill { fill: var(--ink); opacity: 0.85; stroke: color-mix(in srgb, var(--ink) 86%, #000000); stroke-width: 1; }
 #draft .stroke { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
 
-.resize { position: absolute; right: -8px; bottom: -8px; z-index: 4; width: 12px; height: 12px; border: 2px solid var(--ring); border-radius: 50%; background: #ffffff; cursor: nwse-resize; opacity: 0; transition: opacity 140ms ease; }
-.item.selected .resize { opacity: 1; }
-.item:not(.selected):hover .resize { opacity: 0.6; }
-
 #missing-text { margin: 0; }
-#error { position: fixed; left: 50%; bottom: 70px; z-index: 10; max-width: calc(100% - 32px); margin: 0; padding: 10px 16px; transform: translateX(-50%); border-radius: 12px; background: var(--popover); color: var(--popover-text); box-shadow: 0 12px 36px rgba(0, 0, 0, 0.3); font-size: 13px; }
+#error { position: fixed; left: 50%; bottom: 70px; z-index: 40; max-width: calc(100% - 32px); margin: 0; padding: 10px 16px; transform: translateX(-50%); border-radius: 12px; background: var(--popover); color: var(--popover-text); box-shadow: var(--popover-shadow); font-size: 13px; }
 
 @keyframes easel-pop { from { opacity: 0; transform: scale(0.94) translateY(4px); } }
-@keyframes easel-spin { to { transform: rotate(360deg); } }
-@keyframes easel-live { 40% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--live) 0%, transparent), 0 0 0 0 transparent; transform: scale(1.35); } }
+@keyframes easel-fade { from { opacity: 0; } }
 @keyframes easel-flash { from { box-shadow: inset 0 0 0 2px var(--live), 0 0 0 4px color-mix(in srgb, var(--live) 30%, transparent); } to { box-shadow: inset 0 0 0 2px transparent, 0 0 0 10px transparent; } }
-
-@media (max-width: 600px) {
-  #gallery { padding: 18px 16px; }
-  #title { font-size: 26px; }
-}
 
 @media (max-width: 480px) {
   #tools { bottom: 64px; box-sizing: border-box; max-width: calc(100% - 24px); flex-wrap: wrap; }
-  #share-pop { width: min(300px, calc(100% - 24px)); }
+  #share-pop { width: min(320px, calc(100% - 24px)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .thumb, button, .caption, .resize, .item, #title { transition: none; }
-  .popover, #refresh.spinning .icon, .item-live.refreshed .live-badge::before, .item-live.refreshed::after { animation: none; }
+  button, .caption, .item, #title-box { transition: none; }
+  .popover, #stepper, #dialog, #dialog-layer, .item-live.refreshed::after { animation: none; }
 }

@@ -179,9 +179,13 @@
     :root[data-zennia] #sidebar-box {
       background: var(--zennia-surface) !important;
     }
-    /* Space cards and the raised navigation rail share one surface tint. */
-    :root[data-zennia] :is(#zen-library-side, .zen-library-space-background) {
+    /* Space cards share one surface tint. */
+    :root[data-zennia] .zen-library-space-background {
       background: light-dark(rgba(206, 199, 212, 0.35), rgba(45, 40, 53, 0.65)) !important;
+    }
+    /* As in Arc, the navigation rail is the lighter layer beside the list. */
+    :root[data-zennia] #zen-library-side {
+      background: light-dark(rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.04)) !important;
     }
     :root[data-zennia] zen-library {
       background: transparent !important;

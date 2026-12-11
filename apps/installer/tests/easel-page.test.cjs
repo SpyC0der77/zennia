@@ -93,7 +93,15 @@ test('private windows cannot initialize the capture feature or read the easel pa
   assert.equal(message.textContent, 'Easels are unavailable in private windows.');
   const sandbox = {};
   vm.runInNewContext(fs.readFileSync(path.join(PAYLOAD, 'content/features/easels/easels.js'), 'utf8'), sandbox);
-  assert.equal(sandbox.ZenniaEasels.install(privateWindow, { PrivateBrowsingUtils }), null);
+  const zen = { features: { library: 'native' } };
+  assert.equal(sandbox.ZenniaEasels.install(privateWindow, { PrivateBrowsingUtils, zen }), null);
+});
+
+test('Easels stay off on Zen versions without the native Library', () => {
+  const sandbox = {};
+  vm.runInNewContext(fs.readFileSync(path.join(PAYLOAD, 'content/features/easels/easels.js'), 'utf8'), sandbox);
+  const PrivateBrowsingUtils = { isWindowPrivate: () => false };
+  assert.equal(sandbox.ZenniaEasels.install({}, { PrivateBrowsingUtils, zen: { features: { library: 'menu' } } }), null);
 });
 
 test('every element id the script looks up exists in easel.xhtml', () => {
@@ -126,7 +134,7 @@ test('the board follows Arc: no header bar, tools in Arc order at the bottom lef
   assert.doesNotMatch(markup, /<header class="bar"/);
   const tools = [...markup.matchAll(/data-tool="([a-z]+)"/g)].map(match => match[1]);
   assert.deepEqual(tools, ['select', 'image', 'text', 'ellipse', 'rect', 'arrow', 'pen']);
-  for (const id of ['title', 'tools', 'color', 'palette', 'share', 'share-pop', 'gallery-button']) {
+  for (const id of ['title', 'tools', 'palette', 'stepper', 'split-button', 'share', 'share-pop']) {
     assert.match(markup, new RegExp(`id="${id}"`), id);
   }
   const toolsRule = css.match(/#tools\s*\{([^}]+)\}/)[1];
@@ -146,7 +154,7 @@ test('every icon and favicon the easel page and capture overlay name exists', ()
   for (const name of new Set(classes)) assert.match(css, new RegExp(`\\.icon-${name} \\{`), name);
 });
 
-test('drawn items use palette names, so ink follows the light or dark text colour', () => {
-  assert.match(script, /\["ink", "Ink", "var\(--text\)"\]/);
-  assert.equal([...script.matchAll(/^  \["[a-z]+", "[A-Za-z]+", "[^"]+"\],$/gm)].length, 12);
+test('drawn items use the eleven Arc palette names, so ink follows the light or dark text colour', () => {
+  assert.match(script, /\["ink", "Black", "var\(--text\)"\]/);
+  assert.equal([...script.matchAll(/^  \["[a-z]+", "[A-Za-z ]+", "[^"]+"\],$/gm)].length, 11);
 });

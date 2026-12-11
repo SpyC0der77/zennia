@@ -1,6 +1,6 @@
 {
   "version": "1.22b",
-  "notes": "Predates Zen's native library and its Archive. The gift button opens a menu with Downloads, Bookmarks, History and recently closed tabs instead. Idle tabs stay open, debug mode is off, and the sidebar slides with Zen's own older transition. 1.22b also lacks the accent button colors added in 1.22.1b, so Zennia's values for them have no effect.",
+  "notes": "Predates Zen's native library and its Archive. The gift button opens a menu with Downloads, Bookmarks, History and recently closed tabs instead. Idle tabs stay open, debug mode and Easels are off, and the sidebar slides with Zen's own older transition. 1.22b also lacks the accent button colors added in 1.22.1b, so Zennia's values for them have no effect.",
   "features": {
     "library": "menu",
     "archive": false,
@@ -20,6 +20,13 @@
       "zen-library-space-background",
       "zen-library-row-actions",
       "zen-library-history-section",
+      "zen-library-tab",
+      "zen-library-tab-icon-image",
+      "zen-library-search-top",
+      "--zen-library-radius",
+      "zen-library-search-results",
+      "--zen-library-sprite-size",
+      "zenLibrarySections",
       "zen.library.history.closed-tabs"
     ],
     "debug mode fixtures": [

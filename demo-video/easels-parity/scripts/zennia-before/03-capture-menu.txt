@@ -1,0 +1,24 @@
+# Scene 3 (Zennia): Command Bar "capture" + Enter, drag over the lead paragraph, type the easel
+# name in Send To, Enter. Before: "capture" does not rank Capture to Easel, so Enter runs the
+# default row: a web search (zennia-setup.cjs makes the dev profile search Wikipedia). The
+# drag then selects text and the typed name goes nowhere. After the change, Zennia should show a
+# toast after adding (Arc opens a Peek).
+origin 0 25
+at 760 470
+sleep 800
+key l cmd
+sleep 800
+type capture
+sleep 1100
+key return
+sleep 1500
+# Drag a region over the lead paragraph.
+move 527 194 700
+sleep 300
+drag 890 508 1200
+sleep 1500
+# Zennia before: there is no Send To field; the keys go to whatever is open.
+type Parity
+sleep 900
+key return
+sleep 3200

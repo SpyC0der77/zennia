@@ -1,0 +1,80 @@
+@-moz-document url("chrome://browser/content/browser.xhtml")
+{
+  /* Arc's Library proportions: a 112px rail of 96px items and a ~304px list column, inside the
+     same overall width as Zen's Library. The rail's width otherwise grows to fit the footer. */
+  :root[data-zennia] zen-library {
+    --zennia-library-rail-width: 112px !important;
+    --zen-library-radius: 10px !important;
+  }
+  :root[data-zennia] #zen-library-side {
+    width: var(--zennia-library-rail-width) !important;
+    min-width: var(--zennia-library-rail-width) !important;
+    max-width: var(--zennia-library-rail-width) !important;
+  }
+  /* The list column takes the width the narrower rail gives up. */
+  :root[data-zennia] zen-library .zen-library-section:not([data-section="spaces"]) {
+    max-width: none !important;
+  }
+  :root[data-zennia] #zen-library-footer {
+    padding: 8px 4px !important;
+    gap: 0 !important;
+  }
+  :root[data-zennia] #zen-library-footer .toolbarbutton-1 {
+    min-width: 0 !important;
+    padding-inline: 0 !important;
+  }
+  :root[data-zennia] #zen-library-footer .toolbarbutton-1 > .toolbarbutton-icon {
+    --toolbarbutton-inner-padding: 5px !important;
+    padding: 5px !important;
+  }
+
+  /* Rail items, after Arc: icons in a vivid version of the window's color (Arc uses the
+     space's color), a light tint behind the hovered and selected item, no press shrink,
+     and small grey labels. */
+  :root[data-zennia] zen-library {
+    --zennia-library-accent: light-dark(
+      oklch(from var(--zennia-surface) 0.53 min(0.2, calc(c * 8)) h),
+      oklch(from var(--zennia-surface) 0.8 min(0.14, calc(c * 6)) h)
+    ) !important;
+  }
+  :root[data-zennia] .zen-library-tab::before {
+    border-radius: 12px !important;
+    transition: background-color 120ms ease !important;
+  }
+  :root[data-zennia] .zen-library-tab:hover::before {
+    background: light-dark(rgb(30 20 80 / 0.045), rgb(255 255 255 / 0.05)) !important;
+  }
+  :root[data-zennia] .zen-library-tab[active]::before {
+    background: light-dark(rgb(30 20 80 / 0.08), rgb(255 255 255 / 0.09)) !important;
+  }
+  :root[data-zennia] .zen-library-tab:hover:active::before {
+    transform: none !important;
+  }
+  :root[data-zennia] .zen-library-tab .zen-library-tab-icon-image {
+    stroke: color-mix(in srgb, var(--zennia-library-accent) 82%, transparent) !important;
+    fill: color-mix(in srgb, var(--zennia-library-accent) 16%, transparent) !important;
+    /* Arc swaps the icon at once; it does not play an animation on hover or select. */
+    animation: none !important;
+  }
+  :root[data-zennia] .zen-library-tab[active] .zen-library-tab-icon-image {
+    stroke: var(--zennia-library-accent) !important;
+    fill: color-mix(in srgb, var(--zennia-library-accent) 34%, transparent) !important;
+  }
+  :root[data-zennia] .zen-library-tab label {
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    opacity: 0.7 !important;
+    transition: opacity 120ms ease !important;
+  }
+  :root[data-zennia] .zen-library-tab:is(:hover, [active]) label {
+    opacity: 0.9 !important;
+  }
+
+  /* The list column: an 8px inset for the search field and the list, as in Arc. */
+  :root[data-zennia] zen-library .zen-library-search-top {
+    padding: 10px 8px 8px !important;
+  }
+  :root[data-zennia] zen-library .zen-library-search-results {
+    padding-inline: 8px !important;
+  }
+}

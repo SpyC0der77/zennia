@@ -1,0 +1,19 @@
+# Scene 1 (Zennia): Ctrl+Shift+E, then sidebar + menu > New Easel. Starts on the Easel article.
+origin 0 25
+at 760 470
+sleep 900
+# Ctrl+Shift+E: Zennia creates "Untitled Easel", pinned above the divider, with its title selected.
+key e ctrl shift
+sleep 2300
+# Sidebar + button, then New Easel (third row, after New Space and New Folder, with ^⇧E shown).
+move 241 874 900
+sleep 250
+click
+sleep 1100
+move 304 701 600
+sleep 400
+click
+sleep 2000
+# Rest on the new sidebar item (the second Untitled Easel, above the divider).
+move 120 381 800
+sleep 1200

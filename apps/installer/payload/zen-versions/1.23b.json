@@ -1,6 +1,6 @@
 {
   "version": "1.23b",
-  "notes": "First release with the native library, but it is created the first time it opens rather than at startup, and its history has no closed tabs. Zennia therefore uses the 1.22 menu, keeps idle tabs open and turns off debug mode, as on 1.22.x. The library's file-type helpers live in ZenLibraryFileTypes.sys.mjs, renamed ZenLibraryUtils.sys.mjs in 1.23.1b.",
+  "notes": "First release with the native library, but it is created the first time it opens rather than at startup, and its history has no closed tabs. Zennia therefore uses the 1.22 menu, keeps idle tabs open and turns off debug mode and Easels, as on 1.22.x. The library's file-type helpers live in ZenLibraryFileTypes.sys.mjs, renamed ZenLibraryUtils.sys.mjs in 1.23.1b.",
   "features": {
     "library": "menu",
     "archive": false,

@@ -1,0 +1,26 @@
+# Scene 7 (Zennia): T, click the canvas, type "Parity test", + (bigger), Aa (typeface), Escape.
+# Before: there is no stepper; the clicks land on empty canvas at the same spots. AFTER THE
+# CHANGE: point the stepper block at the new + and Aa buttons (Arc: + 386,573; Aa 387,598).
+origin 0 25
+at 700 700
+sleep 600
+key t
+sleep 500
+move 560 600 700
+sleep 200
+click
+sleep 800
+type Parity test
+sleep 700
+# --- stepper: + then Aa ---
+move 386 573 700
+sleep 200
+click
+sleep 900
+move 387 598 400
+sleep 200
+click
+sleep 1000
+# --- end stepper ---
+key escape
+sleep 1400

@@ -1,0 +1,21 @@
+# Scene 5 (Arc): right-click a capture, choose Bring to Front; right-click empty canvas.
+origin 0 25
+at 700 640
+sleep 700
+# Right-click the lead capture: Ask Siri | Bring to Front, Send to Back, Delete | Cut, Copy,
+# Paste | Duplicate. The menu opens with its first row at the pointer; Bring to Front is at 908,316.
+move 850 300 800
+sleep 200
+rclick
+sleep 1500
+move 908 316 500
+sleep 600
+click
+sleep 1000
+# Right-click empty canvas: Paste | Color Palette > | Use Alignment Guides.
+move 600 650 800
+sleep 200
+rclick
+sleep 2200
+key escape
+sleep 800

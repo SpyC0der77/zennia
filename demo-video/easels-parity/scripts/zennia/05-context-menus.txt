@@ -1,0 +1,23 @@
+# Scene 5 (Zennia): right-click a capture, choose Bring to Front; right-click empty canvas.
+# Zennia's item menu (Bring to Front, Send to Back, Delete | Cut, Copy, Paste | Duplicate) opens
+# with its first row at the pointer, like Arc's, so Bring to Front is at 908,317. The canvas menu
+# is Paste | Color Palette > | Use Alignment Guides.
+# Both menus stay open after the right button is released, so the item menu shows for a moment
+# before Bring to Front is clicked, and the canvas menu stays until Escape, as in Arc.
+origin 0 25
+at 700 640
+sleep 700
+move 850 300 800
+sleep 200
+rclick
+sleep 1500
+move 908 317 500
+sleep 600
+click
+sleep 1000
+move 600 650 800
+sleep 200
+rclick
+sleep 2200
+key escape
+sleep 800

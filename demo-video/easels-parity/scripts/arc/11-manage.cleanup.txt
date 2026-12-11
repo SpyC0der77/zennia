@@ -1,0 +1,5 @@
+# Unrecorded: leave the Library with its back arrow (bottom left), back to the board.
+origin 0 25
+move 24 877 400
+click
+sleep 1500

@@ -1,88 +1,190 @@
-/* Easel capture overlay, its menu and the confirmation toast, after Arc's capture flow
-   (dev/references/arc/easels/NOTES.md, section 5). Every rule is scoped to a Zennia-owned
-   id, so nothing here reaches the page under the overlay or its popups. */
+/* Easel capture overlay, its menu, the confirmation toast and the easel's address-bar Share
+   button, after Arc's capture flow (dev/references/arc/easels/NOTES.md, section 5). Every rule
+   is scoped to a Zennia-owned id, so nothing here reaches the page under the overlay or its
+   popups. */
 
 #zennia-easel-capture,
-#zennia-easel-toast {
+#zennia-easel-toast,
+#zennia-easel-urlbar-share {
   /* The easel page's accent, so the capture flow and the board read as one feature. */
   --zennia-easel-accent: light-dark(#b86ba6, #d9a3cb);
   --zennia-easel-on-accent: light-dark(#ffffff, #23202a);
+  /* Arc's capture prompts are indigo on white, and its menu highlights the choice in blue. */
+  --zennia-easel-indigo: light-dark(#4f3fd6, #b9b0ff);
+  --zennia-easel-pick: #2f74f0;
+  --zennia-easel-menu: light-dark(#ffffff, #1f1d23);
+  --zennia-easel-menu-text: light-dark(#1b1a1f, #f2f0f5);
+  --zennia-easel-menu-muted: light-dark(#7a7682, #a9a4b1);
+  --zennia-easel-menu-line: light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.1));
 }
 
+/* The whole window washes out, the sidebar included; the page is the stage for the selection. */
 #zennia-easel-capture {
-  --zennia-easel-wash: rgb(244 243 246 / 0.5);
+  --zennia-easel-wash: rgb(92 92 100 / 0.42);
   position: fixed;
+  inset: 0;
   z-index: 100;
   overflow: hidden;
-  cursor: crosshair;
+  cursor: default;
   touch-action: none;
   user-select: none;
 }
 
 :root[data-zennia-color-mode="dark"] #zennia-easel-capture {
-  --zennia-easel-wash: rgb(10 9 12 / 0.42);
+  --zennia-easel-wash: rgb(8 7 10 / 0.5);
 }
 
-/* The page washes out to grey everywhere except the selection, which a clip-path hole keeps. */
 #zennia-easel-capture .zennia-easel-veil {
   position: absolute;
   inset: 0;
   background: var(--zennia-easel-wash);
   backdrop-filter: grayscale(1);
   pointer-events: none;
-  animation: zennia-easel-fade 160ms ease-out;
+  animation: zennia-easel-fade 150ms ease-out;
 }
 
-#zennia-easel-capture .zennia-easel-selection {
+#zennia-easel-capture .zennia-easel-stage {
+  position: absolute;
+  cursor: url("chrome://zennia/content/easels/icons/camera-cursor.svg") 14 14, crosshair;
+}
+
+#zennia-easel-capture .zennia-easel-selection,
+#zennia-easel-capture .zennia-easel-hover {
   position: absolute;
   box-sizing: border-box;
-  border: 3px solid #ffffff;
-  border-radius: 6px;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.22), 0 10px 40px rgb(0 0 0 / 0.22), inset 0 0 0 1px rgb(0 0 0 / 0.12);
+  border: 4px solid #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25), 0 12px 44px rgb(0 0 0 / 0.28), inset 0 0 0 1px rgb(0 0 0 / 0.12);
   pointer-events: none;
+}
+
+#zennia-easel-capture .zennia-easel-hover {
+  transition: left 90ms ease-out, top 90ms ease-out, width 90ms ease-out, height 90ms ease-out;
+}
+
+/* The camera badge in the hovered block's top-left corner. */
+#zennia-easel-capture .zennia-easel-hover .zennia-easel-icon-camera {
+  position: absolute;
+  top: -14px;
+  left: -14px;
+  width: 16px;
+  height: 16px;
+  padding: 5px;
+  border-radius: 50%;
+  background-color: #1b1a1f;
+  color: #ffffff;
+  box-shadow: 0 0 0 2px #ffffff, 0 2px 8px rgb(0 0 0 / 0.3);
+  mask: none;
+  background-image: none;
+}
+
+#zennia-easel-capture .zennia-easel-hover .zennia-easel-icon-camera::before {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  mask: url("chrome://zennia/content/easels/icons/camera.svg") center / contain no-repeat;
 }
 
 #zennia-easel-capture .zennia-easel-hint {
   position: absolute;
-  left: 50%;
-  bottom: 28px;
-  padding: 14px 30px;
-  border-radius: 14px;
+  padding: 23px 42px;
+  border-radius: 16px;
   background: #ffffff;
-  color: color-mix(in srgb, var(--zennia-easel-accent) 70%, #2a1a4a);
-  font: 500 14px/1.2 var(--zennia-font);
+  color: var(--zennia-easel-indigo);
+  font: 500 16px/1.25 var(--zennia-font);
   white-space: nowrap;
-  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 6px 18px rgb(0 0 0 / 0.08),
-    0 10px 60px color-mix(in srgb, var(--zennia-easel-accent) 40%, transparent);
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 8px 22px rgb(0 0 0 / 0.12),
+    0 10px 70px color-mix(in srgb, var(--zennia-easel-indigo) 45%, transparent);
   transform: translateX(-50%);
   pointer-events: none;
   animation: zennia-easel-rise 220ms cubic-bezier(0.2, 0.9, 0.3, 1.1);
 }
 
-/* The menu beside the selection: capture type, the easels to add to, then Retake and Cancel. */
+:root[data-zennia-color-mode="dark"] #zennia-easel-capture .zennia-easel-hint {
+  color: #4f3fd6;
+}
+
+/* The shortcut tip in the page's top-right corner. */
+#zennia-easel-capture .zennia-easel-tip {
+  position: absolute;
+  max-width: 280px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #ece8ff;
+  color: #3d2fc0;
+  font: 500 13px/1.4 var(--zennia-font);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.16);
+  pointer-events: none;
+  animation: zennia-easel-pop 200ms cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+
+/* The menu beside the selection: Send To, Copy, Save, Retake, then the easels. */
 #zennia-easel-capture .zennia-easel-menu {
   position: absolute;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  width: 248px;
+  width: 280px;
+  max-height: calc(100% - 16px);
   box-sizing: border-box;
   padding: 6px;
+  overflow: auto;
   border-radius: 12px;
-  background: var(--zennia-popup-surface);
-  color: var(--zennia-text);
+  background: var(--zennia-easel-menu);
+  color: var(--zennia-easel-menu-text);
   font: 13px/1.2 var(--zennia-font);
-  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 12px 40px rgb(0 0 0 / 0.26);
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.14), 0 14px 44px rgb(0 0 0 / 0.28);
   cursor: default;
   animation: zennia-easel-pop 170ms cubic-bezier(0.2, 0.9, 0.3, 1.15);
 }
 
-#zennia-easel-capture .zennia-easel-modes {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  padding: 2px;
+#zennia-easel-capture .zennia-easel-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 9px;
   border-radius: 8px;
-  background: var(--zennia-popup-control);
+  background: color-mix(in srgb, var(--zennia-easel-menu-text) 6%, transparent);
+  color: var(--zennia-easel-menu-muted);
+}
+
+#zennia-easel-capture .zennia-easel-search input {
+  flex: 1;
+  min-width: 0;
+  /* Firefox's global-shared.css styles every input (border, fill, radius, focus ring) and
+     Zennia's sheet loads below it, so the plain field needs !important. */
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--zennia-easel-menu-text);
+  font: inherit;
+  outline: none !important;
+  appearance: none;
+  box-shadow: none !important;
+}
+
+#zennia-easel-capture .zennia-easel-search:focus-within {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--zennia-easel-menu-text) 14%, transparent);
+}
+
+#zennia-easel-capture .zennia-easel-search input::placeholder {
+  color: var(--zennia-easel-menu-muted);
+}
+
+#zennia-easel-capture .zennia-easel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+#zennia-easel-capture .zennia-easel-separator {
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--zennia-easel-menu-line);
 }
 
 #zennia-easel-capture button {
@@ -92,39 +194,6 @@
   border-radius: 6px;
   background: transparent;
   cursor: default;
-}
-
-#zennia-easel-capture .zennia-easel-mode {
-  padding: 5px 9px;
-  font-weight: 500;
-}
-
-#zennia-easel-capture .zennia-easel-mode:hover {
-  background: var(--zennia-popup-hover);
-}
-
-#zennia-easel-capture .zennia-easel-mode[aria-checked="true"] {
-  background: var(--zennia-popup-surface);
-  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.1), 0 1px 3px rgb(0 0 0 / 0.12);
-}
-
-#zennia-easel-capture .zennia-easel-list,
-#zennia-easel-capture .zennia-easel-footer {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-#zennia-easel-capture .zennia-easel-footer {
-  padding-top: 4px;
-  border-top: 1px solid color-mix(in srgb, var(--zennia-text) 10%, transparent);
-}
-
-#zennia-easel-capture .zennia-easel-heading {
-  padding: 7px 8px 3px;
-  color: var(--zennia-muted);
-  font-size: 11.5px;
-  font-weight: 500;
 }
 
 #zennia-easel-capture .zennia-easel-row {
@@ -137,10 +206,9 @@
 }
 
 #zennia-easel-capture .zennia-easel-row:hover,
-#zennia-easel-capture .zennia-easel-row:focus-visible {
-  outline: none;
-  background: var(--zennia-easel-accent);
-  color: var(--zennia-easel-on-accent);
+#zennia-easel-capture .zennia-easel-row[data-active] {
+  background: var(--zennia-easel-pick);
+  color: #ffffff;
 }
 
 #zennia-easel-capture .zennia-easel-row:disabled {
@@ -156,17 +224,18 @@
 }
 
 #zennia-easel-capture .zennia-easel-row-key {
-  color: var(--zennia-muted);
+  color: var(--zennia-easel-menu-muted);
   font-size: 11.5px;
 }
 
-#zennia-easel-capture .zennia-easel-row:hover .zennia-easel-row-key {
+#zennia-easel-capture .zennia-easel-row:is(:hover, [data-active]) .zennia-easel-row-key {
   color: inherit;
   opacity: 0.8;
 }
 
 #zennia-easel-capture .zennia-easel-icon,
-#zennia-easel-toast .zennia-easel-icon {
+#zennia-easel-toast .zennia-easel-icon,
+#zennia-easel-urlbar-share .zennia-easel-icon {
   flex: none;
   width: 16px;
   height: 16px;
@@ -179,6 +248,14 @@
   --zennia-easel-icon: url("chrome://zennia/content/easels/icons/easel.svg");
 }
 
+#zennia-easel-capture .zennia-easel-target .zennia-easel-icon-easel {
+  color: var(--zennia-easel-accent);
+}
+
+#zennia-easel-capture .zennia-easel-target:is(:hover, [data-active]) .zennia-easel-icon-easel {
+  color: inherit;
+}
+
 #zennia-easel-capture .zennia-easel-icon-plus {
   --zennia-easel-icon: url("chrome://zennia/content/easels/icons/plus.svg");
 }
@@ -187,8 +264,26 @@
   --zennia-easel-icon: url("chrome://zennia/content/easels/icons/retake.svg");
 }
 
-#zennia-easel-capture .zennia-easel-icon-close {
-  --zennia-easel-icon: url("chrome://zennia/content/easels/icons/close.svg");
+#zennia-easel-capture .zennia-easel-icon-copy {
+  --zennia-easel-icon: url("chrome://zennia/content/easels/icons/copy.svg");
+}
+
+#zennia-easel-capture .zennia-easel-icon-download {
+  --zennia-easel-icon: url("chrome://zennia/content/easels/icons/download.svg");
+}
+
+#zennia-easel-capture .zennia-easel-icon-search {
+  --zennia-easel-icon: url("chrome://zennia/content/easels/icons/search.svg");
+}
+
+#zennia-easel-capture .zennia-easel-icon-more {
+  --zennia-easel-icon: url("chrome://zennia/content/easels/icons/more.svg");
+}
+
+#zennia-easel-urlbar-share .zennia-easel-icon-lock {
+  --zennia-easel-icon: url("chrome://zennia/content/easels/icons/lock.svg");
+  width: 13px;
+  height: 13px;
 }
 
 /* Toast: a pill centred under the page with the capture's thumbnail and Open. */
@@ -227,6 +322,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  padding-right: 8px;
 }
 
 #zennia-easel-toast .zennia-easel-toast-open {
@@ -243,6 +339,39 @@
 
 #zennia-easel-toast .zennia-easel-toast-open:hover {
   filter: brightness(1.08);
+}
+
+/* An easel's address shows a Share button instead of its chrome:// address, as in Arc. */
+#zennia-easel-urlbar-share {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  margin-inline: 2px;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  color: inherit;
+  font: 500 12.5px/1.2 var(--zennia-font);
+  cursor: default;
+}
+
+#zennia-easel-urlbar-share:hover {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+#urlbar[zennia-easel]:not([focused], [open]) #zennia-easel-urlbar-share {
+  display: inline-flex;
+}
+
+/* Collapsed but still focusable: Cmd/Ctrl+L must be able to focus the field, which then sets
+   [focused] and brings it back. visibility: hidden would make it unfocusable. */
+#urlbar[zennia-easel]:not([focused], [open]) .urlbar-input-box {
+  opacity: 0;
+  overflow: hidden;
+  min-width: 0;
+  width: 0;
+  flex: 0 0 0;
 }
 
 @keyframes zennia-easel-fade {
@@ -265,11 +394,116 @@
   #zennia-easel-toast,
   #zennia-easel-capture .zennia-easel-veil,
   #zennia-easel-capture .zennia-easel-hint,
+  #zennia-easel-capture .zennia-easel-tip,
   #zennia-easel-capture .zennia-easel-menu {
     animation: none;
   }
+
+  #zennia-easel-capture .zennia-easel-hover {
+    transition: none;
+  }
 }
 
-:root[data-zennia-reduced-motion] :is(#zennia-easel-toast, #zennia-easel-capture .zennia-easel-veil, #zennia-easel-capture .zennia-easel-hint, #zennia-easel-capture .zennia-easel-menu) {
+:root[data-zennia-reduced-motion] :is(#zennia-easel-toast, #zennia-easel-capture .zennia-easel-veil, #zennia-easel-capture .zennia-easel-hint, #zennia-easel-capture .zennia-easel-tip, #zennia-easel-capture .zennia-easel-menu) {
   animation: none;
+}
+
+/* ---- Easels in Zen's Library (library-section.js), after Arc's Library: a still rail icon
+   and a two-column grid of square cards with the title on the card. Scoped to the Easels rail item and Zennia's section element. ---- */
+
+zen-library .zen-library-tab[data-section="easels"] .zen-library-tab-icon-image {
+  width: var(--zen-library-sprite-size) !important;
+  background-image: url("chrome://zennia/content/easels/icons/library-easels.svg") !important;
+  animation: none !important;
+  transform: none !important;
+}
+
+zennia-library-easels-section {
+  --zennia-easels-card-frame: light-dark(#ffffff, #3b3743);
+  --zennia-easels-card-fill: light-dark(#f4f4f4, #2c2932);
+  --zennia-easels-card-title: light-dark(#252525, #ece8f1);
+  --zennia-easels-squiggle: #ec4f63;
+}
+
+/* Arc's grid: 132px cells, two to a row across the list, 16px apart and 8px between rows. */
+zennia-library-easels-section .zennia-easels-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 132px);
+  justify-content: space-between;
+  gap: 8px 16px;
+  /* Room above the first row for a hovered card's lift (scale 1.07). */
+  padding: 8px 4px 12px;
+}
+
+/* The cell: a faint resting tint behind each card, darker when selected or hovered, and a
+   quick lift on hover with no bounce. */
+zennia-library-easels-section .zennia-easels-card {
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 9px;
+  border-radius: 14px;
+  outline: none;
+  background: light-dark(rgb(30 20 90 / 0.025), rgb(255 255 255 / 0.025));
+  transition: transform 70ms cubic-bezier(0.2, 0, 0, 1), background-color 70ms ease;
+
+  &[selected] {
+    background: light-dark(rgb(30 20 80 / 0.07), rgb(255 255 255 / 0.07));
+  }
+  &:hover,
+  &[menu-open] {
+    transform: scale(1.07);
+    background: light-dark(rgb(30 20 80 / 0.11), rgb(255 255 255 / 0.11));
+  }
+  &:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--zennia-library-accent, AccentColor);
+  }
+}
+
+/* The card: a white frame around a blank light board, the title on the board. */
+zennia-library-easels-section .zennia-easels-frame {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 3px solid var(--zennia-easels-card-frame);
+  border-radius: 10px;
+  background: var(--zennia-easels-card-fill);
+  /* Arc rings the white frame with a faint gray hairline as well as a soft drop. */
+  box-shadow:
+    0 0 0 0.5px light-dark(rgb(30 20 60 / 0.16), rgb(255 255 255 / 0.08)),
+    0 0.5px 2px light-dark(rgb(30 20 60 / 0.12), rgb(0 0 0 / 0.35));
+}
+
+zennia-library-easels-section .zennia-easels-label {
+  padding: 0 7px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+zennia-library-easels-section .zennia-easels-squiggle {
+  width: 15px;
+  height: 15px;
+  background: var(--zennia-easels-squiggle);
+  mask: url("chrome://zennia/content/easels/icons/card-squiggle.svg") center / contain no-repeat;
+}
+
+zennia-library-easels-section .zennia-easels-title {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--zennia-easels-card-title);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+
+:root[data-zennia-reduced-motion] zennia-library-easels-section .zennia-easels-card {
+  transition: none;
 }

@@ -1479,30 +1479,26 @@ var ZenniaLibrary = {
     footerObserver.observe(library, { childList: true, subtree: true });
     syncLibraryFooter();
     const NativeLibrary = library.constructor;
-    const content = document.getElementById(zen.name("zen-appcontent-wrapper"));
-    // Replaced at the descriptor level, so this uses the version's member name.
-    const openProgress = zen.member("zen-library", "openProgress");
-    const progressDescriptor = Object.getOwnPropertyDescriptor(
-      NativeLibrary.prototype, openProgress,
-    );
-    const root = document.documentElement;
-    const resizeProgress = function (value) {
-      progressDescriptor.set.call(this, value);
-      if (this !== library) return;
-      const transform = content.style.getPropertyValue("transform");
-      const match = /^translateX\((-?[\d.]+)px\)$/.exec(transform);
-      const offset = value > 0 && match ? Number(match[1]) : 0;
-      // Set on the page wrapper, the only element that reads them: a custom
-      // property changed on the root restyles the whole window every frame.
-      content.style.setProperty("--zennia-library-left", `${Math.max(0, offset)}px`);
-      content.style.setProperty("--zennia-library-right", `${Math.max(0, -offset)}px`);
-      root.toggleAttribute("data-zennia-library-resize", value > 0 && !!match);
-    };
-    if (progressDescriptor?.configurable && progressDescriptor.set) {
-      Object.defineProperty(NativeLibrary.prototype, openProgress, {
-        ...progressDescriptor, set: resizeProgress,
-      });
+    // Arc slides the Library in over about 220ms with no bounce, and moves the page aside
+    // without resizing it. Zen runs the same slide on a spring that overshoots; give the
+    // progress animation Zen starts for the Library Arc's curve instead. Other animations
+    // through the same helper keep their own settings.
+    const springs = window.gZenUIManager?.motion;
+    const originalMotionAnimate = springs?.animate;
+    const ARC_OPEN = { duration: 0.22, ease: [0.16, 1, 0.3, 1] };
+    const ARC_CLOSE = { duration: 0.2, ease: [0.3, 0, 0.2, 1] };
+    let pendingTarget = null;
+    function animateOnArcCurve(from, to, options, ...rest) {
+      if (pendingTarget !== null && to === pendingTarget && typeof from === "number"
+          && options?.type === "spring" && typeof options.onUpdate === "function") {
+        pendingTarget = null;
+        const { type, stiffness, damping, mass, velocity, ...callbacks } = options;
+        return originalMotionAnimate.call(this, from, to,
+          { ...callbacks, ...(to === 1 ? ARC_OPEN : ARC_CLOSE) }, ...rest);
+      }
+      return originalMotionAnimate.call(this, from, to, options, ...rest);
     }
+    if (typeof originalMotionAnimate === "function") springs.animate = animateOnArcCurve;
     const originalLibraryAnimate = NativeLibrary.animateProgress;
     function animateLibrary(target) {
       // Zen unhides the library before its spring's first progress update. Give
@@ -1510,7 +1506,9 @@ var ZenniaLibrary = {
       if (target === 1 && library.openProgress === 0) {
         library.style.transform = `translateX(${NativeLibrary.libraryOnRight ? 100 : -100}%)`;
       }
-      return originalLibraryAnimate.call(this, target);
+      pendingTarget = target;
+      return Promise.resolve(originalLibraryAnimate.call(this, target))
+        .finally(() => { if (pendingTarget === target) pendingTarget = null; });
     }
     NativeLibrary.animateProgress = animateLibrary;
     // Zen draws the library's icons (large animated SVG sprite sheets for the
@@ -1617,11 +1615,7 @@ var ZenniaLibrary = {
       setRail,
       isOpen: () => NativeLibrary.isLibrarySlightlyOpen,
       destroy() {
-        if (Object.getOwnPropertyDescriptor(NativeLibrary.prototype, openProgress)?.set === resizeProgress)
-          Object.defineProperty(NativeLibrary.prototype, openProgress, progressDescriptor);
-        root.removeAttribute("data-zennia-library-resize");
-        content.style.removeProperty("--zennia-library-left");
-        content.style.removeProperty("--zennia-library-right");
+        if (springs?.animate === animateOnArcCurve) springs.animate = originalMotionAnimate;
         if (NativeLibrary.animateProgress === animateLibrary)
           NativeLibrary.animateProgress = originalLibraryAnimate;
         window.cancelIdleCallback(preloadIdle);

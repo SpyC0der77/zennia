@@ -1,0 +1,13 @@
+# Unrecorded: select the live card with a marquee from empty canvas (a click would land inside the
+# live page and open a Peek), press the caption pause control to flip back to the screenshot,
+# then deselect.
+origin 0 25
+move 700 175 400
+drag 995 440 700
+sleep 1000
+move 927 398 300
+click
+sleep 2000
+move 700 720 300
+click
+sleep 600

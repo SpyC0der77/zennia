@@ -1,0 +1,24 @@
+# Scene 11 (Arc): right-click the easel in the sidebar (Copy Link | Change Icon…, Rename… |
+# Open in Split View, Move to | Remove Easel from Sidebar, Delete Easel), Escape; then open the
+# easels list with Window > View Easels… (Library, Easels section).
+origin 0 25
+at 700 640
+sleep 600
+move 83 204 800
+sleep 200
+rclick
+sleep 2000
+key escape
+sleep 700
+# The menu bar auto-hides on the recording Mac: rest on the top edge to reveal it, then click
+# Window (menu bar y is negative in window coordinates).
+move 515 -24 700
+sleep 1300
+move 515 -13 200
+sleep 200
+click
+sleep 900
+move 547 261 600
+sleep 300
+click
+sleep 2600

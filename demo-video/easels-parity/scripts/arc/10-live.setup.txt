@@ -1,0 +1,8 @@
+# Unrecorded: open the Parity Board (pinned at the top of the sidebar) and deselect.
+origin 0 25
+move 83 204 300
+click
+sleep 1500
+move 700 700 300
+click
+sleep 400

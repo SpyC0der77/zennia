@@ -1,0 +1,19 @@
+# Unrecorded: delete the two "Untitled Easel" items scene 1 created (sidebar right-click >
+# Delete Easel > Return), leaving Parity Board, then go back to the Easel article.
+origin 0 25
+move 100 245 300
+rclick
+sleep 900
+move 154 438 300
+click
+sleep 1000
+key return
+sleep 1500
+move 100 245 300
+rclick
+sleep 900
+move 154 438 300
+click
+sleep 1000
+key return
+sleep 1500

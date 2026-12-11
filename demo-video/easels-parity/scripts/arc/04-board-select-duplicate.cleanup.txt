@@ -1,0 +1,9 @@
+# Unrecorded: undo the redone delete and the duplicate so the seeded board is back.
+origin 0 25
+key z cmd
+sleep 900
+key z cmd
+sleep 900
+move 700 700 300
+click
+sleep 500

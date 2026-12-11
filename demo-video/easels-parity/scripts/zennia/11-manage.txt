@@ -1,0 +1,24 @@
+# Scene 11 (Zennia): right-click the easel in the sidebar (Rename…, Open in Split View | Remove
+# Easel from Sidebar, Delete Easel, then Zen's tab menu), Escape; then open the easels list with
+# the Command Bar "View Easels…" (Arc uses Window > View Easels…). The seeded board is pinned above
+# the sidebar divider, at 84,293 (Arc: 83,204).
+origin 0 25
+at 700 640
+sleep 600
+move 84 293 800
+sleep 200
+rclick
+sleep 2000
+key escape
+sleep 700
+key l cmd
+sleep 600
+# Cmd+L focuses the Command Bar field on an easel tab, so typing goes straight into it.
+type View Easels
+sleep 900
+# The "View Easels — Search with Wikipedia" row still ranks first; "View Easels…" is second
+# (a general Command Bar ranking difference from Arc, which uses the Window menu here).
+key down
+sleep 400
+key return
+sleep 2600

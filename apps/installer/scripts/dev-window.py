@@ -249,8 +249,38 @@ def grab(h):
     return Image.frombuffer("RGBA", (w, hh), buf, "raw", "BGRA", 0, 1), (r.left, r.top)
 
 
+def popup_layer(im):
+    """Return (color, alpha) to paste a PrintWindow popup capture over the window.
+
+    PrintWindow paints a popup's transparent pixels pure black. Flood them from the
+    corners so the real shape, rounding included, shows. Never replace this with a
+    synthetic rounded mask: it hides real regressions. The antialiased edge next to
+    that area was blended over black too, so pasting it as-is draws a dark outline.
+    Recover its coverage from its brightness against the popup's own background and
+    paint it in that background color."""
+    from PIL import Image, ImageDraw, ImageFilter
+    w, h = im.size
+    lum = im.convert("L")
+    outside = Image.eval(lum, lambda v: 255 if v == 0 else 0)
+    for corner in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
+        if outside.getpixel(corner) == 255:
+            ImageDraw.floodfill(outside, corner, 128)
+    outside = Image.eval(outside, lambda v: 255 if v == 128 else 0)
+    if not outside.getbbox():
+        return im, Image.new("L", im.size, 255)
+    edge = outside.filter(ImageFilter.MaxFilter(7))
+    probe = (min(10, w - 1), h // 2)
+    background, level = im.convert("RGB").getpixel(probe), max(1, lum.getpixel(probe))
+    alpha = Image.new("L", im.size, 255)
+    alpha.paste(Image.eval(lum, lambda v: min(255, v * 255 // level)), mask=edge)
+    alpha.paste(0, mask=outside)
+    color = im.convert("RGB")
+    color.paste(background, mask=edge)
+    return color, alpha
+
+
 def capture(pid, out):
-    from PIL import Image, ImageDraw
+    from PIL import Image
     ws = windows(pid)
     main = [w for w in ws if w[1] == "MozillaWindowClass"]
     if not main:
@@ -264,15 +294,8 @@ def capture(pid, out):
     canvas.paste(base, (bx - left, by - top))
     for h, _, _ in pops:
         im, (px, py) = grab(h)
-        w, hh = im.size
-        # PrintWindow paints a popup's transparent pixels pure black. Flood them
-        # from the corners so the real shape, rounding included, shows. Never
-        # replace this with a synthetic rounded mask: it hides real regressions.
-        black = Image.eval(im.convert("L"), lambda v: 255 if v == 0 else 0)
-        for corner in ((0, 0), (w - 1, 0), (0, hh - 1), (w - 1, hh - 1)):
-            if black.getpixel(corner):
-                ImageDraw.floodfill(black, corner, 128)
-        canvas.paste(im, (px - left, py - top), Image.eval(black, lambda v: 0 if v == 128 else 255))
+        color, alpha = popup_layer(im)
+        canvas.paste(color, (px - left, py - top), alpha)
     canvas.convert("RGB").save(out)
     print(f"{out} ({len(pops)} popup{'s' if len(pops) != 1 else ''})")
 

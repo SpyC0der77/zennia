@@ -78,4 +78,6 @@ Rules:
 
 ## Design decisions
 
+Easels and every other new feature run only on Zen versions with the native Library, the second sidebar that slides out beside the tabs (`features.library` is `"native"` in the merged version data; 1.22.x and 1.23b use `"menu"`). Return early from the feature's `install` on other versions rather than building a fallback for them. Keep a feature's code in its own files (for Easels, `easels/` and `features/easels/`) and touch shared files only for small, generic hooks.
+
 Do not add macOS traffic-light window buttons (red/yellow/green circles) on Windows or Linux. The owner considers them unnecessary. Keep each platform's native window controls; macOS-like polish should come from typography, menus, dialogs and motion instead.

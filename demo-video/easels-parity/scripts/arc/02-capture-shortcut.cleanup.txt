@@ -1,0 +1,6 @@
+# Unrecorded: close the capture menu and leave capture mode.
+origin 0 25
+key escape
+sleep 700
+key escape
+sleep 700

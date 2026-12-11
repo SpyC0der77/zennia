@@ -1,0 +1,25 @@
+# Scene 3 (Zennia): Command Bar "capture" + Enter, drag over the lead paragraph, type the easel
+# name in Send To, Enter. Zennia then opens the easel in a Glance with the new capture selected
+# (Arc opens a Peek).
+origin 0 25
+at 760 470
+sleep 800
+key l cmd
+sleep 800
+type capture
+sleep 1100
+# The "capture — Search with Wikipedia" row still ranks first; "Capture…" (⇧⌘2) is second.
+key down
+sleep 300
+key return
+sleep 1500
+# Drag a region over the lead paragraph.
+move 527 194 700
+sleep 300
+drag 890 508 1200
+sleep 1500
+# The capture menu opens beside the selection with Send To focused: type the easel name, Enter.
+type Parity
+sleep 600
+key return
+sleep 3200

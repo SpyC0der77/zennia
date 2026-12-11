@@ -99,13 +99,6 @@
   :root[data-zennia]:not([zen-compact-mode="true"]) #zen-tabbox-wrapper {
     z-index: 2 !important;
   }
-  /* Zen animates the library by translating the page without shrinking it.
-     Use its measured offset as flex margins so the far edge stays visible. */
-  :root[data-zennia][data-zennia-library-resize] #zen-appcontent-wrapper {
-    transform: none !important;
-    margin-left: var(--zennia-library-left, 0px) !important;
-    margin-right: var(--zennia-library-right, 0px) !important;
-  }
   :root[data-zennia][zen-compact-mode="true"]
     .browserSidebarContainer:not(.zen-glance-overlay) {
     border-radius: var(--zennia-content-radius, 10px) !important;

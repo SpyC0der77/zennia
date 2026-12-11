@@ -1,0 +1,15 @@
+# Unrecorded: close the palette and undo the four shapes.
+origin 0 25
+key escape
+sleep 400
+move 700 780 300
+click
+sleep 300
+key z cmd
+sleep 500
+key z cmd
+sleep 500
+key z cmd
+sleep 500
+key z cmd
+sleep 800

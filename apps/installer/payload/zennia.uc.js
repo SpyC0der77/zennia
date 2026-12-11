@@ -258,6 +258,11 @@
     createMotion,
   });
   if (easels) window.Zennia.easels = easels;
+  install("features/easels/library-section", "ZenniaEaselsLibrary", {
+    Services,
+    PrivateBrowsingUtils,
+    easels,
+  });
   install("features/previews/previews", "ZenniaPreviews", {
     Services,
     createMotion,
