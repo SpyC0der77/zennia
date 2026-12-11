@@ -194,13 +194,13 @@ var ZenniaEasels = {
       return easelTabs().map(easelIdOf).filter(Boolean);
     }
 
-    async function openEasel(easelId = null, { fresh = false, pin = false } = {}) {
-      const url = easelId ? easelUrl(easelId) : EASEL_PAGE;
+    // The list of easels lives in the Library (library-section.js); this opens one board.
+    async function openEasel(easelId, { fresh = false, pin = false } = {}) {
+      if (!easelId) throw new Error("openEasel needs an easel id");
+      const url = easelUrl(easelId);
       // The capture toast would otherwise sit over the board it offers to open.
       hideToast();
-      const existing = easelId
-        ? easelTabs().find((tab) => easelIdOf(tab) === easelId)
-        : [...gBrowser.tabs].find((tab) => tab.linkedBrowser?.currentURI?.spec === url);
+      const existing = easelTabs().find((tab) => easelIdOf(tab) === easelId);
       if (existing) {
         gBrowser.selectedTab = existing;
         return existing;
@@ -303,6 +303,23 @@ var ZenniaEasels = {
       return Services.prompt.confirmEx(window, "Delete Easel",
         "Are you sure you want to delete this Easel? Doing so will delete the Easel permanently.",
         flags, "Delete", null, null, null, {}) === 0;
+    }
+
+    // Export All Easels, from the Library. Writing an easel as a web page needs the board's
+    // drawing code, so an easel page does the export: the selected one, another open one, or
+    // the most recently used easel, opened beside the Library.
+    async function exportAll() {
+      let tab = easelIdOf(gBrowser.selectedTab) ? gBrowser.selectedTab : easelTabs().find(easelIdOf);
+      if (!tab) {
+        const [latest] = await store().list();
+        if (!latest) return;
+        tab = await openEasel(latest.id);
+      }
+      const browser = tab.linkedBrowser;
+      for (let waited = 0; browser.contentDocument?.readyState !== "complete" && waited < 10000; waited += 100) {
+        await new Promise((resolve) => window.setTimeout(resolve, 100));
+      }
+      Services.obs.notifyObservers(null, COMMAND_TOPIC, JSON.stringify({ id: easelIdOf(tab), action: "export-all" }));
     }
 
     async function deleteEasel(easelId, { confirm = true } = {}) {
@@ -1112,6 +1129,7 @@ var ZenniaEasels = {
       openEasel,
       newEasel,
       deleteEasel,
+      exportAll,
       canCapture,
       openSource,
       glance,

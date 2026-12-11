@@ -37,7 +37,10 @@
       "libraryOnRight",
       "isLibrarySlightlyOpen",
       "activeTab",
-      "updateComplete"
+      "updateComplete",
+      "zenLibrarySections",
+      "isLibraryOpen",
+      "toggle"
     ],
     "zen-library-history-section": ["activeFilters", "onFiltersChanged", "requestUpdate", "searchQuery", "activeWhenDays"],
     "ZenLiveFoldersManager": ["createFolder", "getFolder", "liveFolders", "stateRestored"]

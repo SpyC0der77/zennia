@@ -12,19 +12,6 @@
 </head>
 <body>
   <div id="app">
-    <section id="gallery" aria-label="Easels" hidden="hidden">
-      <header class="gallery-bar">
-        <h1>Easels</h1>
-        <label class="gallery-search"><span class="icon icon-search" aria-hidden="true"></span><input id="gallery-search" type="search" placeholder="Search Easels…" aria-label="Search Easels" /></label>
-        <button id="new-easel" type="button" class="primary"><span class="icon icon-plus" aria-hidden="true"></span>New Easel</button>
-      </header>
-      <aside class="export-card">
-        <p><strong>Your Easels are yours to keep.</strong> Save all your Easels as web pages you can open anywhere, share, or host yourself.</p>
-        <button id="export-all" type="button" class="link-button">Export All Easels →</button>
-      </aside>
-      <div id="cards" class="cards"></div>
-      <p id="empty" class="empty" hidden="hidden">No easels yet. Capture part of any page with Capture… in the command bar, or start a blank one.</p>
-    </section>
     <section id="board" aria-label="Easel board" hidden="hidden">
       <div id="scroll">
         <div id="surface">
@@ -83,7 +70,7 @@
     </section>
     <section id="missing" aria-live="polite" hidden="hidden">
       <p id="missing-text"></p>
-      <a class="back" href="easel.xhtml">Back to Easels</a>
+      <button id="show-easels" class="back" type="button">Show Easels</button>
     </section>
   </div>
   <div id="context-menu" class="menu" role="menu" hidden="hidden"></div>

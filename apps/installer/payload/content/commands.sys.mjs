@@ -71,7 +71,7 @@ async function run(action,win) {
   if(action.id==="easel-capture"){win.Zennia.easels.startCapture();return;}
   if(action.id==="easel-capture-full"){await win.Zennia.easels.captureFullPage();return;}
   if(action.id==="easel-new"){await win.Zennia.easels.newEasel();return;}
-  if(action.id==="easels"){await win.Zennia.easels.openEasel();return;}
+  if(action.id==="easels"){await win.Zennia.easels.showEasels();return;}
   const library=win.document.querySelector(zen.name("zen-library"));
   if(zen.features.library!=="native"||!library){
     if(action.id==="downloads"){

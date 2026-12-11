@@ -257,7 +257,19 @@
     PrivateBrowsingUtils,
     createMotion,
   });
-  if (easels) window.Zennia.easels = easels;
+  // The list of easels is a Library section, as in Arc; Zen 1.22 lists them in the Library menu.
+  const easelsLibrary = easels && install("features/easels/library-section", "ZenniaEaselsLibrary", {
+    Services,
+    PrivateBrowsingUtils,
+    easels,
+  });
+  if (easels) {
+    window.Zennia.easels = {
+      ...easels,
+      showEasels: async () => (easelsLibrary?.show ? easelsLibrary.show() : library?.setRail(true)),
+      fillMenu: easelsLibrary?.fillMenu ?? null,
+    };
+  }
   install("features/previews/previews", "ZenniaPreviews", {
     Services,
     createMotion,

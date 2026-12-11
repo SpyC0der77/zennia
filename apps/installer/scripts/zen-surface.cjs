@@ -17,8 +17,9 @@ const PREF = /(?<=["'`])zen\.[a-z][\w.-]*\w(?=["'`])/g;
 const URL = /\b(?:chrome|resource|moz-src):\/\/\/?[^\s"'`)<>]+/g;
 // Zennia's own names that happen to match the patterns above.
 const OWN = new Set(['zen-versions', 'zenData', 'zenHelpers']);
-// Helpers that apply a version's renames to the literal they receive.
-const HELPER = /\bzen\.(?:name|pref|url|import|stylesheet|member)\(\s*(["'`])((?:\\.|(?!\1)[^\\])*)\1/g;
+// Helpers that apply a version's renames to the literal they receive; zen.member(owner, name)
+// renames its second argument as well.
+const HELPER = /\bzen\.(?:name|pref|url|import|stylesheet|member)\(\s*(["'`])((?:\\.|(?!\1)[^\\])*)\1(?:\s*,\s*(["'`])(?:\\.|(?!\3)[^\\])*\3)?/g;
 const isZenUrl = url => /(?:^|[/_-])zen(?:[-/_.]|$)|\/Zen[A-Z]/.test(url) && !/zennia/i.test(url);
 
 function stripComments(text, kind) {

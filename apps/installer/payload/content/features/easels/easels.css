@@ -407,3 +407,166 @@
 :root[data-zennia-reduced-motion] :is(#zennia-easel-toast, #zennia-easel-capture .zennia-easel-veil, #zennia-easel-capture .zennia-easel-hint, #zennia-easel-capture .zennia-easel-tip, #zennia-easel-capture .zennia-easel-menu) {
   animation: none;
 }
+
+/* ---- Easels in Zen's Library (library-section.js), after Arc's Library: a still rail icon,
+   the "yours to keep" export card, and a two-column grid of square cards with the title on
+   the card. Scoped to the Easels rail item and Zennia's section element. ---- */
+
+zen-library .zen-library-tab[data-section="easels"] .zen-library-tab-icon-image {
+  width: var(--zen-library-sprite-size) !important;
+  background-image: url("chrome://zennia/content/easels/icons/library-easels.svg") !important;
+  animation: none !important;
+  transform: none !important;
+}
+
+zennia-library-easels-section {
+  --zennia-easels-card-frame: light-dark(#ffffff, #3b3743);
+  --zennia-easels-card-fill: light-dark(#f4f4f4, #2c2932);
+  --zennia-easels-card-title: light-dark(#404040, #ece8f1);
+  --zennia-easels-squiggle: #e2557a;
+}
+
+zennia-library-easels-section .zennia-easels-notice {
+  margin: 2px 4px 9px;
+  padding: 9px 9px 10px;
+  border-radius: 10px;
+  background: light-dark(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.06));
+}
+
+zennia-library-easels-section .zennia-easels-notice-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+zennia-library-easels-section .zennia-easels-notice-icon {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  background: currentColor;
+  mask: url("chrome://zennia/content/easels/icons/archive.svg") center / contain no-repeat;
+}
+
+zennia-library-easels-section .zennia-easels-notice p {
+  margin: 4px 0 6px;
+  font-size: 12px;
+  line-height: 15px;
+  opacity: 0.68;
+}
+
+zennia-library-easels-section .zennia-easels-export {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.85;
+  cursor: default;
+
+  &:hover:not(:disabled) {
+    opacity: 1;
+    text-decoration: underline;
+  }
+  &:disabled {
+    opacity: 0.4;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--zen-primary-color, AccentColor);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+zennia-library-easels-section .zennia-easels-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 4px;
+  padding: 0 0 12px;
+}
+
+zennia-library-easels-section .zennia-easels-card {
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 9px;
+  border-radius: 12px;
+  outline: none;
+  transition: transform 160ms ease, background-color 160ms ease;
+
+  &[selected] {
+    background: light-dark(rgb(40 30 90 / 0.08), rgb(255 255 255 / 0.08));
+  }
+  &:hover,
+  &[menu-open] {
+    transform: scale(1.06);
+    background: light-dark(rgb(40 30 90 / 0.15), rgb(255 255 255 / 0.13));
+  }
+  &:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--zen-primary-color, AccentColor);
+  }
+}
+
+zennia-library-easels-section .zennia-easels-frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 3px solid var(--zennia-easels-card-frame);
+  border-radius: 8px;
+  background: var(--zennia-easels-card-fill);
+  box-shadow: 0 0 0 1px light-dark(rgb(40 30 90 / 0.16), rgb(255 255 255 / 0.1));
+}
+
+/* The first capture, fitted above the title like a small board. */
+zennia-library-easels-section .zennia-easels-thumb {
+  flex: 1;
+  min-height: 0;
+  width: calc(100% - 16px);
+  margin: 8px 8px 2px;
+  object-fit: contain;
+  object-position: center top;
+  border-radius: 3px;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.12));
+}
+
+zennia-library-easels-section .zennia-easels-label {
+  flex: none;
+  padding: 0 6px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+zennia-library-easels-section .zennia-easels-squiggle {
+  width: 16px;
+  height: 16px;
+  background: var(--zennia-easels-squiggle);
+  mask: url("chrome://zennia/content/easels/icons/easel.svg") center / contain no-repeat;
+}
+
+zennia-library-easels-section .zennia-easels-title {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--zennia-easels-card-title);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+:root[data-zennia-reduced-motion] zennia-library-easels-section .zennia-easels-card {
+  transition: none;
+}

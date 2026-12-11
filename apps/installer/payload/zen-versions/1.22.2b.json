@@ -20,6 +20,10 @@
       "zen-library-space-background",
       "zen-library-row-actions",
       "zen-library-history-section",
+      "zen-library-tab",
+      "zen-library-tab-icon-image",
+      "--zen-library-sprite-size",
+      "zenLibrarySections",
       "zen.library.history.closed-tabs"
     ],
     "debug mode fixtures": [

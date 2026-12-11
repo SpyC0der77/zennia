@@ -1,6 +1,7 @@
 "use strict";
 
-// Easels page: the gallery (no ?id=) or one board (?id=). Store data reaches the DOM only through
+// Easels page: one board (?id=). The list of easels is a section of Zen's Library, as in Arc
+// (features/easels/library-section.js); without an id the page opens it. Store data reaches the DOM only through
 // textContent and attributes, so titles and URLs captured from pages are never parsed as markup.
 // The board follows Arc's easel (dev/references/arc/easels/NOTES.md and the side-by-side test in
 // demo-video/easels-parity): a full-bleed canvas with the title on it, a tool strip at the bottom
@@ -102,8 +103,6 @@ const state = {
   draft: null,
   renderPending: false,
   boardToken: 0,
-  galleryToken: 0,
-  galleryQuery: "",
   itemNodes: new Map(),
   noteTimers: new Map(),
   textBefore: new Map(),
@@ -120,11 +119,12 @@ const state = {
 const changeObserver = {
   observe(subject, topic, data) {
     if (topic !== CHANGED_TOPIC) return;
-    if (state.view === "gallery" || data === state.easelId) scheduleRender();
+    if (data === state.easelId) scheduleRender();
   },
 };
 
-// The browser window asks a board to rename itself or show Share (address bar, tab menu).
+// The browser window asks a board to rename itself or show Share (address bar, tab menu), or
+// to export every easel (the Library's Export All Easels, which needs this page's drawing code).
 const commandObserver = {
   observe(subject, topic, data) {
     let command;
@@ -136,6 +136,7 @@ const commandObserver = {
     if (state.view !== "board" || command?.id !== state.easelId) return;
     if (command.action === "rename") startTitleEditing({ selectAll: true });
     else if (command.action === "share") togglePopover(ui.sharePop, ui.share, true);
+    else if (command.action === "export-all") guard(exportAll);
   },
 };
 
@@ -179,7 +180,6 @@ function button(label, className, onClick) {
 
 function setView(name) {
   state.view = name;
-  ui.gallery.hidden = name !== "gallery";
   ui.board.hidden = name !== "board";
   ui.missing.hidden = name !== "missing";
 }
@@ -253,10 +253,6 @@ function relativeTime(time, now = Date.now()) {
   const days = Math.floor(hours / 24);
   if (days < 7) return `${days}d ago`;
   return new Date(time).toLocaleDateString();
-}
-
-function countLabel(count) {
-  return `${count} ${count === 1 ? "item" : "items"}`;
 }
 
 function hostOf(url) {
@@ -369,85 +365,22 @@ function onDialogKey(event) {
   return true;
 }
 
-// ---- Gallery ----
+// ---- No easel ----
 
-async function showGallery() {
-  const token = ++state.galleryToken;
-  setView("gallery");
+// The list of easels is the Library's Easels section. A tab without an easel (an old link to the
+// former gallery page, or one restored from an earlier session) opens that section and closes.
+function showEasels() {
+  setView("missing");
+  ui.missingText.textContent = "Your Easels are in the Library.";
   document.title = "Easels";
-  const summaries = await EaselStore.list();
-  if (token !== state.galleryToken || state.view !== "gallery") return;
-  const query = state.galleryQuery.trim().toLowerCase();
-  const shown = query ? summaries.filter(summary => (summary.title || "").toLowerCase().includes(query)) : summaries;
-  const cards = await Promise.all(shown.map(buildCard));
-  if (token !== state.galleryToken) return;
-  ui.cards.replaceChildren(...cards);
-  ui.empty.hidden = summaries.length > 0;
-  ui.empty.textContent = "No easels yet. Capture part of any page with Capture… in the command bar, or start a blank one.";
-  if (summaries.length && !shown.length) {
-    ui.empty.hidden = false;
-    ui.empty.textContent = `No easels match “${state.galleryQuery.trim()}”.`;
-  }
-  ui.exportAll.disabled = summaries.length === 0;
+  return Promise.resolve(easels()?.showEasels?.()).catch(report);
 }
 
-async function buildCard(summary) {
-  const thumb = await buildThumb(summary);
-  const link = el("a", { class: "card-open", href: `?id=${encodeURIComponent(summary.id)}` },
-    thumb,
-    el("div", { class: "card-body" },
-      el("span", { class: "card-title" }, summary.title || "Untitled Easel"),
-      el("span", { class: "card-meta" }, `${countLabel(summary.itemCount)} · ${relativeTime(summary.updated)}`)));
-  const card = el("article", { class: "card" }, link);
-  const remove = iconButton("trash", "Delete easel", () => guard(() => deleteEasel(summary.id)));
-  remove.classList.add("card-delete");
-  card.append(remove);
-  card.addEventListener("contextmenu", event => {
-    event.preventDefault();
-    openMenu(event.clientX, event.clientY, [{ label: "Delete", danger: true, run: () => deleteEasel(summary.id) }]);
+function leaveForLibrary() {
+  const tab = ownTab();
+  showEasels().then(() => {
+    if (tab && !tab.closing) chromeWindow()?.gBrowser?.removeTab(tab);
   });
-  return card;
-}
-
-async function buildThumb(summary) {
-  const thumb = el("div", { class: "thumb" });
-  const easel = summary.itemCount ? await EaselStore.get(summary.id) : null;
-  const first = easel?.items.find(isImageItem);
-  if (first) {
-    const img = el("img", { alt: "" });
-    thumb.append(img);
-    bindImage(img, summary.id, first);
-  } else {
-    thumb.append(icon("easel"));
-  }
-  return thumb;
-}
-
-// Deleting asks first, as Arc does, in a dialog with keyboard hints.
-async function deleteEasel(easelId) {
-  const confirmed = await confirmDialog({
-    title: "Are you sure you want to delete this Easel?",
-    text: "Doing so will delete the Easel permanently.",
-    ok: "Delete",
-    danger: true,
-  });
-  if (!confirmed) return;
-  const win = chromeWindow();
-  for (const tab of [...(win?.gBrowser?.tabs ?? [])]) {
-    const spec = tab.linkedBrowser?.currentURI?.spec ?? "";
-    if (tab === ownTab() || !spec.startsWith("chrome://zennia/content/easels/")) continue;
-    if (new URL(spec).searchParams.get("id") === easelId) {
-      if (tab.pinned) win.gBrowser.unpinTab(tab);
-      win.gBrowser.removeTab(tab);
-    }
-  }
-  await EaselStore.remove(easelId);
-  if (state.view === "gallery") await showGallery();
-}
-
-async function createEasel() {
-  const easel = await EaselStore.create("Untitled Easel");
-  window.location.href = `?id=${encodeURIComponent(easel.id)}&new=1`;
 }
 
 // ---- Export: easels as standalone web pages ----
@@ -1925,15 +1858,11 @@ function isTyping(target) {
 }
 
 function onKeyDown(event) {
-  // ⌘D duplicates on the board. Everywhere else on this page, including the
-  // gallery and text being typed, it must not reach Firefox's Bookmark Page.
+  // ⌘D duplicates on the board. Everywhere else on this page, including text
+  // being typed, it must not reach Firefox's Bookmark Page.
   const accelD = (mac() ? event.metaKey : event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "d";
   if (accelD) event.preventDefault();
   if (onDialogKey(event)) return;
-  if (state.view === "gallery") {
-    if (event.key === "Escape") closeMenu();
-    return;
-  }
   if (state.view !== "board" || state.gesture) return;
   const accel = mac() ? event.metaKey : event.ctrlKey;
   // Zoom belongs to the canvas, not the page; the toolbar keeps its size.
@@ -2371,7 +2300,6 @@ function scheduleRender() {
 }
 
 function refreshCurrentView() {
-  if (state.view === "gallery") return showGallery();
   if (state.view === "board") return refreshBoard();
   return null;
 }
@@ -2391,12 +2319,12 @@ function onPageHide() {
 
 async function route() {
   const easelId = new URLSearchParams(window.location.search).get("id") || "";
-  if (!easelId) return showGallery();
+  if (!easelId) return leaveForLibrary();
   return showBoard(easelId);
 }
 
 // The page runs in a tab as a chrome document, where a plain link click opens a new background
-// tab. The page's own links (back to the gallery, a gallery card) navigate in place instead.
+// tab. The page's own links to other easels navigate in place instead.
 function onLinkClick(event) {
   // In a chrome document the right button also fires click, on release; the menu it just
   // opened must stay open, so only a primary click outside the menu closes it.
@@ -2410,12 +2338,6 @@ function onLinkClick(event) {
 
 function boot() {
   Object.assign(ui, {
-    gallery: byId("gallery"),
-    gallerySearch: byId("gallery-search"),
-    newEasel: byId("new-easel"),
-    exportAll: byId("export-all"),
-    cards: byId("cards"),
-    empty: byId("empty"),
     board: byId("board"),
     title: byId("title"),
     titleBox: byId("title-box"),
@@ -2465,12 +2387,7 @@ function boot() {
   Services.obs.addObserver(changeObserver, CHANGED_TOPIC);
   Services.obs.addObserver(commandObserver, COMMAND_TOPIC);
   window.addEventListener("pagehide", onPageHide);
-  ui.newEasel.addEventListener("click", () => guard(createEasel));
-  ui.exportAll.addEventListener("click", () => guard(exportAll));
-  ui.gallerySearch.addEventListener("input", () => {
-    state.galleryQuery = ui.gallerySearch.value;
-    guard(showGallery);
-  });
+  byId("show-easels").addEventListener("click", () => guard(showEasels));
   ui.title.readOnly = true;
   ui.title.addEventListener("keydown", onTitleKey);
   ui.title.addEventListener("input", fitTitle);
