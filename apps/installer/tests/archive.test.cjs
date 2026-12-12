@@ -35,6 +35,7 @@ test('archives only idle background web pages, oldest first',()=>{
     row('busy',{busy:true}),
     row('attention',{attention:true}),
     row('private',{private:true}),
+    row('locked-space',{locked:true}),
     row('closed',{closed:true}),
     row('internal',{url:'about:newtab'}),
     row('missing-time',{lastAccessed:NaN}),

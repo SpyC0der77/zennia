@@ -1,6 +1,6 @@
 import { applyThemeUpdate, recoverThemeUpdate } from './update-apply.mjs';
 import { Downloads } from 'resource://gre/modules/Downloads.sys.mjs';
-import { REPO, selectRelease, trustedAsset, releaseTrack, installerAsset } from './update-data.mjs';
+import { REPO, selectRelease, trustedAsset, releaseTrack, installerAsset, unreachable } from './update-data.mjs';
 import { setTimeout, clearTimeout } from 'resource://gre/modules/Timer.sys.mjs';
 
 async function request(url, format) {
@@ -43,7 +43,7 @@ async function fetchVerified({ asset, checksum }, onProgress) {
     let actual;
     try { hash.init(hash.SHA256); hash.updateFromStream(stream, 0xffffffff); actual = hex(hash.finish(false)); }
     finally { stream.close(); }
-    if (actual !== expected) throw new Error(`${asset.name} did not match its checksum. Try again.`);
+    if (actual !== expected) throw Object.assign(new Error(`${asset.name} did not match its checksum. Try again.`), { code: 'checksum' });
     return { directory, target };
   } catch (error) {
     await IOUtils.remove(directory, { recursive: true }).catch(() => {});
@@ -156,11 +156,18 @@ export function updateContext() {
 
 const MAX_BUNDLE = 32 * 1024 * 1024;
 const UNSUPPORTED = 'zennia.updates.unsupported';
+// The version installed in place but not yet announced; takeFinished() reports it after the restart.
+const FINISHED = 'zennia.updates.finished';
+const OFFLINE = 'Couldn’t reach GitHub. Check your connection and try again.';
+const readReceipt = () => IOUtils.readJSON(PathUtils.join(PathUtils.profileDir, 'chrome', 'zennia.install.json'));
 const unsupportedKey = release => `${Services.appinfo.version} ${release.tag_name}`;
 
 // One coordinator per browser process, including when several windows are open.
 export const ZenniaUpdater = {
   state: 'idle', release: null, progress: null, error: '', listeners: new Set(),
+  // `problem` explains a failed update to the user and `checkProblem` a failed check; `error` keeps the
+  // original message. `needsInstaller` means the files could not be replaced, so retrying may not help.
+  problem: '', needsInstaller: false, checkProblem: '',
   // The newest release found not to support the running Zen version, if any.
   unsupported: null,
   revision: 0,
@@ -170,6 +177,20 @@ export const ZenniaUpdater = {
     if (['stable', 'beta'].includes(value)) return value;
     const receipt = await IOUtils.readJSON(PathUtils.join(PathUtils.profileDir, 'chrome', 'zennia.install.json'));
     return releaseTrack(Services.prefs.getStringPref('zennia.updates.track', ''), receipt.version);
+  },
+  /** The installed version and when GitHub last answered a check on this track (0 if never). */
+  async details() {
+    const { version } = await readReceipt();
+    const track = releaseTrack(Services.prefs.getStringPref('zennia.updates.track', ''), version);
+    return { version, checked: Number(Services.prefs.getStringPref('zennia.updates.last-check.' + track, '0')) };
+  },
+  /** Once, in the first window after the restart that finished an update: the new version. Otherwise null. */
+  async takeFinished() {
+    const version = Services.prefs.getStringPref(FINISHED, '');
+    // Set during this run, so the restart has not happened yet.
+    if (!version || ['ready', 'restarting'].includes(this.state)) return null;
+    Services.prefs.clearUserPref(FINISHED);
+    return (await readReceipt()).version === version ? version : null;
   },
   setTrack(track, { check = true } = {}) {
     if (!['stable', 'beta'].includes(track)) throw new Error('Choose Beta or Stable.');
@@ -181,12 +202,13 @@ export const ZenniaUpdater = {
     this.stagedDirectory = null;
     if (directory) void IOUtils.remove(directory, { recursive: true }).catch(error => console.warn('[Zennia updates]', error));
     this.release = null; this.target = null; this.state = 'idle'; this.error = ''; this.progress = null;
+    this.checkProblem = ''; this.unsupported = null;
     this.emit();
     if (check) void this.check({ force: true });
   },
   async check({ force = false } = {}) {
     if (this.checking || ['downloading', 'applying', 'ready', 'restarting', 'removing'].includes(this.state)) return;
-    this.checking = true;
+    this.checking = true; this.emit();
     const revision = this.revision;
     try {
       await recoverThemeUpdate(updateContext());
@@ -199,21 +221,24 @@ export const ZenniaUpdater = {
       if (!Array.isArray(releases)) throw new Error('Invalid release list');
       // Only a successful check starts the wait, so a failed one is retried at the next opportunity.
       Services.prefs.setStringPref(key, String(Date.now()));
+      this.checkProblem = ''; this.unsupported = null;
       if (revision !== this.revision) return;
       if (['downloading', 'applying', 'ready', 'restarting', 'removing'].includes(this.state)) return;
       let release = selectRelease(releases, receipt.version, Services.appinfo.OS, Services.appinfo.XPCOMABI, track);
       // A release already found not to support this Zen version is not offered again.
       if (release && Services.prefs.getStringPref(UNSUPPORTED, '') === unsupportedKey(release)) { this.unsupported = release.tag_name; release = null; }
       this.release = release || null; this.state = release ? 'available' : 'idle'; this.error = ''; this.emit();
-    } catch (error) { console.warn('[Zennia updates]', error); }
-    finally {
-      this.checking = false;
+    } catch (error) {
+      console.warn('[Zennia updates]', error);
+      this.checkProblem = unreachable(error) ? OFFLINE : `Couldn’t check for updates. ${error.message}`;
+    } finally {
+      this.checking = false; this.emit();
       if (revision !== this.revision && this.checkAfterTrackChange) void this.check({ force: true });
     }
   },
   async download() {
     if (!['available', 'error'].includes(this.state) || !this.release) return;
-    this.state = 'downloading'; this.error = ''; this.progress = null; this.emit();
+    this.state = 'downloading'; this.error = this.problem = ''; this.needsInstaller = false; this.progress = null; this.emit();
     let directory;
     try {
       let target;
@@ -230,6 +255,7 @@ export const ZenniaUpdater = {
         hash:sha256, decode:fromBase64,
         browserVersion:Services.appinfo.version, platform:Services.appinfo.OS, version:this.release.tag_name.replace(/^v/,'')
       });
+      Services.prefs.setStringPref(FINISHED, this.release.tag_name.replace(/^v/, ''));
       this.state = 'ready'; this.progress = 100;
       await IOUtils.remove(directory, {recursive:true}).catch(() => {});
     } catch (error) {
@@ -237,7 +263,12 @@ export const ZenniaUpdater = {
       if (error.code === 'unsupported-zen') {
         Services.prefs.setStringPref(UNSUPPORTED, unsupportedKey(this.release));
         this.unsupported = this.release.tag_name; this.release = null; this.state = 'idle'; this.error = ''; this.progress = null;
-      } else { this.state = 'error'; this.error = error.message; }
+      } else {
+        this.needsInstaller = this.state === 'applying';
+        this.problem = this.needsInstaller ? `Zennia couldn’t replace its own files. The installer can finish the update. (${error.message})`
+          : unreachable(error) ? OFFLINE : error.code === 'checksum' ? 'The download was damaged. Try again.' : error.message;
+        this.state = 'error'; this.error = error.message;
+      }
     }
     this.emit();
   },
@@ -297,6 +328,7 @@ export const ZenniaUpdater = {
     this.state = 'restarting'; this.emit();
     try {
       const cancel = Cc['@mozilla.org/supports-PRBool;1'].createInstance(Ci.nsISupportsPRBool);
+      this.error = '';
       Services.obs.notifyObservers(cancel, 'quit-application-requested', 'restart');
       if (!cancel.data) {
         Services.appinfo.invalidateCachesOnRestart();

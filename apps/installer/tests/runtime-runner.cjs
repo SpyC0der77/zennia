@@ -114,7 +114,8 @@ async function verify(source, {pointer = false, timeoutMs = 120000} = {}) {
     stderr = await fs.open(path.join(diagnostics, 'stderr.log'), 'w');
     // A bare URL can open in Little Zen instead of the browser window under test.
     const args = ['-headless', '-no-remote', '-purgecaches', ...(pointer ? ['--marionette'] : []), '-profile', profile, '-new-window', 'about:blank'];
-    const env = {...process.env, MOZ_HEADLESS_WIDTH: '1200', MOZ_HEADLESS_HEIGHT: '800'};
+    // A Shift held while you type would start safe mode, where the theme does not load.
+    const env = {...process.env, MOZ_HEADLESS_WIDTH: '1200', MOZ_HEADLESS_HEIGHT: '800', MOZ_DISABLE_SAFE_MODE_KEY: '1', MOZ_DISABLE_AUTO_SAFE_MODE: '1'};
     // Never allow a caller's remote-access environment into the ordinary run.
     delete env.MOZ_REMOTE_ALLOW_SYSTEM_ACCESS;
     if (pointer) env.MOZ_REMOTE_ALLOW_SYSTEM_ACCESS = '1';

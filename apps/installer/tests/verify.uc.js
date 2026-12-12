@@ -313,6 +313,78 @@
     const commandSettled=()=>until(()=>!gURLBar.view.isOpen&&!document.getAnimations().some(a=>a.playState==='running'&&a.effect?.getComputedTiming().endTime!==Infinity));
     // A split is one row in the sidebar. Zennia's selected and hover tab styles once
     // painted a card or pill inside each half; the row itself carries them instead.
+    // Zen 1.26 gives each pane its own controls, and opens the address of a localhost page in place.
+    async function verifyPaneControls(){
+      const actions=document.getElementById('zen-split-view-actions');
+      if(!actions)return;
+      const principal=Services.scriptSecurityManager.getSystemPrincipal();
+      const previous=gBrowser.selectedTab;
+      const pair=['one','two'].map(name=>gBrowser.addTab('data:text/html,<title>'+name+'</title>',{triggeringPrincipal:principal}));
+      try{
+        gBrowser.selectedTab=pair[0];
+        gZenViewSplitter.splitTabs(pair,'vsep');
+        const dots=await until(()=>document.querySelector('.zen-split-view-dots'));
+        dots.dispatchEvent(new MouseEvent('mouseover',{bubbles:true}));
+        check(await until(()=>actions.state==='open'),'pane controls open');
+        check(!actions.hasAttribute('zennia-menu'),'pane controls keep their own shape instead of a menu card');
+        actions.hidePopup();
+        gURLBar.setAttribute('zen-inline-urlbar','true');
+        for(const [name,value] of [['top','40px'],['left','300px'],['width','420px']])gURLBar.style.setProperty('--zen-inline-urlbar-'+name,value);
+        document.getElementById('Browser:OpenLocation').doCommand();
+        check(await until(()=>{const r=gURLBar.getBoundingClientRect();return gURLBar.hasAttribute('open')&&Math.abs(r.left-300)<2&&Math.abs(r.width-420)<2}),'a developer toolbar address opens over its toolbar');
+      }finally{
+        gURLBar.view.close();gURLBar.blur();gURLBar.removeAttribute('zen-inline-urlbar');
+        gBrowser.selectedTab=previous;
+        for(const tab of pair)gBrowser.removeTab(tab,{animate:false});
+      }
+    }
+    async function verifyLockedSpace(){
+      if(!gZenWorkspaces.isSpaceLocked||!nativeArchive)return;
+      const scope={};
+      Services.scriptloader.loadSubScript('chrome://zennia/content/features/archive/auto-archive.js',scope,'UTF-8');
+      let rows;
+      const fakeServices=new Proxy(Services,{get:(target,key)=>key==='scriptloader'?{loadSubScript:(url,out)=>{out.ZenniaArchive={hours:()=>12,start:({tabs})=>{rows=tabs;return ()=>{}}}}}:target[key]});
+      const {zen}=ChromeUtils.importESModule('chrome://zennia/content/zen.sys.mjs');
+      const feature=scope.ZenniaAutoArchive.install(window,{Services:fakeServices,PrivateBrowsingUtils:{isWindowPrivate:()=>false},createMotion:()=>({destroy(){}}),zen});
+      const space=gZenWorkspaces.getWorkspaceFromId(gZenWorkspaces.activeWorkspace);
+      const own=()=>rows().filter(row=>row.tab.getAttribute('zen-workspace-id')===space.uuid);
+      try{
+        check(own().length>0&&own().every(row=>!row.locked),'tabs in an open space may be archived');
+        space.locked=true;
+        check(own().every(row=>row.locked),'Auto-Archive leaves the tabs of a lockable space alone');
+      }finally{delete space.locked;feature.destroy();}
+    }
+    // The pill opens the card and nothing else; the card's button is in view however long the notes are.
+    async function verifyUpdateCard(){
+      const {ZenniaUpdater:updater}=ChromeUtils.importESModule('chrome://zennia/content/updater.sys.mjs');
+      const pill=document.getElementById('zennia-update-button'),card=document.getElementById('zennia-update-popup');
+      const saved={state:updater.state,release:updater.release,progress:updater.progress,download:updater.download,restart:updater.restart};
+      let downloads=0,restarts=0;
+      updater.download=()=>{downloads++;};updater.restart=()=>{restarts++;};
+      const set=values=>{Object.assign(updater,values);updater.emit();};
+      const primary=card.querySelector('.zennia-update-primary'),open=()=>card.matches(':popover-open');
+      try{
+        set({state:'available',release:{tag_name:'v9.9.9',body:'## Changes\n'+'- **Bold** note that is long enough to wrap onto another line of the card\n'.repeat(60)}});
+        check(!pill.hidden&&pill.getBoundingClientRect().width>28,'an available update shows a labelled pill');
+        pill.dispatchEvent(new PointerEvent('pointerenter'));
+        check(!open(),'hovering the pill opens nothing');
+        pill.click();
+        check(await until(open)&&downloads===0,'the pill opens the card without downloading');
+        await until(()=>!card.getAnimations().length);
+        const edge=card.getBoundingClientRect(),action=primary.getBoundingClientRect();
+        check(action.height>0&&action.bottom<=edge.bottom&&edge.top>=0&&edge.bottom<=pill.getBoundingClientRect().top,'the update button stays in view above the pill');
+        check(card.querySelectorAll('li').length===60&&card.querySelector('li strong')?.textContent==='Bold','release notes keep their list and emphasis');
+        primary.click();check(downloads===1,'the card starts the download');
+        set({state:'downloading',progress:42});
+        check(primary.hidden&&card.querySelector('[role=progressbar]').getAttribute('aria-valuenow')==='42'&&pill.textContent==='42%','the card and pill show progress');
+        set({state:'ready',progress:100});
+        pill.click();await until(()=>!open());pill.click();
+        check(await until(open)&&restarts===0,'the pill never restarts Zen');
+        primary.click();check(restarts===1,'the card restarts Zen');
+      }finally{
+        Object.assign(updater,saved);updater.emit();if(open())card.hidePopover();
+      }
+    }
     async function verifySplitRow(){
       const previous=gBrowser.selectedTab;
       const pair=[gBrowser.addTrustedTab('about:blank'),gBrowser.addTrustedTab('about:blank')];
@@ -459,7 +531,15 @@
     check(gZenWorkspaces.allStoredTabs.filter(t=>t.hasAttribute('zennia-debug-token')).length>=10,'mock tabs, folders and favorites use native tab objects');
     check((await commandQuery('reset debug data'))[0]?.payload.commandId==='debug-reset','reset command appears while debug mode is active');
     gURLBar.view.close();
+    // A server that accepts and never answers keeps this mock tab on its initial document, as a slow computer does.
+    const stalled=Cc['@mozilla.org/network/server-socket;1'].createInstance(Ci.nsIServerSocket);
+    stalled.init(-1,true,-1);const held=[];stalled.asyncListen({onSocketAccepted:(_,transport)=>held.push(transport),onStopListening(){}});
+    const slowTab=gBrowser.addTab(`http://127.0.0.1:${stalled.port}/`,{triggeringPrincipal:Services.scriptSecurityManager.getSystemPrincipal(),skipAnimation:true});
+    SessionStore.setCustomTabValue(slowTab,'zennia.debug.token',gBrowser.selectedTab.getAttribute('zennia-debug-token')??gZenWorkspaces.allStoredTabs.find(t=>t.hasAttribute('zennia-debug-token')).getAttribute('zennia-debug-token'));
+    await until(()=>slowTab.linkedBrowser.browsingContext?.currentWindowGlobal?.isInitialDocument);
     await Zennia.debug.toggle();
+    check(slowTab.closing||!slowTab.isConnected,'a mock tab that never finished loading is removed too');
+    stalled.close();for(const transport of held)transport.close(Cr.NS_OK);
     check(!Zennia.debug.enabled&&gZenWorkspaces.getWorkspaces().length===debugSpaceCount,'debug toggle removes only its temporary Spaces');
     check(!gZenWorkspaces.allStoredTabs.some(t=>t.linkedBrowser?.currentURI?.spec.startsWith('chrome://zennia/content/debug.xhtml')),'all mock tabs are removed across inactive Spaces');
     check(SessionStore.getClosedTabCountForWindow(window)===debugClosedCount,'debug cleanup does not add mock tabs to Archive');
@@ -470,6 +550,9 @@
     }
     await commandQuery('split');
     await verifySplitRow();
+    await verifyPaneControls();
+    await verifyLockedSpace();
+    await verifyUpdateCard();
     await verifyTooltips();
     document.title='Zennia verification';
   } catch(error){result.errors.push(String(error)+'\n'+error.stack);}

@@ -4,7 +4,7 @@
      An outside outline is cut off beside the docked sidebar. */
   :root[data-zennia]:not([inDOMFullscreen="true"])
     #tabbrowser-tabpanels[zen-split-view="true"]
-    .browserSidebarContainer.deck-selected:not(.zen-glance-overlay) {
+    .browserSidebarContainer.deck-selected:not(.zen-glance-overlay, [zen-split-dragging]) {
     outline: none !important;
     &::after {
       content: "";

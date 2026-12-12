@@ -89,13 +89,16 @@
     border-radius: 10px !important;
     box-shadow: 0 2px 8px #44375030 !important;
   }
-  :root[data-zennia]:not([data-zennia-native-urlbar]) #urlbar[open][zen-floating-urlbar="true"] {
-    position: fixed !important;
+  /* Opened from a pane's developer toolbar, the bar stays on that toolbar, where Zen puts it. */
+  :root[data-zennia]:not([data-zennia-native-urlbar]) #urlbar[open][zen-floating-urlbar="true"]:not([zen-inline-urlbar]) {
     top: 24vh !important;
     left: 50% !important;
     right: auto !important;
     translate: -50% 0 !important;
     width: min(640px, calc(100vw - 40px)) !important;
+  }
+  :root[data-zennia]:not([data-zennia-native-urlbar]) #urlbar[open][zen-floating-urlbar="true"] {
+    position: fixed !important;
     min-width: 0 !important;
     max-width: calc(100vw - 40px) !important;
     max-height: 70vh;

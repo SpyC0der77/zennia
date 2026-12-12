@@ -38,7 +38,9 @@ async function removeOwned(win,j) {
       const tagged=legacy||SessionStore.getCustomTabValue(tab,TAB_KEY)===j.token;
       const url=tab.linkedBrowser?.currentURI?.spec||"";
       const placeholder=tagged&&url==="about:blank"&&SessionStore.getCustomTabValue(tab,legacy?LEGACY_PLACEHOLDER_KEY:PLACEHOLDER_KEY)==="1";
-      const mock=(tagged&&ownsPage(url,j.token))||placeholder;
+      // A mock tab whose page has not arrived yet (a slow computer) still shows its initial empty document.
+      const unloaded=tagged&&url==="about:blank"&&tab.linkedBrowser.browsingContext?.currentWindowGlobal?.isInitialDocument===true;
+      const mock=(tagged&&ownsPage(url,j.token))||placeholder||unloaded;
       if(mock)w.gBrowser.removeTab(tab,{animate:false,skipPermitUnload:true,skipSessionStore:true});
       else {
         if(owned.has(tab.getAttribute(zen.name("zen-workspace-id"))))w.gZenWorkspaces.moveTabToWorkspace(tab,destination.uuid);

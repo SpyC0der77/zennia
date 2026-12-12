@@ -8,10 +8,11 @@ test('release polling repeats six hours after the first check and stops on teard
     if(Date.now()-last<sixHours)return;
     last=Date.now();requests.push(last);
   }};
-  const node = () => ({append() {},addEventListener() {},remove() {},hidePopover() {},setAttribute() {}});
+  const helpers = await import('../payload/content/update-data.mjs');
+  const node = () => ({append() {},addEventListener() {},remove() {},replaceChildren() {},hidePopover() {},matches: () => false,setAttribute() {}});
   const footer=node(),toolbox=node();
-  const document={body:node(),getElementById:id=>id==='navigator-toolbox'?toolbox:footer};
-  const window={document,ChromeUtils:{importESModule:()=>({ZenniaUpdater:updater})},MutationObserver:class {observe() {} disconnect() {}},setTimeout,clearTimeout,setInterval,clearInterval};
+  const document={body:node(),createElementNS:node,getElementById:id=>id==='navigator-toolbox'?toolbox:footer};
+  const window={document,ChromeUtils:{importESModule:()=>({...helpers,ZenniaUpdater:updater})},MutationObserver:class {observe() {} disconnect() {}},setTimeout,clearTimeout,setInterval,clearInterval};
   const scope={};
   require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../payload/content/features/updates/updates.js'),'utf8'),scope);
   const feature=scope.ZenniaUpdates.install(window,{el:node,icon:node,zen:require('./zen.cjs').zenFor(),PrivateBrowsingUtils:{isWindowPrivate:()=>false}});
@@ -31,6 +32,18 @@ test('release polling repeats six hours after the first check and stops on teard
   t.mock.timers.tick(sixHours);await new Promise(setImmediate);assert.equal(requests.length,3);
   const privateFeature=scope.ZenniaUpdates.install({}, {PrivateBrowsingUtils:{isWindowPrivate:()=>true},el:()=>assert.fail('Private controls must not be created')});
   privateFeature.destroy();
+});
+test('release notes keep their structure and only the changelog section', async () => {
+  const { changelog } = await import('../payload/content/update-data.mjs');
+  const body = ['Intro.', '## Changes since the previous release', '', '- Support **Zen 1.26b** and `pnpm dev`.', '  Continued here.',
+    '- See [the docs](https://example.com/a).', '', '### Fixes', '1. One thing', '', 'Plain text.', '## Checksums', 'abc'].join('\r\n');
+  const text = block => block.parts.map(part => part.text).join('');
+  const blocks = changelog(body);
+  assert.deepEqual(blocks.map(block => [block.type, text(block)]), [
+    ['item', 'Support Zen 1.26b and pnpm dev. Continued here.'], ['item', 'See the docs.'], ['heading', 'Fixes'], ['item', 'One thing'], ['text', 'Plain text.']]);
+  assert.deepEqual(blocks[0].parts.filter(part => part.style).map(part => [part.style, part.text]), [['strong', 'Zen 1.26b'], ['code', 'pnpm dev']]);
+  assert.deepEqual(changelog('No sections'), []);
+  assert.deepEqual(changelog(null), []);
 });
 test('installer isolates its instance lock by version for manual and updater launches', () => {
   const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
@@ -340,10 +353,19 @@ test('a failed update check does not start the six-hour wait, and an oversized b
   vm.runInNewContext(fs.readFileSync(require.resolve('../payload/content/updater.sys.mjs'),'utf8').replace(/^import .*;\r?\n/gm,'').replace('export function updateContext','function updateContext').replace('export const ZenniaUpdater =','globalThis.updater ='),scope);
   const u = scope.updater;
   await u.check();assert.equal(calls,1);assert.equal(prefs.size,0,'A failed check records no time');
-  fail = false;await u.check();assert.equal(calls,2);assert.equal(u.release.tag_name,'v0.1.9');
+  assert.match(u.checkProblem,/Couldn’t reach GitHub/);assert.equal(u.checking,false);
+  fail = false;await u.check();assert.equal(calls,2);assert.equal(u.checkProblem,'');assert.equal(u.release.tag_name,'v0.1.9');
   await u.check();assert.equal(calls,2,'A successful check is not repeated within six hours');
   await u.download();
   assert.equal(u.state,'error');assert.match(u.error,/size limit/);assert.equal(calls,2,'Nothing is downloaded');
+  assert.match(u.problem,/size limit/);assert.equal(u.needsInstaller,false,'A failed download can be retried');
+  // The finished update is announced once, only after a restart into that version.
+  scope.Services.prefs.clearUserPref=key=>prefs.delete(key);
+  prefs.set('zennia.updates.finished','0.1.8');
+  u.state='ready';assert.equal(await u.takeFinished(),null);assert.ok(prefs.has('zennia.updates.finished'));
+  u.state='idle';assert.equal(await u.takeFinished(),'0.1.8');assert.equal(await u.takeFinished(),null);
+  prefs.set('zennia.updates.finished','0.1.9');
+  assert.equal(await u.takeFinished(),null,'A rolled-back update is not announced');
 });
 
 function toastMock() {

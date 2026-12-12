@@ -37,7 +37,7 @@ var ZenniaArchive = {
    */
   eligible(tab, now, idleMs) {
     if (!tab || tab.closed) return false;
-    if (tab.private || tab.pinned || tab.essential) return false;
+    if (tab.private || tab.locked || tab.pinned || tab.essential) return false;
     if (tab.selected || tab.multiselected) return false;
     if (tab.splitview || tab.grouped || tab.folded) return false;
     if (tab.audible || tab.busy || tab.attention) return false;

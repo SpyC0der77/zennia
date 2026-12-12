@@ -11,8 +11,15 @@ var ZenniaAutoArchive = {
     const { later, clear, animate } = motion;
     let archiveAPI = null,
       stopArchive = () => {};
+    // Zen hides a locked space's tabs until you confirm it's you. The Archive is open to
+    // anyone, so tabs stay in such a space even while it happens to be unlocked.
+    function inLockableSpace(tab) {
+      const id = tab.getAttribute(zen.name("zen-workspace-id"));
+      return !!window.gZenWorkspaces?.getWorkspaceFromId?.(id)?.locked;
+    }
     function archiveTabInfo(tab) {
       return {
+        locked: inLockableSpace(tab),
         tab,
         closed: tab.closed,
         pinned: tab.pinned,

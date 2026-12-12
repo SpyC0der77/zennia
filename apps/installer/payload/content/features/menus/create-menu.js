@@ -192,7 +192,8 @@ var ZenniaMenus = {
       if (!popup.matches?.("panel, menupopup, tooltip")) return;
       const page = ZenniaMenus.belongsToPage(popup);
       mark(popup, "zennia-page-popup", page);
-      const menu = !page && popup.matches("panel, menupopup");
+      // Zen's split-pane controls are a floating pill inside a transparent panel, not a menu.
+      const menu = !page && popup.matches("panel, menupopup") && popup.id !== zen.name("zen-split-view-actions");
       mark(popup, "zennia-menu", menu);
       if (!menu) return;
       // Native menu internals have their own stylesheet and override ::part rules.

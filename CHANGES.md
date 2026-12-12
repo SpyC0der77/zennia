@@ -1,3 +1,13 @@
+## Unreleased
+
+- Support Zen 1.25.1b and 1.26b, including the 1.26b split view toolbars and pane controls, the developer toolbar's own address bar, and locked spaces.
+- Add Easels: boards for snapshots and live captures of web pages, with drawing, shapes and text. Easels need a Zen version with the native Library.
+- Redesign in-app updates. The sidebar shows a labelled button with download progress, and clicking it only opens the update card. The card keeps its buttons in view, formats the release notes, says what went wrong in plain words and offers the installer when Zennia cannot replace its own files.
+- Choose when to restart after an update: **Restart Zen** or **Later**. A notice confirms the new version after the restart and links to what changed.
+- Show the installed version, the update status and a **Check for updates** button in Settings → Updates.
+- Auto-Archive leaves tabs in locked spaces alone.
+- Turning off Debug Mode also removes sample tabs that had not finished loading.
+
 ## v0.2.1
 
 - Support Zen 1.25b, including matching colors, typography and controls in Little Zen windows.

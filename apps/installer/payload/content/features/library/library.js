@@ -1169,7 +1169,56 @@ var ZenniaLibrary = {
     };
     updater.listeners.add(syncRemoval);
     syncRemoval();
-    panels.get("updates").append(group(trackRow), group(reinstallRow, uninstallRow));
+    // The installed version, what the updater is doing, and the one action that fits.
+    const statusRow = html("div", "");
+    statusRow.className = "zennia-settings-row";
+    const statusCopy = html("div", "");
+    statusCopy.className = "zennia-row-text";
+    const statusTitle = html("span", "Zennia"), statusNote = html("small", "");
+    statusNote.setAttribute("role", "status");
+    statusCopy.append(statusTitle, statusNote);
+    const statusAction = html("button", "Check for updates");
+    statusAction.type = "button";
+    statusAction.id = "zennia-update-status-action";
+    statusRow.append(statusCopy, statusAction);
+    let runStatusAction = null;
+    statusAction.addEventListener("click", () => runStatusAction?.());
+    const ago = (time) => {
+      const minutes = Math.round((Date.now() - time) / 60000);
+      const format = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+      return minutes < 1 ? "just now" : minutes < 60 ? format.format(-minutes, "minute")
+        : minutes < 1440 ? format.format(-Math.round(minutes / 60), "hour") : format.format(-Math.round(minutes / 1440), "day");
+    };
+    const updateStatus = ({ checked }) => {
+      const next = updater.release?.tag_name.replace(/^v/, "");
+      const percent = updater.progress === null ? "" : ` ${Math.round(updater.progress)}%`;
+      const check = () => void updater.check({ force: true });
+      const download = () => void updater.download();
+      switch (updater.state) {
+        case "available": return [`Zennia ${next} is available.`, "Update", download];
+        case "downloading": return [`Downloading Zennia ${next}…${percent}`, "Updating"];
+        case "applying": return [`Installing Zennia ${next}…`, "Updating"];
+        case "ready": return [`Zennia ${next} is installed. Restart Zen to finish.`, "Restart Zen", () => void updater.restart()];
+        case "restarting": return ["Restarting Zen…", "Restart Zen"];
+        case "error": return [updater.problem, "Try again", download];
+        case "removing": return ["Zennia is being removed.", "Check for updates"];
+      }
+      if (updater.checking) return ["Checking for updates…", "Checking"];
+      if (updater.checkProblem) return [updater.checkProblem, "Try again", check];
+      if (updater.unsupported) return [`Zennia ${updater.unsupported.replace(/^v/, "")} is out, but it doesn’t support Zen ${Services.appinfo.version}.`, "Check again", check];
+      return [checked ? `Up to date. Checked ${ago(checked)}.` : "Zennia checks for updates every six hours.", "Check for updates", check];
+    };
+    const syncStatus = () => void updater.details().then(details => {
+      const [note, label, run] = updateStatus(details);
+      statusTitle.textContent = `Zennia ${details.version}`;
+      if (statusNote.textContent !== note) statusNote.textContent = note;
+      statusAction.textContent = label;
+      statusAction.disabled = !run;
+      runStatusAction = run;
+    }).catch(report);
+    updater.listeners.add(syncStatus);
+    syncStatus();
+    panels.get("updates").append(group(statusRow, trackRow), group(reinstallRow, uninstallRow));
     const syncTrack = () => {
       void updater.getTrack().then(value => {
         track.value = value;
@@ -1441,6 +1490,7 @@ var ZenniaLibrary = {
       settings.remove();
       updater.listeners.delete(syncTrack);
       updater.listeners.delete(syncRemoval);
+      updater.listeners.delete(syncStatus);
     }
     if (legacy) {
       const menu = this.installLegacy(window, { ...dependencies, openSettings });
