@@ -46,10 +46,9 @@
     overflow: visible;
   }
   /* The tabs are hidden up to the popup's top edge and fade in over the 36px
-     above it. downloads.js measures --zennia-download-veil-height for the file
-     list (the empty message keeps 40px), sets the attribute and fades
-     --zennia-download-veil with the popup, keeping the attribute until the
-     close finishes. */
+     above it. downloads.js measures --zennia-download-veil-height, sets the
+     attribute and fades --zennia-download-veil with the popup, keeping the
+     attribute until the close finishes. */
   :root[data-zennia] zen-workspace[active] > .workspace-arrowscrollbox[zennia-download-veil] {
     --zennia-download-veil: 1;
     mask-image: linear-gradient(

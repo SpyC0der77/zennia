@@ -91,6 +91,26 @@ var ZenniaDownloads = {
       gift.matches(":hover") ||
       popup.contains(document.activeElement) ||
       gift === document.activeElement;
+    // The popup sits above the sidebar content: above Zen's media controls
+    // when they are showing, otherwise just above the workspace at the footer
+    // stack's layout gap. The blur extends 2px below the popup itself.
+    function popupAnchor() {
+      const media = document.getElementById(zen.name("zen-media-controls-toolbar"));
+      if (media && !media.hidden) {
+        const rect = media.getBoundingClientRect();
+        if (rect.height > 0) return { top: rect.top, gap: 2 };
+      }
+      const footerNode = document.getElementById(zen.name("zen-sidebar-foot-buttons"));
+      if (footerNode) {
+        const footer = footerNode.getBoundingClientRect();
+        if (footer.width > 0 && footer.height > 0) {
+          const gap = parseFloat(window.getComputedStyle(footerNode.parentElement).rowGap) || 0;
+          return { top: footer.top - gap, gap: 2 };
+        }
+      }
+      const r = gift.getBoundingClientRect();
+      return r.bottom > 0 ? { top: r.top, gap: 6 } : { top: window.innerHeight - 12, gap: 0 };
+    }
     function placePopup() {
       const r = gift.getBoundingClientRect();
       // The popup spans the whole sidebar surface, including the margins beside
@@ -100,17 +120,15 @@ var ZenniaDownloads = {
         .getElementById(zen.name("zen-toolbar-background"))
         ?.getBoundingClientRect();
       const surface = background?.width > 0 ? background : toolbox.getBoundingClientRect();
+      const anchor = popupAnchor();
+      const bottom = Math.max(12, window.innerHeight - anchor.top + anchor.gap);
       if (list.querySelector(".zennia-download-empty")) {
         const footerNode = document.getElementById(zen.name("zen-sidebar-foot-buttons"));
         const footer = (footerNode ?? toolbox).getBoundingClientRect();
         if (footerNode && footer.width > 0 && footer.height > 0) {
           popup.style.width = `${surface.width}px`;
           popup.style.left = `${surface.left}px`;
-          // A short workspace ends far above the footer. Anchor to the footer
-          // and its layout gap so the empty state stays beside the gift for
-          // every tab count. The blur extends 2px below the popup itself.
-          const gap = parseFloat(window.getComputedStyle(footerNode.parentElement).rowGap) || 0;
-          popup.style.bottom = `${window.innerHeight - footer.top + gap + 2}px`;
+          popup.style.bottom = `${bottom}px`;
           return;
         }
       }
@@ -118,7 +136,7 @@ var ZenniaDownloads = {
       const left = r.right > 0 ? Math.max(0, surface.left) : 8;
       popup.style.width = `${width}px`;
       popup.style.left = `${Math.max(0, Math.min(window.innerWidth - width, left))}px`;
-      popup.style.bottom = `${r.bottom > 0 ? Math.max(12, window.innerHeight - r.top + 6) : 52}px`;
+      popup.style.bottom = `${bottom}px`;
     }
     function openDownloads() {
       if (destroyed) return;
@@ -199,20 +217,17 @@ var ZenniaDownloads = {
         void animate(box, [{ "--zennia-download-veil": from }, VEIL_SHOWN], { duration, easing: "ease-out" });
       return duration;
     }
-    // Recent files hide the tabs from the list's bottom edge up to the popup's
-    // top, so the fade above always starts at the first row. A short tab list
-    // ends above the popup: the height is then negative and only tabs within
-    // the fade's reach dim. The empty message keeps popup.css's fixed height.
+    // Tabs hide from the list's bottom edge up to the popup's top, so the fade
+    // above always starts at the popup, whether it holds files or the empty
+    // message. A short tab list ends above the popup: the height is then
+    // negative and only tabs within the fade's reach dim.
     function measureVeil() {
-      const empty = !!list.querySelector(".zennia-download-empty");
       const top = popup.getBoundingClientRect().top;
       for (const box of veiled) {
-        if (empty) box.style.removeProperty("--zennia-download-veil-height");
-        else
-          box.style.setProperty(
-            "--zennia-download-veil-height",
-            `${Math.round(box.getBoundingClientRect().bottom - top)}px`,
-          );
+        box.style.setProperty(
+          "--zennia-download-veil-height",
+          `${Math.round(box.getBoundingClientRect().bottom - top)}px`,
+        );
       }
     }
     function unveilTabs() {
