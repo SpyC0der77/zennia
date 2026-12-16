@@ -54,6 +54,7 @@
   },
   "unavailable": {
     "Split view spacing": ["--zen-space-2"],
+    "Library minimum width": ["--zen-library-min-width"],
     "Split pane controls": ["zen-split-view-actions", "zen-split-dragging"],
     "Developer toolbar address bar": ["zen-inline-urlbar"],
     "Little Zen": [

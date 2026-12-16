@@ -3,6 +3,7 @@
   "notes": "Little Zen has a dedicated stylesheet and uses native Little Zen controls.",
   "unavailable": {
     "Split view spacing": [],
+    "Library minimum width": [],
     "Little Zen": []
   },
   "runtime": {

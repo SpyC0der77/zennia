@@ -3,6 +3,7 @@
   "notes": "Fixes on top of 1.25b; Zennia uses nothing that changed.",
   "unavailable": {
     "Split view spacing": [],
+    "Library minimum width": [],
     "Little Zen": []
   },
   "runtime": {
