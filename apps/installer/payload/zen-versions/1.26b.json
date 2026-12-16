@@ -3,7 +3,6 @@
   "notes": "Split panes have their own toolbar and floating controls, localhost pages get a developer toolbar whose address opens in place, and spaces can be locked. Auto-Archive leaves the tabs of lockable spaces alone, since the Archive is never locked.",
   "unavailable": {
     "Split view spacing": [],
-    "Library minimum width": [],
     "Little Zen": [],
     "Split pane controls": [],
     "Developer toolbar address bar": []

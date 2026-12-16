@@ -1,12 +1,13 @@
 @-moz-document url("chrome://browser/content/browser.xhtml")
 {
   /* Arc's Library proportions are a ~112px rail and a ~304px list column. Our rail is 30px
-     wider (142px) so its icons and labels feel less cramped, and the overall minimum width
-     grows by the same 30px so the list column keeps its width. */
+     wider (142px) so its icons and labels feel less cramped, and the Library is 30px wider than
+     Zen's 418px minimum so the list column keeps its width. The width is set directly because
+     Zen before 1.25b hardcodes 418px; Spaces still grows to fit its content. */
   :root[data-zennia] zen-library {
     --zennia-library-rail-width: 142px !important;
-    --zen-library-min-width: 448px !important;
     --zen-library-radius: 10px !important;
+    width: clamp(448px, var(--zen-library-content-width, 0px), 95vw) !important;
   }
   :root[data-zennia] #zen-library-side {
     width: var(--zennia-library-rail-width) !important;

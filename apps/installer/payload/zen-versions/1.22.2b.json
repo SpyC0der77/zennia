@@ -24,6 +24,7 @@
       "zen-library-tab-icon-image",
       "zen-library-search-top",
       "--zen-library-radius",
+      "--zen-library-content-width",
       "zen-library-search-results",
       "--zen-library-sprite-size",
       "zenLibrarySections",
