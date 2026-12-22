@@ -19,6 +19,7 @@ test('every supported version resolves from its own file on top of base.json', (
   assert.deepEqual(['1.24.1b', '1.22.3b', '1.24b', '1.23.4b'].sort(versions.compare), ['1.22.3b', '1.23.4b', '1.24b', '1.24.1b']);
   assert.throws(() => versions.resolve('../base'), /Unsupported Zen version/);
   assert.throws(() => versions.resolve('9.9b'), /Unsupported Zen version/);
+  assert.throws(() => versions.resolve('1.25.1b'), /Unsupported Zen version/);
 });
 
 test('Windows-only scrolling and text preferences apply to Windows and nothing else', () => {
@@ -40,14 +41,14 @@ test('Windows-only scrolling and text preferences apply to Windows and nothing e
 
 test('version files merge objects, replace lists and reject malformed data', () => {
   const base = versions.base();
-  const entry = { version: '1.24b', runtime: versions.resolve('1.24b').runtime };
+  const entry = { version: '1.26b', runtime: versions.resolve('1.26b').runtime };
   const merged = ZenniaZenData.resolve(base, { ...entry, features: { archive: false }, prefs: { 'zen.urlbar.behavior': 'normal' } });
   assert.equal(merged.features.library, 'native');
   assert.equal(merged.features.archive, false);
   assert.equal(merged.prefs['zen.urlbar.behavior'], 'normal');
   assert.equal(merged.prefs['zen.view.sidebar-expanded'], true);
   for (const [change, message] of [
-    [{ version: '1.24' + '/b' }, /version/],
+    [{ version: '1.26' + '/b' }, /version/],
     [{ runtime: { 'windows-x64': { url: 'https://example.com/zen.exe', sha256: 'x' } } }, /runtime/],
     [{ features: { library: 'sidebar' } }, /features.library/],
     [{ renames: { names: { 'zen-library': 'zen-library' } } }, /different value/],
@@ -57,9 +58,9 @@ test('version files merge objects, replace lists and reject malformed data', () 
 });
 
 test('a version file must declare the version it was asked for', () => {
-  const entry = { version: '1.24b', runtime: versions.resolve('1.24b').runtime };
-  assert.equal(ZenniaZenData.resolve(versions.base(), entry, '1.24b').version, '1.24b');
-  assert.throws(() => ZenniaZenData.resolve(versions.base(), entry, '1.24.1b'), /expected data for 1\.24\.1b/);
+  const entry = { version: '1.26b', runtime: versions.resolve('1.26b').runtime };
+  assert.equal(ZenniaZenData.resolve(versions.base(), entry, '1.26b').version, '1.26b');
+  assert.throws(() => ZenniaZenData.resolve(versions.base(), entry, '1.27b'), /expected data for 1\.27b/);
 });
 
 test('the payload passes every Zen literal through a version helper', () => {
@@ -76,7 +77,7 @@ test('renames reach DOM names, preferences, URLs, stylesheets and native members
     'chrome://zennia-runtime/content/zennia.css': '@import url("chrome://zennia/content/a.css");\n#zen-library-footer { color: red }',
     'chrome://zennia/content/a.css': '[zen-has-hover] .zen-library-footer-x { --zen-border-radius: 1px }',
   };
-  const zen = zenFor('1.24b', {
+  const zen = zenFor('1.26b', {
     renames: {
       names: { 'zen-library-footer': 'zen-library-bottom', 'zen-has-hover': 'zen-hovered', '--zen-border-radius': '--zen-radius' },
       globals: { gZenFolders: 'gZenFolderManager' },
@@ -109,17 +110,15 @@ test('renames reach DOM names, preferences, URLs, stylesheets and native members
   window.gZenFolders.createFolder = original;
   assert.deepEqual(calls, [['tabs']]);
 
-  const plain = zenFor('1.24b');
+  const plain = zenFor('1.26b');
   assert.equal(plain.stylesheet('chrome://zennia-runtime/content/zennia.css'), 'chrome://zennia-runtime/content/zennia.css');
   assert.equal(plain.name('#zen-library-footer'), '#zen-library-footer');
 });
 
-test('versions turn off the features their browser cannot support', () => {
+test('all supported versions have the native Library, Archive and Debug Mode', () => {
   const pick = ({ library, archive, debugMode }) => ({ library, archive, debugMode });
   for (const version of versions.SUPPORTED_VERSIONS) {
-    const legacy = /^1\.22(\.\d+)?b$/.test(version) || version === '1.23b';
-    const expected = legacy ? { library: 'menu', archive: false, debugMode: false } : { library: 'native', archive: true, debugMode: true };
-    assert.deepEqual(pick(versions.resolve(version).features), expected, version);
+    assert.deepEqual(pick(versions.resolve(version).features), { library: 'native', archive: true, debugMode: true }, version);
   }
 });
 

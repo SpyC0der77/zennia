@@ -137,9 +137,7 @@ var ZenniaLibrary = {
     const { icon, nudge, hideDownloads, report, zen, liquidGlass, archiveSettings, newTabPage } = dependencies;
     const toolbox = document.getElementById("navigator-toolbox");
     const library = document.querySelector(zen.name("zen-library"));
-    // Zen versions without the native library (features.library "menu") get a menu
-    // instead of the library panel. Settings and appearance work on every version.
-    const legacy = zen.features.library !== "native" || !library;
+    if (!library) return;
     const footerButtons = new Set();
     const { Services } = window;
     const prefBranch = "zennia.appearance.";
@@ -1492,10 +1490,6 @@ var ZenniaLibrary = {
       updater.listeners.delete(syncRemoval);
       updater.listeners.delete(syncStatus);
     }
-    if (legacy) {
-      const menu = this.installLegacy(window, { ...dependencies, openSettings });
-      return { ...menu, destroy() { menu.destroy(); destroySettings(); } };
-    }
     const donateImages = new Map();
     function syncLibraryFooter() {
       const footer = library.querySelector(zen.name("#zen-library-footer"));
@@ -1684,71 +1678,5 @@ var ZenniaLibrary = {
         donateImages.clear();
       },
     };
-  },
-  installLegacy(window, { icon, nudge, hideDownloads, report, zen, newTabPage, openSettings }) {
-    const { document } = window;
-    const gift = document.createXULElement("toolbarbutton");
-    gift.id = "zennia-gift-button";
-    gift.className = zen.name("toolbarbutton-1 zen-sidebar-action-button zennia-icon-button zennia");
-    gift.setAttribute("aria-label", "Library (hover for downloads)");
-    gift.setAttribute("aria-haspopup", "menu");
-    gift.setAttribute("aria-expanded", "false");
-    gift.setAttribute("aria-pressed", "false");
-    gift.append(icon("gift"));
-    const popup = document.createXULElement("menupopup");
-    popup.id = "zennia-legacy-library";
-    function addItem(label, action) {
-      const item = document.createXULElement("menuitem");
-      item.setAttribute("label", label);
-      item.addEventListener("command", action);
-      popup.append(item);
-      return item;
-    }
-    function populate() {
-      popup.replaceChildren();
-      addItem("Downloads", () => window.BrowserCommands.downloadsUI());
-      addItem("Bookmarks", () => window.PlacesCommandHook.showPlacesOrganizer("AllBookmarks"));
-      addItem("History", () => window.PlacesCommandHook.showPlacesOrganizer("History"));
-      const newTabItem = addItem("Enable New Tab Page", () => { newTabPage.enabled = !newTabPage.enabled; });
-      newTabItem.setAttribute("type", "checkbox");
-      newTabItem.setAttribute("checked", String(newTabPage.enabled));
-      if (openSettings) addItem("Zennia Settings", () => openSettings());
-      popup.append(document.createXULElement("menuseparator"));
-      const label = document.createXULElement("menuitem");
-      label.setAttribute("label", "Recently closed tabs");
-      label.setAttribute("disabled", "true");
-      popup.append(label);
-      try {
-        // Zen 1.22b and 1.22.1b still ship this module under resource:///modules/.
-        const load = url => window.ChromeUtils.importESModule(url);
-        let utils;
-        try { utils = load("moz-src:///browser/components/sessionstore/RecentlyClosedTabsAndWindowsMenuUtils.sys.mjs"); }
-        catch { utils = load("resource:///modules/sessionstore/RecentlyClosedTabsAndWindowsMenuUtils.sys.mjs"); }
-        const { RecentlyClosedTabsAndWindowsMenuUtils } = utils;
-        const entries = RecentlyClosedTabsAndWindowsMenuUtils.getTabsFragment(window, "menuitem");
-        if (entries.childNodes.length) popup.append(entries);
-        else label.setAttribute("label", "No recently closed tabs");
-      } catch (error) { report(error); }
-    }
-    const isOpen = () => popup.state === "open" || popup.state === "showing";
-    async function setRail(open) {
-      if (open) {
-        hideDownloads();
-        if (!isOpen()) { populate(); popup.openPopup(gift, "before_start", 0, 0); }
-      } else popup.hidePopup();
-    }
-    popup.addEventListener("popupshown", () => {
-      gift.setAttribute("aria-expanded", "true");
-      gift.setAttribute("aria-pressed", "true");
-    });
-    popup.addEventListener("popuphidden", () => {
-      gift.setAttribute("aria-expanded", "false");
-      gift.setAttribute("aria-pressed", "false");
-    });
-    gift.addEventListener("command", () => { void setRail(!isOpen()).catch(report); });
-    gift.addEventListener("pointerdown", event => { if (event.button === 0) nudge(gift, "gift"); });
-    document.getElementById("mainPopupSet").append(popup);
-    (document.getElementById(zen.name("zen-sidebar-foot-buttons")) || document.getElementById("navigator-toolbox")).prepend(gift);
-    return { gift, canOpen: () => true, setRail, isOpen, destroy() { popup.hidePopup(); popup.remove(); gift.remove(); } };
   },
 };

@@ -53,21 +53,6 @@
     "urls": {}
   },
   "unavailable": {
-    "Interactive Essential previews": ["gZenIntegrationsUI", "zen-integrations-open", "zen-integrations-panel", "zen.integrations.hover-delay"],
-    "Split view spacing": ["--zen-space-2"],
-    "Split pane controls": ["zen-split-view-actions", "zen-split-dragging"],
-    "Developer toolbar address bar": ["zen-inline-urlbar"],
-    "Little Zen": [
-      "zen-little-window",
-      "zen-little-window-urlbar-only",
-      "zen-little-window-open-in-space",
-      "zen-little-window-open-label",
-      "zen-little-window-open-shortcut",
-      "zen-little-window-container",
-      "zen-little-window-intro",
-      "--zen-little-window-open-muted-color",
-      "--zen-little-window-open-space-color",
-      "--zen-little-window-open-shortcut-background"
-    ]
+    "Interactive Essential previews": ["gZenIntegrationsUI", "zen-integrations-open", "zen-integrations-panel", "zen.integrations.hover-delay"]
   }
 }

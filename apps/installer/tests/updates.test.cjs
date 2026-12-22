@@ -155,7 +155,7 @@ for (const platform of ['win32','darwin','linux']) test(`in-place update preserv
   await fs.mkdir(path.join(target.resources,'defaults','pref'),{recursive:true});await fs.mkdir(profile);
   await fs.mkdir(path.dirname(target.exe),{recursive:true});
   await fs.writeFile(target.exe,'');
-  await fs.writeFile(path.join(target.resources,'application.ini'),'[App]\nVersion=1.24b\n');
+  await fs.writeFile(path.join(target.resources,'application.ini'),'[App]\nVersion=1.26b\n');
   await fs.writeFile(path.join(profile,'prefs.js'),'// personal prefs\n');
   await fs.writeFile(path.join(profile,'user.js'),'// personal settings\n');
   const font=path.join(__dirname,'../payload/content/geist-400.woff2');
@@ -163,8 +163,8 @@ for (const platform of ['win32','darwin','linux']) test(`in-place update preserv
   const files={};
   async function collect(dir,prefix=''){for(const item of await fs.readdir(dir,{withFileTypes:true})){if(item.isDirectory())await collect(path.join(dir,item.name),prefix+item.name+'/');else files[prefix+item.name]=(await fs.readFile(path.join(dir,item.name))).toString('base64');}}
   await collect(path.join(__dirname,'../payload'));
-  const bundle={format:1,version:'9.0.0',supported:['1.24b'],files};
-  const context={paths:{profile,resources:target.resources,join:path.join,separator:path.sep},zenData:require('../payload/content/shared/zen-data.js'),version:'9.0.0',browserVersion:'1.24b',platform:platform==='win32'?'WINNT':platform==='darwin'?'Darwin':'Linux',decode:s=>Buffer.from(s,'base64'),encode:s=>Buffer.from(s),hash:async b=>crypto.createHash('sha256').update(b).digest('hex'),io:{exists:p=>fs.access(p).then(()=>true,()=>false),readJSON:async p=>JSON.parse(await fs.readFile(p,'utf8')),read:p=>fs.readFile(p),write:async(p,b)=>{await fs.mkdir(path.dirname(p),{recursive:true});await fs.writeFile(p,b);},remove:p=>fs.rm(p,{force:true}),assertPath:async p=>{assert.equal(path.resolve(p),p);}}};
+  const bundle={format:1,version:'9.0.0',supported:['1.26b'],files};
+  const context={paths:{profile,resources:target.resources,join:path.join,separator:path.sep},zenData:require('../payload/content/shared/zen-data.js'),version:'9.0.0',browserVersion:'1.26b',platform:platform==='win32'?'WINNT':platform==='darwin'?'Darwin':'Linux',decode:s=>Buffer.from(s,'base64'),encode:s=>Buffer.from(s),hash:async b=>crypto.createHash('sha256').update(b).digest('hex'),io:{exists:p=>fs.access(p).then(()=>true,()=>false),readJSON:async p=>JSON.parse(await fs.readFile(p,'utf8')),read:p=>fs.readFile(p),write:async(p,b)=>{await fs.mkdir(path.dirname(p),{recursive:true});await fs.writeFile(p,b);},remove:p=>fs.rm(p,{force:true}),assertPath:async p=>{assert.equal(path.resolve(p),p);}}};
   const currentPrefs = new Map();
   context.prefs = {
     read: key => currentPrefs.get(key) ?? null,
@@ -184,9 +184,9 @@ for (const platform of ['win32','darwin','linux']) test(`in-place update preserv
   files['../outside']='eA==';await assert.rejects(applyThemeUpdate(bundle,context),/payload path/);delete files['../outside'];
   const {FACE,STYLES}=require('../installer/custom-font.cjs');
   files[FACE]='eA==';await assert.rejects(applyThemeUpdate(bundle,context),/payload path/);delete files[FACE];
-  const versionFile=files['zen-versions/1.24b.json'];
-  delete files['zen-versions/1.24b.json'];await assert.rejects(applyThemeUpdate(bundle,context),error=>error.code==='unsupported-zen'&&/no data for this Zen version/.test(error.message));
-  files['zen-versions/1.24b.json']=versionFile;
+  const versionFile=files['zen-versions/1.26b.json'];
+  delete files['zen-versions/1.26b.json'];await assert.rejects(applyThemeUpdate(bundle,context),error=>error.code==='unsupported-zen'&&/no data for this Zen version/.test(error.message));
+  files['zen-versions/1.26b.json']=versionFile;
   // A bundle missing shared data is broken, not unsupported, so it stays on offer.
   const base=files['zen-versions/base.json'];delete files['zen-versions/base.json'];
   await assert.rejects(applyThemeUpdate(bundle,context),error=>error.code!=='unsupported-zen'&&/Incomplete update bundle/.test(error.message));
@@ -276,7 +276,7 @@ test('in-place updates keep an installed SF Pro family and its receipt entries',
  const target=engine.layout(app,'linux');
  await fs.mkdir(path.join(target.resources,'defaults','pref'),{recursive:true});await fs.mkdir(profile);
  await fs.mkdir(path.dirname(target.exe),{recursive:true});await fs.writeFile(target.exe,'');
- await fs.writeFile(path.join(target.resources,'application.ini'),'[App]\nVersion=1.24b\n');
+ await fs.writeFile(path.join(target.resources,'application.ini'),'[App]\nVersion=1.26b\n');
  await fs.writeFile(path.join(profile,'prefs.js'),'// personal prefs\n');
  await fs.writeFile(path.join(profile,'user.js'),'// personal settings\n');
  // Minimal OpenType files that pass the importer's checks.
@@ -291,8 +291,8 @@ test('in-place updates keep an installed SF Pro family and its receipt entries',
  const files={};
  async function collect(dir,prefix=''){for(const item of await fs.readdir(dir,{withFileTypes:true})){if(item.isDirectory())await collect(path.join(dir,item.name),prefix+item.name+'/');else files[prefix+item.name]=(await fs.readFile(path.join(dir,item.name))).toString('base64');}}
  await collect(path.join(__dirname,'../payload'));
- const bundle={format:1,version:'9.0.0',supported:['1.24b'],files};
- const context={paths:{profile,resources:target.resources,join:path.join,separator:path.sep},zenData:require('../payload/content/shared/zen-data.js'),version:'9.0.0',browserVersion:'1.24b',platform:'Linux',decode:s=>Buffer.from(s,'base64'),encode:s=>Buffer.from(s),hash:async b=>crypto.createHash('sha256').update(b).digest('hex'),io:{exists:p=>fs.access(p).then(()=>true,()=>false),readJSON:async p=>JSON.parse(await fs.readFile(p,'utf8')),read:p=>fs.readFile(p),write:async(p,b)=>{await fs.mkdir(path.dirname(p),{recursive:true});await fs.writeFile(p,b);},remove:p=>fs.rm(p,{force:true}),assertPath:async p=>{assert.equal(path.resolve(p),p);}}};
+ const bundle={format:1,version:'9.0.0',supported:['1.26b'],files};
+ const context={paths:{profile,resources:target.resources,join:path.join,separator:path.sep},zenData:require('../payload/content/shared/zen-data.js'),version:'9.0.0',browserVersion:'1.26b',platform:'Linux',decode:s=>Buffer.from(s,'base64'),encode:s=>Buffer.from(s),hash:async b=>crypto.createHash('sha256').update(b).digest('hex'),io:{exists:p=>fs.access(p).then(()=>true,()=>false),readJSON:async p=>JSON.parse(await fs.readFile(p,'utf8')),read:p=>fs.readFile(p),write:async(p,b)=>{await fs.mkdir(path.dirname(p),{recursive:true});await fs.writeFile(p,b);},remove:p=>fs.rm(p,{force:true}),assertPath:async p=>{assert.equal(path.resolve(p),p);}}};
  const receiptPath=engine.receiptFile(profile);
  // A bundle may not replace an imported face: the whole update is refused before anything is written.
  const hostile={...bundle,files:{...files,[FAMILY+'/'+path.basename(familyFiles[0])]:Buffer.from('replaced').toString('base64')}};
@@ -345,7 +345,7 @@ test('a failed update check does not start the six-hour wait, and an oversized b
   let fail = true, calls = 0;
   const scope = {
     ...helpers, Ci:{nsIFile:{}}, recoverThemeUpdate:async()=>{}, setTimeout, clearTimeout, AbortController, console:{warn(){}},
-    Services:{dirsvc:{get:()=>({path:'/app'})},prefs:{getStringPref:(key,fallback)=>prefs.get(key)??fallback,setStringPref:(key,value)=>prefs.set(key,value)},appinfo:{OS:'WINNT',XPCOMABI:'x86_64',version:'1.24b'}},
+    Services:{dirsvc:{get:()=>({path:'/app'})},prefs:{getStringPref:(key,fallback)=>prefs.get(key)??fallback,setStringPref:(key,value)=>prefs.set(key,value)},appinfo:{OS:'WINNT',XPCOMABI:'x86_64',version:'1.26b'}},
     IOUtils:{readJSON:async()=>({version:'0.1.8'})},PathUtils:{profileDir:'/profile',join:(...parts)=>parts.join('/')},
     fetch:async()=>{calls++;return fail?{ok:false,status:503}:{ok:true,json:async()=>[release('v0.1.9')]};},
     fetchVerifiedCalls:0,
@@ -552,7 +552,7 @@ test('uninstalling from Settings restores an engine install exactly, keeping lat
   await fs.mkdir(profile);
   await fs.mkdir(path.dirname(target.exe), {recursive: true});
   await fs.writeFile(target.exe, '');
-  await fs.writeFile(path.join(target.resources, 'application.ini'), '[App]\nVersion=1.24b\n');
+  await fs.writeFile(path.join(target.resources, 'application.ini'), '[App]\nVersion=1.26b\n');
   await fs.writeFile(path.join(profile, 'prefs.js'), '// personal prefs\n');
   await fs.writeFile(path.join(profile, 'user.js'), '// personal settings\n');
   // Every file under the folder, so a check can tell nothing else changed.

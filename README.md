@@ -1,8 +1,8 @@
 # Zennia
 
-Zennia is an Arc-inspired interface for Zen **1.22b to 1.27.1b** (every release in that range), with a lavender sidebar, centered address bar, library, auto-archive and animated downloads. It brings Arc's visual design to Zen's native tabs and browser features through local CSS and JavaScript patches, installed with an Electron app. It does not replace the browser engine or fork Zen.
+Zennia is an Arc-inspired interface for Zen **1.26b to 1.27.1b** (every release in that range), with a lavender sidebar, centered address bar, library, auto-archive and animated downloads. It brings Arc's visual design to Zen's native tabs and browser features through local CSS and JavaScript patches, installed with an Electron app. It does not replace the browser engine or fork Zen.
 
-On 1.22.x and 1.23b, which predate Zen's startup-loaded native library, the gift button opens a native menu with Downloads, Bookmarks, History and restorable recently closed tabs. Downloads uses the browser's native downloads view, including its private-window behavior. Auto-archive and Debug Mode require the newer native library and are unavailable on those versions. Idle tabs stay open there, and sidebar transitions use the older browser's native behavior. Later versions have every feature. Each version's differences are listed in `apps/installer/payload/zen-versions/<version>.json`. These versions have Windows runtime coverage; macOS/Linux runtime validation remains pending.
+For older Zen versions, use [Zennia v0.3.0](https://github.com/SpyC0der77/zennia/releases/tag/v0.3.0). Version differences are listed in `apps/installer/payload/zen-versions/<version>.json`. These versions have Windows runtime coverage. macOS and Linux runtime validation remains pending.
 
 [THESIS.md](THESIS.md) sets out the principles every change to Zennia is judged against.
 
@@ -190,14 +190,14 @@ Historical Arc screenshots and their source notes live in [`apps/installer/dev/r
 On Windows, from `apps/installer`, fetch an exact supported build and run the same checks as CI:
 
 ```sh
-pnpm fetch:zen -- 1.22.3b
+pnpm fetch:zen -- 1.26b
 python -m pip install --target ../../artifacts/test-python -r tests/runtime-requirements.txt
-pnpm test:runtime -- ../../artifacts/zen-builds/1.22.3b/core --pointer
+pnpm test:runtime -- ../../artifacts/zen-builds/1.26b/core --pointer
 ```
 
 `fetch:zen` needs `7z` on PATH. It downloads the official Windows x64 installer, verifies the SHA-256 pinned in that version's `apps/installer/payload/zen-versions/<version>.json`, and extracts it without executing the installer. It refuses to overwrite an existing extracted build. A verified downloaded installer can be reused if extraction needs retrying into an absent destination.
 
-`--pointer` adds native Marionette hover/click checks on a dynamically allocated loopback port, including the 1.22.3b menu and actual closed-tab restoration. It requires Python and the optional driver above. Remote system access is enabled only on the disposable child process. Without this flag, no driver is enabled or required. The disposable profile explicitly enables normal motion for animation assertions, then the runtime suite switches to reduced motion and checks that behavior separately, regardless of the host OS setting.
+`--pointer` adds native Marionette hover/click checks on a dynamically allocated loopback port. It requires Python and the optional driver above. Remote system access is enabled only on the disposable child process. Without this flag, no driver is enabled or required. The disposable profile explicitly enables normal motion for animation assertions, then the runtime suite switches to reduced motion and checks that behavior separately, regardless of the host OS setting.
 
 Pull requests and releases run a Windows runtime matrix for every supported version, alongside the existing installer builds. Each job first runs `pnpm check:zen -- <version>`, which reads that build's `omni.ja` archives and fails if Zennia uses a Zen name, global, member, preference or URL the build lacks and the version file does not account for. Adding support means adding a version file; see [apps/installer/dev/ZEN-VERSIONS.md](apps/installer/dev/ZEN-VERSIONS.md). Release publication waits for the complete reusable build workflow, including every runtime job. CI uploads only allowlisted test JSON, logs and screenshots, including on failure, rather than full browser profiles or application copies. macOS/Linux runtime coverage is still pending.
 
@@ -218,7 +218,7 @@ The included Geist fonts retain their license in `apps/installer/payload/content
 
 ### Release updates
 
-Zennia checks the public GitHub releases API 30 seconds after a normal browser window opens, at most once every six hours. Private windows do not poll or show the sidebar update button. Their settings can change the shared release track without making a network request. Choose **Stable** or **Beta** in **Zennia settings > Updates > Release track**. Stable offers stable releases only; Beta also includes prereleases. The default follows the installed version until you choose a track. Changing it saves your preference, clears any update offered for the previous track, and checks again. It never downgrades the installed version. The selector is disabled while a download or installer launch is in progress. The Updates tab is available with native Library settings in Zen 1.23.1b and newer. On Zen 1.22.x and 1.23b, set the string preference `zennia.updates.track` to `stable` or `beta` in `about:config`. Only releases with an installer for the current platform and a checksum file are offered.
+Zennia checks the public GitHub releases API 30 seconds after a normal browser window opens, at most once every six hours. Private windows do not poll or show the sidebar update button. Their settings can change the shared release track without making a network request. Choose **Stable** or **Beta** in **Zennia settings > Updates > Release track**. Stable offers stable releases only; Beta also includes prereleases. The default follows the installed version until you choose a track. Changing it saves your preference, clears any update offered for the previous track, and checks again. It never downgrades the installed version. The selector is disabled while a download or installer launch is in progress. Only releases with an installer for the current platform and a checksum file are offered.
 
 When an update is available, hover or focus the circular download button beside the gift icon to read its changelog. Click once to download the theme bundle, verify it against SHA256SUMS.txt, and apply it in place. Click **Restart to apply** when it finishes. Zen clears its startup caches during the restart. The updater does not launch an installer or change browser data. It checks ownership, supported Zen versions, and installed file hashes before writing, and rolls back failed writes. In-place bundle format 1 preserves the existing startup loader and managed preferences; releases that change either are rejected without modifying the installation. A theme update can add support for new Zen versions when they use the same managed preferences. Zen's own updates to versions Zennia does not support are held back, as described above. An interrupted update journal is recovered before the next update check. Releases without a theme bundle are skipped.
 

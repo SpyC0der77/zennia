@@ -1,3 +1,7 @@
+## Unreleased
+
+- Require Zen 1.26b or later. Zennia v0.3.0 is the last release for earlier Zen versions.
+
 ## v0.3.0
 
 - **This is the last version of Zennia that supports Zen releases below 1.26b.** Future Zennia releases require Zen 1.26b or later.

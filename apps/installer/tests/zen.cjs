@@ -3,7 +3,7 @@
 const versions = require('../installer/versions.cjs');
 const ZenniaZenData = require('../payload/content/shared/zen-data.js');
 
-function zenFor(version = '1.24b', overlay = {}, host = {}) {
+function zenFor(version = '1.26b', overlay = {}, host = {}) {
   const data = ZenniaZenData.merge(versions.resolve(version), overlay);
   ZenniaZenData.validate(data);
   return ZenniaZenData.create(data, {

@@ -214,7 +214,7 @@ export function Compatibility({ versions }: { versions: ZenVersion[] }) {
                 </tbody>
               </table>
             </div>
-            <Note>Releases before Zen&apos;s native library get a menu with Downloads, Bookmarks, History, Zennia Settings and recently closed tabs instead.</Note>
+            <Note>For Zen releases below 1.26b, use <a className="underline" href={`${GITHUB}/releases/tag/v0.3.0`}>Zennia v0.3.0</a>.</Note>
           </Card>
 
           <Card title="Library and Archive">
