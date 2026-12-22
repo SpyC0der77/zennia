@@ -53,6 +53,7 @@
     "urls": {}
   },
   "unavailable": {
+    "Interactive Essential previews": ["gZenIntegrationsUI", "zen-integrations-open", "zen-integrations-panel", "zen.integrations.hover-delay"],
     "Split view spacing": ["--zen-space-2"],
     "Split pane controls": ["zen-split-view-actions", "zen-split-dragging"],
     "Developer toolbar address bar": ["zen-inline-urlbar"],

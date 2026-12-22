@@ -172,6 +172,11 @@ var ZenniaPreviews = {
 
     function show(tab) {
       if (!candidate(tab)) return;
+      // Zen marks the anchor before opening its interactive panel.
+      if (tab.hasAttribute(zen.name("zen-integrations-open"))) {
+        hide();
+        return;
+      }
       cancelShow();
       cancelHide();
       motion.clear(refreshTimer);
@@ -208,12 +213,18 @@ var ZenniaPreviews = {
       cancelShow();
       if (!candidate(tab)) return;
       const open = parts.card && !parts.card.hidden;
+      const nativeAnchor = window.gZenIntegrationsUI?.manager.isAnchorTab(tab);
+      if (nativeAnchor) hide();
       // Keep the open card while the pointer rests on another Essential for SWAP_DELAY.
-      if (open) cancelHide();
+      else if (open) cancelHide();
+      // Give Zen its full hover delay before falling back if it has no panel to show.
+      const delay = nativeAnchor
+        ? Math.max(SHOW_DELAY, Services.prefs.getIntPref(zen.pref("zen.integrations.hover-delay"), 400) + 50)
+        : open ? SWAP_DELAY : SHOW_DELAY;
       showTimer = motion.later(() => {
         showTimer = 0;
         show(tab);
-      }, open ? SWAP_DELAY : SHOW_DELAY);
+      }, delay);
     };
     // The pointer may be moving to another Essential, which pointerover will handle, or to the card.
     const onOut = () => {
@@ -232,6 +243,9 @@ var ZenniaPreviews = {
     const onTooltip = (event) => {
       if (session || showTimer) event.preventDefault();
     };
+    const onNativePreview = (event) => {
+      if (event.target === event.currentTarget) hide();
+    };
 
     function attach() {
       if (attached) return;
@@ -249,6 +263,8 @@ var ZenniaPreviews = {
       listen(window, "keydown", onKey);
       const tip = tooltip();
       if (tip) listen(tip, "popupshowing", onTooltip);
+      const nativePanel = document.getElementById(zen.name("zen-integrations-panel"));
+      if (nativePanel) listen(nativePanel, "popupshowing", onNativePreview);
     }
 
     function detach() {

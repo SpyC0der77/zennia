@@ -73,16 +73,21 @@ class FakeElement {
   }
   dispatch(type, event = {}) {
     for (const listener of this.listeners.filter((item) => item.type === type)) {
-      listener.handler({ type, target: this, ...event });
+      listener.handler({ type, target: this, currentTarget: this, ...event });
     }
   }
 }
 
-function fakeBrowser({ essentials = true } = {}) {
+function fakeBrowser({ essentials = true, nativeDelay } = {}) {
   const clock = { now: 0, nextId: 1, timers: new Map() };
   const window = new FakeElement('window');
   const body = new FakeElement('body');
   const byId = new Map();
+  const nativePanel = new FakeElement('panel');
+  if (nativeDelay !== undefined) {
+    byId.set('zen-integrations-panel', nativePanel);
+    window.gZenIntegrationsUI = { manager: { isAnchorTab: (tab) => tab.hasAttribute('test-integration') } };
+  }
   const document = {
     body,
     documentElement: new FakeElement('html'),
@@ -147,6 +152,7 @@ function fakeBrowser({ essentials = true } = {}) {
   const observers = new Set();
   const Services = {
     prefs: {
+      getIntPref: (_name, fallback) => nativeDelay ?? fallback,
       getBoolPref: (name, fallback) => (prefValues.has(name) ? prefValues.get(name) : fallback),
       addObserver: (name, observer) => observers.add(observer),
       removeObserver: (name, observer) => observers.delete(observer),
@@ -167,7 +173,7 @@ function fakeBrowser({ essentials = true } = {}) {
   const feature = ZenniaPreviews.install(window, { zen, Services, createMotion, PageThumbs: thumbnails });
   const card = () => body.children.find((node) => node.id === 'zennia-app-preview') ?? null;
   const visible = () => !!card() && !card().hidden;
-  return { window, container, body, gBrowser, makeTab, advance, Services, thumbnails, feature, clock, card, visible };
+  return { window, container, body, gBrowser, makeTab, advance, Services, thumbnails, feature, clock, card, visible, nativePanel };
 }
 
 test('unread counts come from leading or parenthesised numbers in titles', () => {
@@ -211,6 +217,31 @@ test('a pointer that returns before the delay never opens the card', () => {
   browser.container.dispatch('pointerout', { target: tab, relatedTarget: null });
   browser.advance(1000);
   assert.equal(browser.visible(), false);
+});
+
+test('the native preview wins even with a longer custom hover delay', () => {
+  const browser = fakeBrowser({ nativeDelay: 900 });
+  const tab = browser.makeTab('Mail');
+  tab.setAttribute('test-integration', 'true');
+  browser.container.dispatch('pointerover', { target: tab });
+  browser.advance(900);
+  assert.equal(browser.visible(), false);
+  tab.setAttribute('zen-integrations-open', 'true');
+  browser.nativePanel.dispatch('popupshowing');
+  browser.advance(1000);
+  assert.equal(browser.visible(), false);
+  assert.equal(browser.thumbnails.calls.length, 0);
+});
+
+test('an integration that does not open a panel falls back to a thumbnail', () => {
+  const browser = fakeBrowser({ nativeDelay: 400 });
+  const tab = browser.makeTab('Calendar');
+  tab.setAttribute('test-integration', 'true');
+  browser.container.dispatch('pointerover', { target: tab });
+  browser.advance(450);
+  assert.equal(browser.visible(), true);
+  browser.nativePanel.dispatch('popupshowing');
+  assert.equal(browser.visible(), false, 'a native panel opening later dismisses the fallback');
 });
 
 test('the card stays while the pointer is on it and hides once it leaves', () => {

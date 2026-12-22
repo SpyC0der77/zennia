@@ -1,5 +1,7 @@
-## Unreleased
+## v0.3.0
 
+- **This is the last version of Zennia that supports Zen releases below 1.26b.** Future Zennia releases require Zen 1.26b or later.
+- Zen's interactive previews take priority on Essentials. Zennia shows a thumbnail when Zen has no interactive preview to open.
 - Support Zen 1.27b and 1.27.1b.
 - Support Zen 1.25.1b and 1.26b, including the 1.26b split view toolbars and pane controls, the developer toolbar's own address bar, and locked spaces.
 - Add Easels: boards for snapshots and live captures of web pages, with drawing, shapes and text. Easels need a Zen version with the native Library.
