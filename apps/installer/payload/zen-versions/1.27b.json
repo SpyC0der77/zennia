@@ -1,0 +1,28 @@
+{
+  "version": "1.27b",
+  "notes": "Uses the same Zen interfaces and feature settings as 1.26b. The surface and browser checks passed without compatibility changes.",
+  "unavailable": {
+    "Split view spacing": [],
+    "Little Zen": [],
+    "Split pane controls": [],
+    "Developer toolbar address bar": []
+  },
+  "runtime": {
+    "windows-x64": {
+      "url": "https://github.com/zen-browser/desktop/releases/download/1.27b/zen.installer.exe",
+      "sha256": "bc05cf0804a07588e155ebe148a7b7382b1b458aab5466c7ff6e88efcf4815e4"
+    },
+    "windows-arm64": {
+      "sha256": "5ea717aa2aca8128d574996c6a1f53346c373cf729bbc13d2f5268fda27ce64a"
+    },
+    "macos-universal": {
+      "sha256": "ff3b283985274d34511696ff58fc28b90678ce25573277b9f8b4301f44ea2a83"
+    },
+    "linux-x64": {
+      "sha256": "c712dcead842fa7273be1d4d7b3e03919d9fb28235b5dda9be0dfe7955737133"
+    },
+    "linux-arm64": {
+      "sha256": "35fdcf2c84cf61c6f924b428bb8127bf0f642b5a3678e03b36b073a0e5086e91"
+    }
+  }
+}
