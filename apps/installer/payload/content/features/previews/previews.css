@@ -1,4 +1,26 @@
 @-moz-document url("chrome://browser/content/browser.xhtml") {
+  /* Zen's interactive Essential preview content inside Zennia's own peek card. */
+  :root[data-zennia] #zennia-app-preview .zennia-app-preview-integration {
+    --arrowpanel-background: var(--zennia-popup-surface);
+    --arrowpanel-color: var(--zennia-text);
+    --zen-integrations-event-color: light-dark(
+      oklch(from var(--zen-primary-color) clamp(0.45, l, 0.7) c h),
+      oklch(from var(--zen-primary-color) clamp(0.65, l, 0.85) c h)
+    );
+    --zen-integrations-now-color: light-dark(
+      oklch(from var(--zen-primary-color) clamp(0.4, l, 0.6) c h),
+      oklch(from var(--zen-primary-color) clamp(0.72, l, 0.88) c h)
+    );
+    position: relative;
+    min-width: 0;
+  }
+  :root[data-zennia] #zennia-app-preview .zennia-app-preview-integration .zen-integrations-body {
+    min-width: 0;
+  }
+  :root[data-zennia] #zennia-app-preview .zennia-app-preview-integration .zen-integrations-actions {
+    right: 8px;
+    bottom: 8px;
+  }
   :root[data-zennia] #zennia-app-preview {
     position: fixed;
     z-index: 1000;

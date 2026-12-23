@@ -6,11 +6,9 @@ Everything that differs between supported Zen releases lives in
 ```
 payload/zen-versions/
   base.json      what every supported version shares
-  1.22.3b.json   only what is different in 1.22.3b
-  1.23.3b.json
-  1.23.4b.json
-  1.24b.json
-  1.24.1b.json
+  1.26b.json
+  1.27b.json
+  1.27.1b.json
 ```
 
 A Zen version is supported exactly when it has a file here. The installer, the
@@ -32,9 +30,7 @@ and values replace the base value. Keys appear in this order:
 | `unavailable` | Zen internals this version does not have, grouped by area. The rules that use them simply match nothing. |
 | `runtime` | The official Windows installer and its SHA-256, used by `fetch:zen` and CI. |
 
-For example, `1.22.3b.json` turns off the native library, auto-archive and debug
-mode and lists the library names it lacks. `1.24b.json` contains only its
-download because it matches `base.json` exactly.
+For example, `1.27b.json` records the native interactive previews introduced in that version.
 
 ### Features
 

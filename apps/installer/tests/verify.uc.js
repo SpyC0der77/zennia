@@ -162,7 +162,7 @@
     if(savedSide===null)document.documentElement.removeAttribute('zen-right-side');else document.documentElement.setAttribute('zen-right-side',savedSide);
     check(Math.abs(document.getElementById('zennia-navigation-controls').getBoundingClientRect().left-navBefore.left)<1,'toggle side changes preserve navigation position');
     check(document.querySelectorAll('#zennia-sidebar-toggle').length===1&&['zen-toggle-compact-mode','zen-expand-sidebar-button'].every(id=>!document.getElementById(id)||getComputedStyle(document.getElementById(id)).display==='none'),'one visible sidebar toggle');
-    check(nativeLibrary?typeof nativeLibrary.constructor.animateProgress==='function':!!document.getElementById('zennia-legacy-library'),'functional library or native fallback menu available');
+    check(typeof nativeLibrary?.constructor.animateProgress==='function','native Library is available');
     check(!!document.getElementById('zennia-settings-dialog'),'Zennia settings are built on every Zen version');
     check(['zen-library-button','library-button','downloads-button'].every(id=>!document.getElementById(id)||getComputedStyle(document.getElementById(id)).display==='none'),'duplicate native library and downloads buttons hidden');
     const translucentFrame=matchMedia('(-moz-platform: macos), (-moz-platform: windows)').matches;
@@ -176,9 +176,8 @@
     check(['::before','::after'].every(pseudo=>getComputedStyle(document.getElementById('zen-browser-background'),pseudo).display==='none'),'custom workspace background layers are suppressed');
     if(savedTheme===null)document.documentElement.removeAttribute('style');else document.documentElement.setAttribute('style',savedTheme);
     const gift=document.getElementById('zennia-gift-button');
-    // The library reports itself open from its first frame, so wait for the
-    // slide (or the legacy menu) to finish before acting on it again.
-    const libraryAt=open=>nativeLibrary?nativeLibrary.openProgress===(open?1:0):(document.getElementById('zennia-legacy-library')?.state??'closed')===(open?'open':'closed');
+    // Wait for the slide to finish before acting on the Library again.
+    const libraryAt=open=>nativeLibrary.openProgress===(open?1:0);
     gift.dispatchEvent(new PointerEvent('pointerenter'));
     check(await until(()=>Zennia.diagnostics().popup),'gift hover opens download menu');
     const nativeDownloadList=document.getElementById('zen-library-download-list');
@@ -197,7 +196,6 @@
     gift.doCommand();
     if(nativeLibrary)check(nativeLibrary.style.transform==='translateX(-100%)','library is positioned offscreen before its first visible frame');
     await until(()=>libraryAt(true));
-    if(!nativeLibrary)check([...document.getElementById('zennia-legacy-library').querySelectorAll('menuitem')].some(item=>item.getAttribute('label')==='Zennia Settings'),'legacy library menu opens Zennia Settings');
     check(Zennia.diagnostics().rail&&!Zennia.diagnostics().popup,'gift click opens native library and hides hover menu');
     gift.doCommand();await until(()=>libraryAt(false));check(!Zennia.diagnostics().rail,'gift click closes native library');
     await DownloadsPanel.showPanel();check(Zennia.diagnostics().popup,'native download panel requests use the Zennia download menu');Zennia.hideDownloads();
@@ -491,17 +489,12 @@
     const commandRow=document.querySelector('.urlbarView-row[dynamicType="zennia-command"] .urlbarView-row-inner');
     commandRow.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,button:0}));
     commandRow.dispatchEvent(new MouseEvent('mouseup',{bubbles:true,button:0}));
-    if(library)check(await until(()=>library.activeTab==='downloads'&&libraryAt(true)),'mouse pick runs Downloads command');
-    else {
-      const organizer=await until(()=>Services.wm.getMostRecentWindow('Places:Organizer'));
-      check(!!organizer,'legacy Downloads command opens native organizer');
-      organizer?.close();
-    }
+    check(await until(()=>library.activeTab==='downloads'&&libraryAt(true)),'mouse pick runs Downloads command');
     await Zennia.setRail(false);await until(()=>libraryAt(false));
     commands=await commandQuery('archive');
     gURLBar.view.selectedRowIndex=commands[0].rowIndex;
     gURLBar.handleCommand(new KeyboardEvent('keydown',{key:'Enter',code:'Enter'}));
-    check(await until(()=>library?library.activeTab==='history'&&library.querySelector('zen-library-history-section')?.activeFilters.has('source:closed')&&libraryAt(true):libraryAt(true)),'keyboard selection opens Archive or native recently closed menu');
+    check(await until(()=>library.activeTab==='history'&&library.querySelector('zen-library-history-section')?.activeFilters.has('source:closed')&&libraryAt(true)),'keyboard selection opens Archive');
     await Zennia.setRail(false);await until(()=>libraryAt(false));
     check((await commandQuery('archive.org')).length===0,'URL query has no command results');
     check((await commandQuery('downloads for windows')).length===0,'ordinary search has no command results');

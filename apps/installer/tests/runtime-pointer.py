@@ -35,9 +35,8 @@ def until(script, timeout=5):
             return value
         time.sleep(.02)
 
-# The library reports itself open from its first frame; these wait for the slide
-# (or the legacy menu) to finish.
-LIBRARY_OPEN = '(document.querySelector("zen-library")?.openProgress ?? (document.getElementById("zennia-legacy-library")?.state === "open" ? 1 : 0)) === 1'
+# The library reports itself open from its first frame; wait for the slide to finish.
+LIBRARY_OPEN = 'document.querySelector("zen-library")?.openProgress === 1'
 LIBRARY_CLOSED = '!Zennia.diagnostics().rail && (document.querySelector("zen-library")?.openProgress ?? 0) === 0'
 
 def move(x, y):
@@ -65,29 +64,8 @@ try:
     check(until('Zennia.diagnostics().popup'), 'native pointer hover opens downloads')
     click(gift)
     check(until('!Zennia.diagnostics().popup && ' + LIBRARY_OPEN), 'native pointer click opens library and hides downloads')
-    legacy = m.execute_script('return !document.querySelector("zen-library")')
-    if legacy:
-        check(m.execute_script('return Zennia.diagnostics().archiveHours===null && !Zennia.debug.available'), 'legacy Archive and debug stay disabled')
-        check(m.execute_script('return document.getElementById("zennia-gift-button").getAttribute("aria-expanded")==="true"'), 'fallback exposes expanded menu state')
-        check(m.execute_script('return ["Downloads","Bookmarks","History"].every(label=>[...document.getElementById("zennia-legacy-library").children].some(n=>n.getAttribute("label")===label))'), 'fallback includes native library actions')
-        m.execute_script('document.getElementById("zennia-legacy-library").hidePopup()')
-        until('document.getElementById("zennia-legacy-library").state === "closed"')
-        # Give the native page a real loaded history entry before closing it.
-        count = m.execute_script('return gBrowser.tabs.length')
-        m.execute_script('const t=gBrowser.addTab("about:robots",{triggeringPrincipal:Services.scriptSecurityManager.getSystemPrincipal()});gBrowser.selectedTab=t;window.zenniaRecoveryTab=t;window.zenniaClosedCount=SessionStore.getClosedTabCountForWindow(window);')
-        until('window.zenniaRecoveryTab.linkedBrowser.currentURI.spec === "about:robots" && !window.zenniaRecoveryTab.hasAttribute("busy")')
-        m.execute_script('gBrowser.removeTab(window.zenniaRecoveryTab,{animate:false});delete window.zenniaRecoveryTab;')
-        until('SessionStore.getClosedTabCountForWindow(window) > window.zenniaClosedCount')
-        click(gift)
-        until(LIBRARY_OPEN)
-        entries = m.find_elements('css selector', '#zennia-legacy-library > menuitem[label="Recently closed tabs"] + menuitem:not([disabled])')
-        check(len(entries) == 1, 'fallback populates native recently closed entries')
-        click(entries[0])
-        check(until('gBrowser.tabs.length === %d && gBrowser.selectedBrowser.currentURI.spec === "about:robots"' % (count + 1)), 'native recovery entry restores a closed tab')
-        check(m.execute_script('return gBrowser.selectedBrowser.currentURI.spec') == 'about:robots', 'restored tab retains its original URL')
-    else:
-        close = m.find_element('css selector', '[data-l10n-id="library-footer-close-button"]')
-        click(close)
+    close = m.find_element('css selector', '[data-l10n-id="library-footer-close-button"]')
+    click(close)
     check(until(LIBRARY_CLOSED), 'library closes after native interaction')
 except Exception as error:
     result['errors'].append(str(error))

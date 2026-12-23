@@ -66,17 +66,17 @@ test('Marionette closes a session when a command times out after the handshake',
 test('development instance selection refuses an app linked outside its version folder', async t => {
   const target = await fixture(t);
   const root = path.join(target.root, 'dev-zen');
-  const versionPath = path.join(root, '1.23.4b');
+  const versionPath = path.join(root, '1.26b');
   await fs.mkdir(versionPath, { recursive: true });
   await fs.symlink(target.app, path.join(versionPath, 'Zen'), 'junction');
-  await assert.rejects(pick('1.23.4b', root), /symbolic link or junction/);
+  await assert.rejects(pick('1.26b', root), /symbolic link or junction/);
 });
 
 test('drift reports source and installed payload changes', async t => {
   const target = await fixture(t);
   const payload = path.join(target.root, 'payload');
   await fs.cp(path.join(__dirname, '..', 'payload'), payload, { recursive: true });
-  const instance = { app: target.app, profile: target.profile, version: '1.23.4b' };
+  const instance = { app: target.app, profile: target.profile, version: '1.26b' };
   const removedFile = path.join(payload, 'Local-Only.txt');
   await fs.writeFile(removedFile, 'removed later');
   assert.equal((await drift(instance, payload)).reason, 'not installed');

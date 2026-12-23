@@ -13,7 +13,7 @@ engine.remove=(installation,profile)=>originalRemove(installation,profile,{check
 app.whenReady().then(async()=>{
  fixture=await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(),'zennia-ui-')));
  const zen=path.join(fixture,process.platform==='darwin'?'Zen.app':'Zen'),profile=path.join(fixture,'Profile'),layout=engine.layout(zen);await fs.mkdir(path.dirname(layout.exe),{recursive:true});await fs.mkdir(layout.resources,{recursive:true});await fs.mkdir(profile);
- await fs.writeFile(layout.exe,'fixture');await fs.writeFile(path.join(layout.resources,'application.ini'),'[App]\nVersion=1.23.4b\n');await fs.writeFile(path.join(profile,'prefs.js'),'user_pref("untouched", true);\n');
+ await fs.writeFile(layout.exe,'fixture');await fs.writeFile(path.join(layout.resources,'application.ini'),'[App]\nVersion=1.26b\n');await fs.writeFile(path.join(profile,'prefs.js'),'user_pref("untouched", true);\n');
  const discovery={platform:process.platform,version:engine.VERSION,supportedZen:engine.SUPPORTED,apps:[zen],profiles:[{name:'Verification profile',path:profile,installed:false}],instances:[{app:zen,profile}]};
  engine.discover=async()=>discovery;
  require(path.join(appRoot,'installer','main.cjs'));

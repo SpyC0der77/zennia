@@ -35,7 +35,7 @@ test("Zen versions without the native Archive keep idle tabs open", () => {
   let started = false;
   const feature = load("features/archive/auto-archive.js", "ZenniaAutoArchive").install({
     document: {querySelector: () => null},
-  }, {zen: zenFor("1.22.3b"), createMotion() { started = true; throw Error("must not start timers"); }});
+  }, {zen: zenFor(undefined, { features: { archive: false } }), createMotion() { started = true; throw Error("must not start timers"); }});
   assert.equal(feature.hours(), null);
   assert.equal(started, false);
   feature.destroy();

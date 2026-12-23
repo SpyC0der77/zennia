@@ -2,11 +2,7 @@
   "version": "1.27.1b",
   "notes": "Uses the same Zen interfaces and feature settings as 1.26b. The surface and browser checks passed without compatibility changes.",
   "unavailable": {
-    "Interactive Essential previews": [],
-    "Split view spacing": [],
-    "Little Zen": [],
-    "Split pane controls": [],
-    "Developer toolbar address bar": []
+    "Interactive Essential previews": []
   },
   "runtime": {
     "windows-x64": {
