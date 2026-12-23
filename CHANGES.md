@@ -1,5 +1,6 @@
 ## Unreleased
 
+- Zennia's Essential peek card now shows Zen's interactive integration content (calendar events, mail, recent pages/files and pull requests) with Zen's actions. Essentials without a Zen integration keep Zennia's live thumbnail fallback.
 - Require Zen 1.26b or later. Zennia v0.3.0 is the last release for earlier Zen versions.
 
 ## v0.3.0

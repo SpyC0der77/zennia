@@ -53,6 +53,16 @@
     "urls": {}
   },
   "unavailable": {
-    "Interactive Essential previews": ["gZenIntegrationsUI", "zen-integrations-open", "zen-integrations-panel", "zen.integrations.hover-delay"]
+    "Interactive Essential previews": [
+      "gZenIntegrationsUI",
+      "zen-integrations-open",
+      "zen-integrations-panel",
+      "zen.integrations.meeting-reminder.enabled",
+      "--zen-integrations-event-color",
+      "--zen-integrations-now-color",
+      "zen-integrations-body",
+      "zen-integrations-actions",
+      "chrome://browser/skin/zen-icons/video.svg"
+    ]
   }
 }
